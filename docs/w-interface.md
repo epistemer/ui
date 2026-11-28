@@ -83,7 +83,8 @@ handler is one line and the app writes no Labeler.
 package remote
 
 // New declares a source over a listing: key is the value a field holds,
-// label names a row. list is a generated List<Type> method (models'
+// an integer column read as an int64 (W4: every id is a 64-bit integer for
+// now), and label names a row. list is a generated List<Type> method (models'
 // views), or anything with its signature.
 func New[R any](list func(context.Context, listing.Source) ([]R, int64, error),
 	key, label column.Column[R]) *Source[R]
@@ -102,12 +103,6 @@ func (s *Source[R]) Sort(c column.Column[R], desc bool) *Source[R]
 // columns (a parent's id). Each is required: a search without it answers
 // 400. W5.
 func (s *Source[R]) Scope(c ...column.Column[R]) *Source[R]
-
-// ID tells an id that can name a row from one that can't: LabelOf answers
-// false, without listing, for one it refuses. Without it, an integer key
-// must parse as an int64 and a text key passes. A uuid key, or an int4
-// key that must refuse ids past 2³¹, needs it. W4.
-func (s *Source[R]) ID(valid func(string) bool) *Source[R]
 
 // LabelOf implements listing.Labeler: one listing with Eq on the key and a
 // limit of 1.
@@ -136,8 +131,8 @@ forms.Int("customer").Remote(adminroutes.CustomerSearch(), h.customers)
 tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.customers)
 ```
 
-- **Declaration panics**, as tables' do: a key that is neither text nor an
-  integer; a label, search, sort or scope column whose kind isn't text,
+- **Declaration panics**, as tables' do: a key that isn't an integer column
+  (W4); a label, search, sort or scope column whose kind isn't text,
   an integer or an enum; a builder called after the first `Serve` or
   `LabelOf` (sealed atomically, as `tables` is). A source is built where
   the queries are, in the app's constructor (F11's pattern, A8).
@@ -164,8 +159,8 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
   collapsed to one, as `tables.Bind` builds addresses. Its query holds
   only `q`, the next `offset` and the `Scope` values.
 - **`LabelOf`** answers `(name, true, nil)` for a row found;
-  `("", false, nil)` for an id that can't name a row (an integer key that
-  doesn't parse; an `ID` check that refuses) or one that names no row;
+  `("", false, nil)` for an id that can't name a row (text that doesn't parse as an
+  int64) or one that names no row;
   and the listing's error otherwise. This is the contract the
   `listing.Labeler` doc asks of every app (rich-inputs §2.1).
 - **The palette** can use a source for an entity chip's search and label
@@ -328,12 +323,16 @@ The second reading of zp (ui-inventory.md, addendum of 2026-11-28).
 ### 6.1 Shell and navigation
 
 ```go
-// LocaleMenu lists the request's locales (i18n.Codes) by native name; to
-// gives each one's link, an app route that sets i18n's cookie and
-// redirects back. With two locales it is a single link to the other. Its
-// links are ordinary links, boosted where the page is: htmz's
-// boostDocumentAttributes carries the new lang and dir (§2).
-func LocaleMenu(to func(code string) ui.Link) LocaleMenuSpec
+// LocaleMenu lists the request's locales (i18n.Codes) by native name, as
+// one POST form to set, the app's route that sets i18n's cookie and
+// redirects back with a 303. Each locale is a submit button, name
+// "locale", value its code; a hidden "back" holds the page's local path,
+// which the handler must check is local (handlers' middleware.Redirect
+// does). With two locales it is a single button for the other. A GET
+// never changes a locale (W13, epistemer: "GET must never alter any
+// state"). Boosted, htmz's boostDocumentAttributes carries the new lang
+// and dir (§2); without script it is a plain form post.
+func LocaleMenu(set ui.Link) LocaleMenuSpec
 
 // App and Auth take it in a slot of their bars.
 var AppLocale, AuthLocale = ui.NewSlot(), ui.NewSlot()
@@ -457,21 +456,24 @@ line of its own in the size test.
 
 Each question has a default.
 
+Answered by epistemer on 2026-11-28 (W1, W4, W7, W8, W13, W15). The others stand on their defaults
+unless epistemer answers them at the lock.
+
 | # | Question | Default |
 |---|---|---|
-| W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `ID`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | Yes |
+| W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | **Yes** (epistemer) |
 | W2 | Where the source lives | `ui/remote`, in the root module |
 | W3 | `Serve`'s parameters | `q` and `offset` |
-| W4 | A uuid key: the source's `ID(func(string) bool)` check, or a models amendment for a uuid kind | `ID` |
+| W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). A text key panics. Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500 |
 | W5 | `Scope`: the search link's query filters by a parent, on columns the source names | Yes |
 | W6 | The combobox debounce | htmz's `delay:250ms` |
-| W7 | Search submits on Enter or its button, never as you type | Yes (zp) |
-| W8 | The page size | a number input from 1 to the largest of `Sizes` (zp), with `size.was` returning to page 1; `Bind` accepts and clamps that range; the parameter stays `size` |
+| W7 | Search submits on Enter or its button, never as you type | **Yes, as zp** (epistemer) |
+| W8 | The page size | a number input from 1 to the largest of `Sizes` (zp), with `size.was` returning to page 1; `Bind` accepts and clamps that range; the parameter stays `size`. **Yes, as zp** (epistemer) |
 | W9 | `Pagination` outside a table | `Pagination(p).Form(id)` renders buttons of that form; without `Form`, links as today |
 | W10 | Zoom on tables and detail rows | `Column.Image(...).Zoom()` and `DetailRow(...).Zoom()` |
 | W11 | Inline-editable rows | `components.RowForm` and `data-ui-dirty` |
 | W12 | A confirmation check | `Field[T].SameAs(other)`, in forms (amends interface.md) |
-| W13 | Locale links | an app route per code (`to func(code) ui.Link`), a GET that sets the cookie and redirects back, as zp's did. A cross-site page can switch a visitor's language that way; accepted, as nothing else changes |
+| W13 | Locale links | **A POST form** to one app route, with a button per locale (epistemer: "security first. GET must never alter any state, even if it's the user locale"). The draft's GET is withdrawn |
 | W14 | ui's htmx config keys (§2), merged by key | as listed; an app overriding `responseHandling` keeps the 422 rule itself |
-| W15 | Filters without script in a browser without invoker commands | not reachable; the chips still show and remove them |
+| W15 | Filters without script in a browser without invoker commands | not reachable; the chips still show and remove them. **Default** (epistemer) |
 | W16 | Where the combobox's next-page sentinel sits | after the listbox, with the next one arriving as an `hx-partial` |

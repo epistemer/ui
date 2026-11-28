@@ -38,16 +38,17 @@ one call.
 ## Decision
 
 Option 1, `ui/remote`: `remote.New(list, key, label)` with `Search`,
-`Sort`, `Scope` and `ID`; `LabelOf` and `Serve` (w-interface.md §3).
+`Sort` and `Scope`; `LabelOf` and `Serve` (w-interface.md §3).
 
 - **The route is the app's**, declared as any route is, so handlers'
   permission and ui's gate (`actions.Allowed` of the search link) apply
   unchanged.
 - **`Serve` pages** with `offset` and renders `components.Next`, which
   reverses R6 as epistemer asked.
-- **A text key** that is a uuid needs `ID` to tell a well-formed id. A
-  malformed one would otherwise reach the database as an error, where the
-  Labeler's contract asks for `false`.
+- **The key is a 64-bit integer** (epistemer, W4): a text key panics for
+  now, so `LabelOf` refuses text that doesn't parse as an int64 without
+  asking the database. Other key types come later, additively. Keys are
+  `bigint`, because an `int4` key past 2³¹ would still reach the database.
 
 ## Consequences
 
