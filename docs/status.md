@@ -32,7 +32,7 @@ It builds on handlers' A9 draft
 A10.1–A10.5.
 
 **Next.** A Gemini review with handlers' A9, the lock, then the build once
-handlers v0.5.0 is out: ui v0.6.0 with `ui/palette/v0.6.0`.
+handlers v0.5.0 is out: ui v0.6.0 with `palette/v0.6.0`.
 
 ## 2026-11-24 — C3–C7: A9 built, v0.5.0
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Drafted 2026-11-28, waiting on epistemer's lock. Amendment A10 ([palette-interface.md](../palette-interface.md)) |
+| Status | Drafted 2026-11-28, waiting on epistemer's lock. Amendment A10 ([palette-interface.md](../palette-interface.md)). Reviewed: [0027](../reviews/0027-a10-draft.md) |
 | Date | 2026-11-28 |
 | Roadmap item | ui-inventory's "command palette for global search"; neozp H5 and [neozp ADR 0002](https://github.com/epistemer/neozp/blob/main/docs/adr/0002-route-search-parameters.md); Confab's F13 |
 | Deciders | epistemer decided the split on 2026-11-28; the names and P4–P8, P10 and A10.1–A10.5 wait for the lock. Claude proposes |
@@ -41,8 +41,8 @@ from values, and `Hit.Link`.
   - This keeps the root free of handlers, as `ui.Link` and the flash
     interface did. The dependency points from the UI to handlers, which the
     rule of 2026-11-16 asks for.
-- **One description, two presentations.** An entity route asks for its
-  record inline, in the palette, as zp's `@` did. Every other route with
+- **One description, two presentations.** An entity route (not a view,
+  one parameter, with a source) asks for its record inline, in the palette, as zp's `@` did. Every other route with
   parameters opens the same fields as a form in a dialog. Both come from
   `Param`, and the entity flow is a form with one remote field.
 - **Widgets follow kinds; good widgets follow sources.**
@@ -64,8 +64,8 @@ from values, and `Hit.Link`.
 - **The guard decides what shows.** Search filters through it.
   - `Form` and `Go` ask it again about the target, and answer 404 for a
     refused route (A10.2).
-  - A source the guard refuses gives a text input, not a broken remote
-    select.
+  - A source the guard refuses leaves the field its kind's input, not a
+    broken remote select.
 
 ## Alternatives
 
@@ -80,7 +80,7 @@ from values, and `Hit.Link`.
 
 ## Consequences
 
-- ui `v0.6.0` with `ui/palette/v0.6.0`, which requires handlers `v0.5.0`.
+- ui `v0.6.0` with `palette/v0.6.0` (the nested module's tag), which requires handlers `v0.5.0`.
   Nothing in the root breaks.
 - The combobox's keyboard and search move into a shared script module.
 - Confab places `Element()` in its bar, deletes its `/search` page and

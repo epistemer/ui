@@ -7,14 +7,15 @@
 > and it builds on handlers' amendment A9
 > ([epistemer/handlers#29](https://github.com/epistemer/handlers/pull/29)):
 > `Param.Kind`, `Bits`, `From` and `Canon`, `Table.Link` and `Hit.Link`.
-> Questions for the lock are in §7.
+> Questions for the lock are in §7. Reviewed:
+> [0027](reviews/0027-a10-draft.md).
 
 The palette finds a page by its name and opens it. The route kind decides
 what happens next:
 
 - A route without parameters opens at once.
-- An **entity route** (one parameter with a source) asks for its record
-  inline, in the palette.
+- An **entity route** asks for its record inline, in the palette. It is a
+  route that isn't a view and has one parameter, which has a source.
 - Any other route with parameters opens a form for them.
 
 ui's root module draws the element and knows nothing of handlers. A new
@@ -26,7 +27,7 @@ element.
 | Module | Requires | What |
 |---|---|---|
 | `github.com/epistemer/ui` (root) | unchanged: errors, i18n, models | `components.Palette`, `components.PaletteItems`, the script's `<ui-palette>` |
-| `github.com/epistemer/ui/palette` (new, nested; P10) | ui (the same version), handlers v0.5.0, i18n, models | `palette.New`, `Search`, `Form`, `Go` |
+| `github.com/epistemer/ui/palette` (new, nested, tagged `palette/v…`; P10) | ui (the same version), handlers v0.5.0, i18n, models | `palette.New`, `Search`, `Form`, `Go` |
 
 ui's root still never imports handlers. This is the first ui module that
 does, in the direction the rule of 2026-11-16 asks for: from the UI to the
@@ -65,8 +66,15 @@ type PaletteChip struct {
 // PaletteItems renders a search's answer: <ul data-ui-palette-items> of
 // <li role="option" aria-selected="false"> with data-ui-go, data-ui-form,
 // or data-ui-chip-* attributes, up to SuggestionLimit, then <li
-// data-ui-more hidden> when there were more.
+// data-ui-more hidden> when there were more. An item with none or more
+// than one of Go, Form and Chip, or a chip with both View and Source,
+// panics, as ui's other misuses do.
 func PaletteItems(items ...PaletteItem) templ.Component
+
+// PaletteLinks renders the same answer as a page's list of links, for a
+// request without htmx: Go as itself, Form as its fragment's address
+// (which answers a whole page then), a chip's View or its Form.
+func PaletteLinks(items ...PaletteItem) templ.Component
 ```
 
 What it renders: `<ui-palette class="ui-palette" data-ui-search="…"
@@ -105,12 +113,25 @@ the combobox doesn't change.
 | Choosing a `data-ui-go` item | `location.assign(href)` (A10.3) |
 | Choosing a view chip item | the chip shows; Enter opens `View` with `q`, the typed text, the search ui tables read |
 | Choosing an entity chip item | the chip shows; typing searches `Source` (the suggestions protocol, unchanged); choosing a suggestion opens `Go` with `Param=<value>` |
-| Choosing a `data-ui-form` item | htmx GETs the form, adding `q` (the typed text, without its prefix), into the palette's dialog, which opens modal |
+| Choosing a `data-ui-form` item | htmx GETs the form into the palette's dialog, which opens modal. The typed text found the route, so it isn't passed on (P7) |
 | Backspace in an empty box with a chip | removes the chip |
 | Esc | closes the popup, then the dialog |
 
 The same answer checks as the combobox's apply (a 200 from the link's
 origin and path, holding `data-ui-palette-items` or `data-ui-suggestions`).
+
+Further rules:
+
+- Keyboard and htmx events that start inside the palette's dialog (its
+  form's own remote selects among them) are the dialog's. `<ui-palette>`
+  ignores them.
+- An element is editable for the `/` shortcut when it is an input, a
+  textarea, a select or `[contenteditable]`.
+- `View` and `Go` are opened with `q` or the parameter set through
+  `URL.searchParams` on `new URL(href, location.href)`, keeping any query
+  the link has. Text is never pasted into a URL.
+- The form in the dialog is an htmx GET. Its 422 swaps in place, as every
+  ui form's does (ADR 0009's 422 rule), and its success is `HX-Redirect`.
 
 ## 4. `ui/palette`
 
@@ -127,8 +148,13 @@ type Endpoints struct {
 type Option func(*options)
 
 // Labels names the records of a source for the remote select of the
-// parameters it suggests (P5). Without it, a chosen value shows as itself.
+// parameters it suggests (P5). Without it, the palette passes a labeler
+// that answers the value itself.
 func Labels(source string, l listing.Labeler) Option
+
+// Page wraps what Search and Form answer to a request without htmx (A10.4)
+// in the app's shell. Without it they answer the bare fragment.
+func Page(shell func(title i18n.Ter, body templ.Component) templ.Component) Option
 
 func New(t *handlers.Table, g handlers.Guard, tr *i18n.Translator, e Endpoints, opts ...Option) *Palette
 
@@ -167,44 +193,59 @@ func (h *H) PaletteSearch(w http.ResponseWriter, r *http.Request) error {
 
 ### 4.1 What `Search` answers
 
-`q` is the text and `mode` is `all`, `view` or `entity`. Routes are always
-`Searchable`.
+`q` is the text and `mode` is `all`, `view` or `entity`. Any other `mode`
+is `all`, and an empty or missing `q` matches every route. Only searchable
+GET routes of the HTML surface are listed.
 
 | Route | `mode=all` | `mode=view` | `mode=entity` |
 |---|---|---|---|
 | No parameters | `Go: hit.Link` | (views only) `Chip{View: hit.Link}` | — |
-| Entity route: one parameter, with `From` (P11) | `Chip{Source, Go: e.Go(key), Param}` | — | the same chip |
-| Other parameters | `Form: e.Form(key)` | (views only) `Form` | — |
+| Entity route: not a view, one parameter, with `From` (P11) | `Chip{Source, Go: e.Go(key), Param}` | — | the same chip |
+| Other parameters, views with parameters among them | `Form: e.Form(key)` | (views only) `Form` | — |
 
 `Source` is `t.Link(from, nil)`. An entity route whose source the guard
-doesn't admit is shown as a `Form` item, with a text input.
+doesn't admit is a `Form` item in `mode=all`. Its field is then its kind's
+(§4.2), and the route is left out of `mode=entity`. Without htmx, `Search`
+answers `PaletteLinks` through `Page`.
 
 ### 4.2 The form
 
-`Form` and `Go` first ask the guard about the target route. A route the
-guard refuses, or an unknown key, is `handlers.ErrNotFound`, so the
-palette never says that a route exists to someone it would refuse.
+`Form` and `Go` first check the target route. Each of these is
+`handlers.ErrNotFound`, so the palette never says that a route exists to
+someone it would refuse:
 
-Each parameter becomes one required field, named as the parameter and
-labelled with its `Label`:
+- an unknown key (`Table.ByKey`);
+- a route that isn't a searchable GET route of the HTML surface;
+- a route the guard refuses.
+
+Each parameter becomes one field, named as the parameter and labelled with
+its `Label`. It is required, except for a `KindBool`:
 
 | `Param` | Field |
 |---|---|
-| `From` set, and the guard admits the source | `Text(name).Remote(t.Link(From), labeler)` |
-| `Bool` | `Checkbox(name)` |
-| `Int`, `Bits` ≤ `strconv.IntSize` | `Int(name)` with `rule.Between` of the bits' range |
-| `Uint`, the range fits `int` | `Int(name)` with `rule.Between(0, max)` |
-| `Uint` beyond `int` (P4) | `Text(name)` with a rule that parses with `strconv.ParseUint` |
-| `Text` | `Text(name)` with a rule that calls `Canon` |
-| `String`, or `Rest` | `Text(name)` |
+| `Param` | Field |
+|---|---|
+| `KindBool` | `Checkbox(name)`; unchecked is `false` |
+| `KindInt` or `KindUint`, `Bits` ≤ 32 | `Int(name)` with `rule.Between` of the bits' range |
+| `KindInt` or `KindUint`, `Bits` = 64 (P4) | `Text(name)` with `inputmode="numeric"` and a rule that parses with `strconv.ParseInt` or `ParseUint` at 64 bits. A number input holds a float64 and would round ids above 2⁵³, and `int` may be 32 bits |
+| `KindText` | `Text(name)` with a rule that calls `Canon` |
+| `KindString`, or `Rest` | `Text(name)` |
 
-A view with parameters also gets an optional `Text("q")`, filled from the
-typed text (P7).
+When `From` is set and the guard admits the source, that field also gets
+`.Remote(t.Link(From, nil), labeler)` and keeps its kind's rule. A
+`KindBool` with a source stays a checkbox.
 
-The form is a GET form to `e.Go(key)`. `Go` binds the query, validates,
-then calls `t.Link(key, values)`. A view's `q`, when set, is added with
-`Link.With`. A field rule failing, or `Table.Link`'s `ErrBadParam`, answers
-422 with the form, which the dialog swaps in place.
+A view with parameters also gets an optional, empty `Text("q")`, the
+search ui tables read (P7). A view that has a parameter named `q` gets no
+such field.
+
+The form is an htmx GET form to `e.Go(key)`. `Go` binds and validates the
+form. It then builds the values for `t.Link(key, values)` from the bound
+fields, a `KindBool` as `true` or `false`, and never passes the raw query
+on. A view's `q`, when set, is added with `Link.With`. A field rule
+failing, or `Table.Link`'s `ErrBadParam` as an error of the whole form,
+answers 422 with the form. Without htmx (no script, or the entity chip's
+`location.assign`), that answer is a page through `Page`.
 
 Texts: `ui.palette.go` ("Open"), `ui.palette.search` ("Search for").
 
@@ -233,14 +274,14 @@ Each question has a default.
 
 | # | Question | Default |
 |---|---|---|
-| P4 | A value beyond `int` | A text field, with a rule that parses it |
-| P5 | The labeler a remote select needs | `palette.Labels(source, l)`; without one, the raw value |
+| P4 | A 64-bit integer | A numeric text field, with a rule that parses it at 64 bits |
+| P5 | The labeler a remote select needs | `palette.Labels(source, l)`; without one, a labeler that answers the value itself |
 | P6 | Prefixes and shortcut | `/` for views, `@` for entities, `/` to focus |
-| P7 | A view with parameters | Its form gets an optional `q` field, filled from the typed text |
+| P7 | A view with parameters | Its form gets an optional, empty `q` field. The typed text found the route, so it isn't a search |
 | P8 | The palette's endpoints | Three app routes that call `Search`, `Form` and `Go`; no mounted mux |
-| P10 | Module | `github.com/epistemer/ui/palette`, versioned with ui |
-| A10.1 | Names: `Palette`, `PaletteSpec`, `PaletteItem`, `PaletteChip`, `PaletteItems`, `<ui-palette>`, `Endpoints`, `Labels`, `Element` | Yes |
-| A10.2 | A refused or unknown route in `Form` and `Go` is 404, not 403 | 404 |
+| P10 | Module | `github.com/epistemer/ui/palette`, tagged `palette/vX.Y.Z` with ui's versions |
+| A10.1 | Names: `Palette`, `PaletteSpec`, `PaletteItem`, `PaletteChip`, `PaletteItems`, `PaletteLinks`, `<ui-palette>`, `Endpoints`, `Labels`, `Page`, `Element` | Yes |
+| A10.2 | A refused or unknown route in `Form` and `Go`, or one that isn't a searchable GET page, is 404, not 403 | 404 |
 | A10.3 | Opening a page is a full load (`location.assign`), as `Reply.Go` and `HX-Redirect` are, not an htmx swap of the body | Full load |
 | A10.4 | Without script, the palette is a GET form whose answer is a page of links, and forms open as pages | Yes |
 | A10.5 | `layout.App` doesn't change: the app places `Element()` in `AppBar` | Yes |
