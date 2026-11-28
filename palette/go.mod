@@ -16,7 +16,3 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
-
-// The nested module is built against ui's own tree until ui v0.6.0 is
-// tagged; the release drops this line (as themeschema's did).
-replace github.com/epistemer/ui => ../
