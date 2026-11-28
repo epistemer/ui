@@ -11,6 +11,21 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+
+## 2026-11-28 — v0.6.0 released
+
+- `v0.6.0` was tagged on #56's merge.
+- `palette/v0.6.0` is tagged on #57, which moves the module from its
+  development replace onto the tagged ui v0.6.0.
+- `theme/themeschema` stays at v0.2.0.
+- The skill is current for v0.6.0.
+
+**Open, for epistemer** (API design): Confab's F36. `palette.Page` gives
+the shell no request, so Confab puts the request in the context to read
+it back. The proposed fix is `Page(func(r *http.Request, title, body))`.
+
+**Next.** Confab moves onto the palette (F13).
+
 ## 2026-11-28 — A10 built: the command palette and `ui/palette`
 
 epistemer locked A10 with every default. It is built on #56:
