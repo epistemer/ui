@@ -71,9 +71,11 @@ type PaletteChip struct {
 // panics, as ui's other misuses do.
 func PaletteItems(items ...PaletteItem) templ.Component
 
-// PaletteLinks renders the same answer as a page's list of links, for a
-// request without htmx: Go as itself, Form as its fragment's address
-// (which answers a whole page then), a chip's View or its Form.
+// PaletteLinks renders an answer as a page's list of links, for a request
+// without htmx: Go as itself, and Form as its fragment's address, which
+// then answers a whole page. A chip can't be followed without script, so an
+// item with a Chip panics. ui/palette answers views as Go and entity routes
+// as Form there.
 func PaletteLinks(items ...PaletteItem) templ.Component
 ```
 
@@ -206,7 +208,8 @@ GET routes of the HTML surface are listed.
 `Source` is `t.Link(from, nil)`. An entity route whose source the guard
 doesn't admit is a `Form` item in `mode=all`. Its field is then its kind's
 (§4.2), and the route is left out of `mode=entity`. Without htmx, `Search`
-answers `PaletteLinks` through `Page`.
+answers `PaletteLinks` through `Page`. A view there is `Go: hit.Link`, and
+an entity route is `Form: e.Form(key)`, so no chip is needed.
 
 ### 4.2 The form
 
@@ -223,17 +226,18 @@ its `Label`. It is required, except for a `KindBool`:
 
 | `Param` | Field |
 |---|---|
-| `Param` | Field |
-|---|---|
 | `KindBool` | `Checkbox(name)`; unchecked is `false` |
-| `KindInt` or `KindUint`, `Bits` ≤ 32 | `Int(name)` with `rule.Between` of the bits' range |
-| `KindInt` or `KindUint`, `Bits` = 64 (P4) | `Text(name)` with `inputmode="numeric"` and a rule that parses with `strconv.ParseInt` or `ParseUint` at 64 bits. A number input holds a float64 and would round ids above 2⁵³, and `int` may be 32 bits |
+| `KindInt` with `Bits` ≤ 32, or `KindUint` with `Bits` < 32 | `Int(name)` with `rule.Between` of the bits' range, which fits a 32-bit `int` |
+| `KindInt` with `Bits` = 64, or `KindUint` with `Bits` ≥ 32 (P4) | `Text(name)` with `inputmode="numeric"` and a rule that parses with `strconv.ParseInt` or `ParseUint` at `Bits`. A number input holds a float64 and would round ids above 2⁵³, and `int` may be 32 bits |
 | `KindText` | `Text(name)` with a rule that calls `Canon` |
 | `KindString`, or `Rest` | `Text(name)` |
 
-When `From` is set and the guard admits the source, that field also gets
-`.Remote(t.Link(From, nil), labeler)` and keeps its kind's rule. A
-`KindBool` with a source stays a checkbox.
+When `From` is set and the guard admits the source, the field is instead
+`Text(name).Remote(t.Link(From, nil), labeler)`, whatever the kind. People
+type a record's name into it, so it has no `inputmode`. It carries the
+kind's check as a rule on the chosen value: `strconv.ParseInt` or
+`ParseUint` at `Bits`, or `Canon`. A `KindBool` with a source stays a
+checkbox.
 
 A view with parameters also gets an optional, empty `Text("q")`, the
 search ui tables read (P7). A view that has a parameter named `q` gets no
@@ -274,7 +278,7 @@ Each question has a default.
 
 | # | Question | Default |
 |---|---|---|
-| P4 | A 64-bit integer | A numeric text field, with a rule that parses it at 64 bits |
+| P4 | An integer a 32-bit `int` can't hold, or a float64 can't hold exactly | A numeric text field, with a rule that parses it at its bits |
 | P5 | The labeler a remote select needs | `palette.Labels(source, l)`; without one, a labeler that answers the value itself |
 | P6 | Prefixes and shortcut | `/` for views, `@` for entities, `/` to focus |
 | P7 | A view with parameters | Its form gets an optional, empty `q` field. The typed text found the route, so it isn't a search |
