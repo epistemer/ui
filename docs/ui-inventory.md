@@ -130,3 +130,44 @@ What the packages must provide to cover these pages, by layer:
 
 The JSON editor is the one input with no general need behind it; it waits
 for a real form.
+
+## Addendum, 2026-11-28: the second reading
+
+Read again before planning v0.7.0, against what ui had shipped by v0.6.0.
+ui covers nearly all of zp's live UI. What was left, and where it goes
+(roadmap section W):
+
+| Need | What zp did | In ui |
+|---|---|---|
+| A remote select that loads more as it scrolls | a last item triggered on `intersect once` fetched the next page by offset | W2; reverses rich-inputs R6 (epistemer, 2026-11-28) |
+| Table filters in a dialog, submitted | the filter form in a modal, a GET submission; booleans as the three-state toggle | W3 (epistemer, 2026-11-28) |
+| A pager that is part of the state form | page buttons and a page-size number input belonged to the one form, so search, filters and size travelled together | W3 |
+| Search that submits | the box belonged to the state form; no search as you type | W3 |
+| A locale switcher | a menu of locales, or a direct link for two; a full page load so `lang` and `dir` change | W4 |
+| A collapsible navigation group | opens itself when a child is current | W4 |
+| A disabled tab | shown, not clickable | W4 |
+| An empty state | icon in a circle, title and hint | W4 |
+| Link tiles | card links with icon, title, description | W4 |
+| An image lightbox | a thumbnail opens the large image with a download link | W4 |
+| An avatar whose image fails | the broken image is removed so the initials show | W4 |
+| An id badge | a short "#id" beside a label | W4 |
+| Disable a plain form's submit while it submits | one attribute and a small script | W4 |
+| A live confirmation check | `setCustomValidity` while typing | W4 |
+| Inline-editable rows | a form per row; Save and Undo shown only when the row changed | W4 |
+| Clear all in a list field | removes every item | W4 |
+| Infinite scroll in a plain list | a sentinel row on `revealed` | W4 |
+
+**Dead code in zp, so no need:** a file browser with grid selection, a
+client-side JSON table, a nested settings tree editor, a stat-tile grid,
+recents, favourites and notifications panels, and a dependent-field
+("cascade") script that no template used. The live conditional-field
+script is what `forms.When` already covers.
+
+**htmx as zp used it.** Requests (`hx-get` 11, `hx-post` 8), triggers
+(`input changed delay`, `click once`, `load`, `intersect once`,
+`revealed`), boost on the body with `hx-boost="false"` on the logout,
+download and locale links, two indicators, one SSE stream for table rows
+(dropped by ADR 0010), and `HX-Redirect`. Never: out-of-band swaps,
+polling, `hx-vals`, `hx-include`, `hx-confirm`, `hx-on`, and the response
+headers but `HX-Redirect`. So the fork (htmz, neozp D8) needs no bundled
+extension: what ui asks of it comes from ui's own workarounds.

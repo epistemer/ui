@@ -12,6 +12,36 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-28 — v0.7.0 planned: htmz, remote sources, tables as zp
+
+- epistemer forked htmx 2.0.11 as `epistemer/htmz` and answered the
+  board's "fork htmx v2? (H6, U2)" (neozp D8):
+  - htmz is neozp's twelfth package, owned by Claude;
+  - it is additive;
+  - `theme` serves it;
+  - with script on, ui assumes it.
+
+  H6 (handlers' `_method`) is now a Decision item of its own.
+- The remote select: epistemer's complaint is the search handler and
+  `Labeler` per field. The answer is a source per record type that is the
+  `Labeler` and serves its suggestions from a one-line handler.
+- zp read again (ui-inventory.md, addendum). epistemer put every group of
+  gaps in, and reversed three locked decisions:
+  - the combobox scrolls for more (R6);
+  - table filters sit in a submitted dialog form, with the three-state
+    toggle for booleans;
+  - the pager's controls are buttons of the state form.
+- The plan is roadmap section W, with htmz's Z milestones beside it. The
+  contract is amendment A11,
+  [w-interface.md](w-interface.md), drafted next (W0.1).
+
+**Waiting on epistemer:** A11's questions once drafted and reviewed;
+htmz's Z1 interface; H6 in handlers; F36 (palette.Page and the request),
+still open.
+
+**Next.** W0.1: the A11 draft. htmz's Z0 bootstrap is proposed as its
+own session.
+
 ## 2026-11-28 — v0.6.0 released
 
 - `v0.6.0` was tagged on #56's merge.
