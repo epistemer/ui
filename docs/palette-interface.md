@@ -1,6 +1,7 @@
-# The command palette: interface (amendment A10, **draft**)
+# The command palette: interface (amendment A10)
 
-> **Status: drafted 2026-11-28, waiting on epistemer's lock (API design).**
+> **Status: locked by epistemer on 2026-11-28 with the defaults of P4–P8,
+> P10 and A10.1–A10.5.**
 > The reasons are in [ADR 0015](adr/0015-command-palette.md). This follows
 > neozp's decision of 2026-11-28 (H5,
 > [neozp ADR 0002](https://github.com/epistemer/neozp/blob/main/docs/adr/0002-route-search-parameters.md)),

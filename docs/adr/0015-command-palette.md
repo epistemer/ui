@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Drafted 2026-11-28, waiting on epistemer's lock. Amendment A10 ([palette-interface.md](../palette-interface.md)). Reviewed: [0027](../reviews/0027-a10-draft.md) |
+| Status | Locked by epistemer on 2026-11-28 with the defaults of P4–P8, P10 and A10.1–A10.5. Amendment A10 ([palette-interface.md](../palette-interface.md)). Reviewed: [0027](../reviews/0027-a10-draft.md) |
 | Date | 2026-11-28 |
 | Roadmap item | ui-inventory's "command palette for global search"; neozp H5 and [neozp ADR 0002](https://github.com/epistemer/neozp/blob/main/docs/adr/0002-route-search-parameters.md); Confab's F13 |
 | Deciders | epistemer decided the split on 2026-11-28; the names and P4–P8, P10 and A10.1–A10.5 wait for the lock. Claude proposes |
