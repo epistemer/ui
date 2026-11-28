@@ -177,10 +177,11 @@ typing". The list loads its next page as it scrolls.
 // a handler that pages renders Next after it.
 func Suggestions(s ...Suggestion) templ.Component
 
-// Next renders the element that loads the following page when it scrolls
-// into view: inside a combobox's answer, the following options; in a
-// plain list (§6.4), the following items. Its answer is the next page's
-// Suggestions (or items) and, if there are more, another Next.
+// Next marks that a following page exists. Inside Suggestions' answer
+// (a combobox's) it renders a hidden item, <li hidden
+// data-ui-next="<link>">, which the combobox reads and removes (W0.2). In
+// a plain list (§6.4) it renders the element that loads the following
+// page when it scrolls into view.
 func Next(next ui.Link) templ.Component
 ```
 
@@ -207,28 +208,29 @@ func Next(next ui.Link) templ.Component
     (htmz Z1). A sign-in page arriving through a redirect holds no
     `data-ui-suggestions`, so it isn't swapped, and
     `htmx:unexpectedResponse` makes the combobox say it couldn't search.
-- **A next page** (W0.2 spikes all of this):
-  - **Where `Next` sits.** `Next` is the popup's last child, after the
-    listbox: a `<div data-ui-next aria-hidden="true">` with no text. So
-    the listbox holds options only (ARIA's required children), and the
-    sentinel is never an option.
-  - **Its attributes**, explicit so none is inherited from
-    `<ui-combobox>`: `hx-get` the next page, `hx-trigger="intersect
-    root:closest .ui-combobox-popup"` (not `once`, so it retries after
-    an error), `hx-target="previous .ui-combobox-options"`,
-    `hx-select="[data-ui-suggestions] > li"`, `hx-swap="beforeend"`,
-    `hx-sync="closest ui-combobox:replace"` (so a newer search replaces a
-    page in flight), and `hx-expect`.
-  - **The next sentinel**, if the page has one, comes with it as an
-    `hx-partial` (htmx 2.0.11) that replaces this one; without one, the
-    script removes this one.
-  - The combobox's `htmx:configRequest` adds `q` only for its own
-    requests (`requester(e) === this`), and the next page's link carries
-    its own `q`.
-  - New options are numbered on (`<input id>-opt-<n>`), the status says
+- **A next page** (spiked in W0.2; §10 says what changed):
+  - **The answer** ends its `<ul data-ui-suggestions>` with `<li hidden
+    data-ui-next="<link>">` when there are more. A hidden item is outside
+    the accessibility tree, so the listbox exposes options only, and it
+    passes the combobox's own `hx-select` like the options.
+  - **The sentinel** is the combobox's, not the server's: an empty
+    `<div class="ui-combobox-more" aria-hidden="true">` after the listbox
+    in the popup, shown only while a next link is known. An
+    `IntersectionObserver` rooted at the popup sees it.
+  - **Loading** is `htmx.ajax("GET", next, {source: the combobox, target:
+    the listbox, swap: "beforeend", select: "[data-ui-suggestions] >
+    li"})`. Its source is the combobox, so it shares the combobox's
+    `hx-sync="this:replace"` queue and its `hx-expect`: a newer search
+    aborts a page in flight, and a page that isn't suggestions is
+    refused. Typing marks a page in flight as replaced at once, so the
+    new search gets its `q`.
+  - The combobox's `htmx:configRequest` adds `q` only to its own
+    searches. A next link carries its own `q` and `offset`.
+  - New options are numbered on (`<input id>-opt-<n>`). The status says
     the new count, and the live region announces "Loading more", then the
-    count.
-  - Down on the last option, while a sentinel is there, loads the next
+    count. A page that fails keeps what is shown; the next scroll
+    retries.
+  - Down on the last option, while a next link is known, loads the next
     page and moves on to its first option when it arrives.
 - **Keys**: `ui.inputs.combobox.more` ("Keep typing to narrow these
   down") is deleted, and its text leaves `data-ui-texts`. A new key,
@@ -266,13 +268,18 @@ it, either by `form=` or by sitting inside it.
     `command="show-modal"`), with the ui script's fallback where the
     browser lacks them.
   - **Cancel and Esc undo**: closing without Apply puts every control in
-    the dialog back to its `defaultValue` or `defaultChecked`, which is
-    the submitted state. Pressing Search or a page later never sends a
+    the dialog back to its `defaultValue`, `defaultChecked` or
+    `defaultSelected`, which is the submitted state. It runs on the
+    dialog's `close` event, which comes a task after the close. Apply is
+    told apart by the form's `submit` event and its submitter inside the
+    dialog. Pressing Search or a page later never sends a
     filter that was cancelled. This is `<ui-table>`'s, on the dialog's
     `close` event.
   - **Apply**: with htmz the answer replaces the whole table, dialog
-    included, so the dialog closes, and the script puts focus back on the
-    Filters button. Without script the page reloads.
+    included, so the dialog closes. Removing an open modal dialog moves
+    focus to the body after the new table connects, so `<ui-table>` puts
+    focus back on the Filters button at `htmx:afterSettle`, as it already
+    restores focus by id (W0.2). Without script the page reloads.
 - **A bool filter** is the three-state toggle, `<ui-tristate>` (any,
   yes, no). It already is: `tables` declares it with `Bool`, which
   `inputs` renders as a three-state toggle. Inside the dialog, "Any" posts
@@ -295,6 +302,10 @@ it, either by `form=` or by sitting inside it.
   - With `Prefixed()`, the names are `<name>.page` and `<name>.size`.
     `Pager` gains the two parameter names (`PageParam`, `SizeParam`) for
     `Pagination` to render.
+- **The pushed address** is the request's, so it carries empty
+  parameters and `size.was` (W0.2). The answer names the normalised
+  address that `Bind` already builds, in `HX-Replace-Url`, so the bar
+  shows `?kind=plush` and not `?q=&kind=plush&stock=&…&size.was=10`.
 - **Sort** stays a set of links in the heads, carrying the state's own
   parameters, as now.
 - **With htmz**, nothing changes in the targets: the state form targets
@@ -476,4 +487,33 @@ unless epistemer answers them at the lock.
 | W13 | Locale links | **A POST form** to one app route, with a button per locale (epistemer: "security first. GET must never alter any state, even if it's the user locale"). The draft's GET is withdrawn |
 | W14 | ui's htmx config keys (§2), merged by key | as listed; an app overriding `responseHandling` keeps the 422 rule itself |
 | W15 | Filters without script in a browser without invoker commands | not reachable; the chips still show and remove them. **Default** (epistemer) |
-| W16 | Where the combobox's next-page sentinel sits | after the listbox, with the next one arriving as an `hx-partial` |
+| W16 | Where the combobox's next-page sentinel sits | after the listbox, the combobox's own, fed by a hidden `data-ui-next` item (W0.2) |
+
+## 10. What the spike found (W0.2, 2026-11-28)
+
+`internal/spike`, served by the catalogue at `/spike/combobox` and
+`/spike/table`, on htmz `embed/v0.1.0` (`2.0.11+htmz.0.1.0`), with ui's
+config of §2. It was checked in the browser pane with real keys.
+
+| # | Checked | Result |
+|---|---|---|
+| 1 | htmz from Go, ui's config meta | `htmx.htmz` is `0.1.0`, `observe` and `boostDocumentAttributes` read from the meta, the four `responseHandling` rules in place |
+| 2 | Debounce by `delay:` | two keystrokes, one request |
+| 3 | Esc within the delay | the choice is restored and no request goes: the abort clears htmz's timer |
+| 4 | `hx-expect` against a sign-in redirect | nothing swapped, "Couldn't search. Try again.", the choice kept |
+| 5 | Scrolling to the end | page 2 appended, ids unique, the listbox holds options only, no duplicate `q` |
+| 6 | Down past the last option | loads page 2 and lands on its first option |
+| 7 | A slow page 2, then a newer search | page 2 aborted (status 0); the new search answers alone. **Found:** the new search went without `q` while the script still counted the page as in flight; typing now marks it replaced |
+| 8 | Enter on an option | chooses it; the form isn't submitted |
+| 9 | Pager buttons, Apply, a size change | swapped without a reload; Apply goes to page 1; a new size goes to page 1 through `size.was` |
+| 10 | Cancel after editing a filter | the controls return to the submitted state, so the next page doesn't carry the cancelled filter |
+| 11 | A rejected filter, by address and through htmz | 422 swapped by ui's `responseHandling`; the dialog opens with the error and the chip shows it |
+| 12 | Focus after Apply | **Found:** lost to the body when the open modal dialog is removed; restored at `htmx:afterSettle` |
+| 13 | Script off (a sandboxed iframe without scripts) | the dialog opens by native invoker commands, Apply is a GET submission, page buttons keep the filters |
+| 14 | The pushed address | **Found:** it carries empty parameters and `size.was`; §5 now answers `HX-Replace-Url` with the normalised address |
+| 15 | The next-page sentinel | **Changed:** §4's draft put a server-rendered sentinel after the listbox with inherited-attribute overrides and an `hx-partial` for the next one. The spike's simpler shape replaces it: a hidden item in the answer and a sentinel the combobox owns, loaded with `htmx.ajax` on the combobox's own sync queue |
+
+The spike's combobox is 533 lines against 541: htmz removed about 70
+lines (the watcher, the timer, the answer checks), and paging added about
+60. The palette sharing a listbox module (§7) is where W2 saves more.
+

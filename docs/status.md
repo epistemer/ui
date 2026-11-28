@@ -12,6 +12,30 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-28 — W0.2: the spike of A11 on htmz
+
+- htmz `embed/v0.1.0` is out (Z0–Z2, in htmz). ui requires it now, for
+  the spike only.
+- `internal/spike`, at `/spike/combobox` and `/spike/table` in the
+  catalogue, checked in the pane with real keys. A11 §10 lists fifteen
+  checks. All but four held as drafted; those four changed the draft:
+  - a newer search during a slow page lost its `q` (fixed);
+  - focus after Apply returns at `htmx:afterSettle`, not on connect;
+  - the pushed address is normalised through `HX-Replace-Url`;
+  - the combobox's next-page sentinel is its own, fed by a hidden
+    `data-ui-next` item, instead of a server-rendered sentinel with
+    `hx-partial`.
+- With script off (a sandboxed iframe), the filter dialog opens by
+  native invoker commands, and Apply and the page buttons are GET
+  submissions.
+- Earlier the same day: epistemer answered W1, W4 (keys are 64-bit
+  integers for now), W7, W8, W13 (the locale menu is a POST: neozp D9,
+  a GET never changes state) and W15. The D9 audit found four questions
+  for epistemer (auth A1, A2; handlers H1; ui U1).
+
+**Next.** W0.3: the formal review of A11 (Gemini 4 Argon, High), then
+epistemer's lock. htmz's Z1 is already locked.
+
 ## 2026-11-28 — v0.7.0 planned: htmz, remote sources, tables as zp
 
 - epistemer forked htmx 2.0.11 as `epistemer/htmz` and answered the
