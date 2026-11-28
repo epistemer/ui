@@ -1,0 +1,477 @@
+# v0.7.0: interface (amendment A11)
+
+> **Status: a draft, not locked.** epistemer locks it, with the questions
+> of §9 answered or on their defaults. It follows neozp's D8 of 2026-11-28
+> (htmx v2 forked as [htmz](https://github.com/epistemer/htmz)) and
+> epistemer's answers of the same day, recorded in
+> [status.md](status.md). The reasons are in
+> [ADR 0016](adr/0016-htmz.md) (ui serves and assumes htmz) and
+> [ADR 0017](adr/0017-remote-sources.md) (remote sources). The roadmap
+> items are W0–W5. The lock waits for htmz's Z1 interface, whose names
+> this text uses (`observe`, `boostDocumentAttributes`, `hx-expect`, the
+> merged config).
+
+It amends four locked contracts:
+
+| Contract | Sections | What changes |
+|---|---|---|
+| [visual-interface.md](visual-interface.md) | §3 (theme), §4–§8 (elements, components, layout), §10 (the script) | theme serves htmz; new elements and options; the script assumes htmz |
+| [server-state-interface.md](server-state-interface.md) | §3.3, §3.4, §4.1, §6, §7; T10, T11 | filters in a dialog, search on submit, the pager as buttons of the state form; T11's config moves to ui |
+| [rich-inputs-interface.md](rich-inputs-interface.md) | §3.1, §6, §7; R6 | the combobox loads more as it scrolls; the script on htmz; the `more` key goes |
+| [interface.md](interface.md) | forms, §5 | `Field[T].SameAs` (W12) |
+
+## 1. Modules
+
+| Module | Requires | What changes |
+|---|---|---|
+| `github.com/epistemer/ui` (root) | adds `github.com/epistemer/htmz/embed` (ADR 0016) | `theme` serves htmz; the new package `ui/remote`; the rest of §2–§7 |
+| `theme/themeschema`, `palette` | unchanged | retagged only if their requirement of ui must move |
+
+`ui/remote` joins the root module. It imports models' `listing` and
+`column`, `components` and the standard library; never handlers.
+
+## 2. theme serves htmz (amends visual-interface.md §3; closes F6)
+
+`Theme.Head()` keeps its signature. What it renders becomes, in this
+order:
+
+```html
+<meta name="htmx-config" content='{…ui's config…}'>
+<link rel="stylesheet" href="/<prefix>/<hash>/ui.css">
+<script src="/<prefix>/<hash>/htmz.min.js" defer></script>
+<script type="module" src="/<prefix>/<hash>/ui.js"></script>
+```
+
+- **One hash covers it.** htmz's bytes join the hash of the stylesheet and
+  the script, so a release changes every address at once.
+- **Order.** htmz is a classic `defer` script and ui.js is a module. Both
+  run after parsing, in document order, so htmz is there when ui's script
+  runs. htmz processes the page on `DOMContentLoaded`, after both, so
+  ui's custom elements and listeners are in place first. This is the
+  order F6 asked for, and the theme now owns it.
+- **No SRI.** The scripts are same-origin and content-hashed, as ui.css
+  and ui.js are, so none of them carries `integrity`.
+- **ui's config** (the meta's JSON):
+
+  | Key | Value | Why |
+  |---|---|---|
+  | `includeIndicatorStyles` | `false` | `style-src 'self'` (ADR 0005); `ui.base` styles `.htmx-indicator` |
+  | `allowEval` | `false` | `script-src 'self'`; ui emits no `hx-on` and no `js:` |
+  | `historyCacheSize` | `0` | T11's reason: a restored snapshot reopens dialogs and stale selections |
+  | `observe` | `true` | htmz Z1: nodes other scripts insert are processed |
+  | `boostDocumentAttributes` | `["lang","dir"]` | htmz Z1: a boosted locale change updates `<html>` (F24) |
+  | `responseHandling` | 204 no swap; 2xx and 3xx swap; **422 swaps**; other 4xx and 5xx are errors | replaces actions.js's forced swap; the rule of F17 stays (422 only) |
+
+  An app adds or overrides keys with its own `<meta name="htmx-config">`
+  after `Head()`. htmz merges every such meta in document order, the later
+  winning (htmz Z1). The merge is by key, so an app that sets
+  `responseHandling` replaces ui's whole array and must keep the 422 rule.
+  The docs and the `ui` skill say so (W14). This replaces T11's "the
+  app's config, ui loads no htmx".
+- **No opt-out.** ui's script assumes htmz (ADR 0016). An app that also
+  loads htmx itself loads it twice; the docs say not to.
+- **The catalogue** loses its own copy, `catalog/assets/htmx.min.js`, and
+  uses the theme's.
+
+## 3. `ui/remote`: a source per record type (new; ADR 0017)
+
+A source is declared once per record type. It is that type's
+`listing.Labeler`, and it answers the type's search, so the search
+handler is one line and the app writes no Labeler.
+
+```go
+package remote
+
+// New declares a source over a listing: key is the value a field holds,
+// label names a row. list is a generated List<Type> method (models'
+// views), or anything with its signature.
+func New[R any](list func(context.Context, listing.Source) ([]R, int64, error),
+	key, label column.Column[R]) *Source[R]
+
+type Source[R any] struct{ /* unexported */ }
+
+// Search names the columns the typed text is looked for in; default: the
+// label column.
+func (s *Source[R]) Search(c ...column.Column[R]) *Source[R]
+
+// Sort is the suggestions' order; default: the label. The key always ends
+// it, so pages never skip or repeat a row.
+func (s *Source[R]) Sort(c column.Column[R], desc bool) *Source[R]
+
+// Scope makes the search link's own query filter the rows with Eq on these
+// columns (a parent's id). Each is required: a search without it answers
+// 400. W5.
+func (s *Source[R]) Scope(c ...column.Column[R]) *Source[R]
+
+// ID tells an id that can name a row from one that can't: LabelOf answers
+// false, without listing, for one it refuses. Without it, an integer key
+// must parse as an int64 and a text key passes. A uuid key, or an int4
+// key that must refuse ids past 2³¹, needs it. W4.
+func (s *Source[R]) ID(valid func(string) bool) *Source[R]
+
+// LabelOf implements listing.Labeler: one listing with Eq on the key and a
+// limit of 1.
+func (s *Source[R]) LabelOf(ctx context.Context, id string) (string, bool, error)
+
+// Serve answers a search: it reads q, offset and the Scope columns from
+// the request's query, lists components.SuggestionLimit+1 rows and writes
+// components.Suggestions, with the next page's Next when there are more.
+// An error is returned before anything is written, so the app's error
+// page or handlers' ErrorPage answers it. A bad Scope value or a missing
+// one is ErrScope, an errors.Invalid (400).
+func (s *Source[R]) Serve(w http.ResponseWriter, r *http.Request) error
+```
+
+An app writes it like this (the toy shop does, W2):
+
+```go
+customers := remote.New(q.ListCustomerListView, cc.ID, cc.Name).Search(cc.Name, cc.Email)
+
+//h:route GET /customers/search
+func (h *H) CustomerSearch(w http.ResponseWriter, r *http.Request) error {
+	return h.customers.Serve(w, r)
+}
+
+forms.Int("customer").Remote(adminroutes.CustomerSearch(), h.customers)
+tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.customers)
+```
+
+- **Declaration panics**, as tables' do: a key that is neither text nor an
+  integer; a label, search, sort or scope column whose kind isn't text,
+  an integer or an enum; a builder called after the first `Serve` or
+  `LabelOf` (sealed atomically, as `tables` is). A source is built where
+  the queries are, in the app's constructor (F11's pattern, A8).
+- **The gate** is the search route's own permission, through handlers as
+  for every route. `inputs` already asks `actions.Allowed` of the search
+  link (rich-inputs §3.2), so nothing changes there.
+- **Scope narrows; it doesn't authorize.** The search route's permission
+  says who may search the type at all. A `Scope` value is the client's,
+  and a crafted one can name any parent, as a crafted form value can
+  (rich-inputs R9). Which rows a user may see belongs in the `list`
+  function, from the request's context. The same holds for `LabelOf`,
+  which takes no scope. The docs and the skill say so.
+- **`Serve` reads**:
+  - `q`, the typed text, trimmed; empty lists the first page;
+  - `offset`, a whole number from 0, else 0;
+  - the source's `Scope` columns from the query, each one an `Eq`
+    filter, each required. A value that doesn't parse for its column's
+    kind, or a missing one, is `ErrScope` (400). Any other parameter is
+    ignored.
+- **`Serve` answers** 200 and `text/html`, with `Suggestions` and, when a
+  row past the page was found, `Next` (§4). The labels are `i18n.Static`,
+  since a row's name is data.
+- **`Next`'s link** is local: the request's path with its leading slashes
+  collapsed to one, as `tables.Bind` builds addresses. Its query holds
+  only `q`, the next `offset` and the `Scope` values.
+- **`LabelOf`** answers `(name, true, nil)` for a row found;
+  `("", false, nil)` for an id that can't name a row (an integer key that
+  doesn't parse; an `ID` check that refuses) or one that names no row;
+  and the listing's error otherwise. This is the contract the
+  `listing.Labeler` doc asks of every app (rich-inputs §2.1).
+- **The palette** can use a source for an entity chip's search and label
+  (`palette.Labels`, P5), with no change to `ui/palette`.
+
+## 4. The remote select (amends rich-inputs-interface.md §3.1, §6, §7)
+
+**R6 is reversed** (epistemer, 2026-11-28): no cap and no "keep
+typing". The list loads its next page as it scrolls.
+
+```go
+// Suggestions is unchanged in signature. Given more than SuggestionLimit,
+// it still renders the first SuggestionLimit, but no data-ui-more item:
+// a handler that pages renders Next after it.
+func Suggestions(s ...Suggestion) templ.Component
+
+// Next renders the element that loads the following page when it scrolls
+// into view: inside a combobox's answer, the following options; in a
+// plain list (§6.4), the following items. Its answer is the next page's
+// Suggestions (or items) and, if there are more, another Next.
+func Next(next ui.Link) templ.Component
+```
+
+- `SuggestionLimit` stays 20, now a page size.
+- An app's own search handler (without `ui/remote`) works as before. It
+  simply never shows more than one page unless it renders `Next`.
+- **The combobox's markup** changes only in its htmz attributes on
+  `<ui-combobox>`:
+  ```html
+  hx-get="…" hx-trigger="ui-search, input changed delay:250ms from:find input[role=combobox]"
+  hx-params="none" hx-target="find .ui-combobox-options"
+  hx-select="[data-ui-suggestions] > li" hx-swap="innerHTML"
+  hx-sync="this:replace" hx-expect="[data-ui-suggestions]"
+  ```
+  - The `delay:` replaces the script's own debounce. htmx's `changed`
+    compares the event's target, the visible input.
+  - **The script still aborts.** On a commit, a restore, leaving, Esc,
+    and just before `ui-search` (Down, Alt+Down), it dispatches
+    `htmx:abort` on itself. With htmz that also clears the pending
+    `delay:` timer (htmz Z1), so a choice is never reopened by a late
+    search, and Down never races a typed one.
+  - `hx-expect` replaces the script's check of `responseURL` and the
+    body. It is tested against the whole response, before `hx-select`
+    (htmz Z1). A sign-in page arriving through a redirect holds no
+    `data-ui-suggestions`, so it isn't swapped, and
+    `htmx:unexpectedResponse` makes the combobox say it couldn't search.
+- **A next page** (W0.2 spikes all of this):
+  - **Where `Next` sits.** `Next` is the popup's last child, after the
+    listbox: a `<div data-ui-next aria-hidden="true">` with no text. So
+    the listbox holds options only (ARIA's required children), and the
+    sentinel is never an option.
+  - **Its attributes**, explicit so none is inherited from
+    `<ui-combobox>`: `hx-get` the next page, `hx-trigger="intersect
+    root:closest .ui-combobox-popup"` (not `once`, so it retries after
+    an error), `hx-target="previous .ui-combobox-options"`,
+    `hx-select="[data-ui-suggestions] > li"`, `hx-swap="beforeend"`,
+    `hx-sync="closest ui-combobox:replace"` (so a newer search replaces a
+    page in flight), and `hx-expect`.
+  - **The next sentinel**, if the page has one, comes with it as an
+    `hx-partial` (htmx 2.0.11) that replaces this one; without one, the
+    script removes this one.
+  - The combobox's `htmx:configRequest` adds `q` only for its own
+    requests (`requester(e) === this`), and the next page's link carries
+    its own `q`.
+  - New options are numbered on (`<input id>-opt-<n>`), the status says
+    the new count, and the live region announces "Loading more", then the
+    count.
+  - Down on the last option, while a sentinel is there, loads the next
+    page and moves on to its first option when it arrives.
+- **Keys**: `ui.inputs.combobox.more` ("Keep typing to narrow these
+  down") is deleted, and its text leaves `data-ui-texts`. A new key,
+  `ui.inputs.combobox.loading` ("Loading more"), is announced while a
+  next page loads.
+- **Out of scope**, as D8 left them: several values, and creating a
+  record from the list.
+
+## 5. Tables as zp (amends server-state-interface.md §3.3, §3.4, §4.1, §6, §7)
+
+epistemer, 2026-11-28: filters are a form in a dialog, submitted, not
+applied live. A boolean filter is the three-state toggle. The pager works
+as zp's did.
+
+**The tools bar** holds:
+- the search box and its Search button;
+- a Filters button (`type="button"`), which opens the filter dialog and
+  counts the active filters (`aria-label` "Filters, 2 active");
+- the chips of the active filters, each a link that removes one, then
+  Clear.
+
+**The state form** (`<form id="<table>-state" method="get" novalidate>`)
+is still the one form of the table's state. Every control below belongs to
+it, either by `form=` or by sitting inside it.
+
+- **Search** submits it, on Enter or with its button. The box loses its
+  `hx-trigger` (`input changed delay:300ms, search`). A submission goes
+  back to page 1, as today.
+- **The filter dialog**:
+  - It is a `<dialog id="<table>-filters" aria-labelledby>`, named
+    "Filters of <table>". It holds the filters, rendered by
+    `inputs.Field` as today, with Apply (submit) and Cancel
+    (`type="button"`, `command="close"`).
+  - The Filters button opens it through invoker commands (`commandfor`,
+    `command="show-modal"`), with the ui script's fallback where the
+    browser lacks them.
+  - **Cancel and Esc undo**: closing without Apply puts every control in
+    the dialog back to its `defaultValue` or `defaultChecked`, which is
+    the submitted state. Pressing Search or a page later never sends a
+    filter that was cancelled. This is `<ui-table>`'s, on the dialog's
+    `close` event.
+  - **Apply**: with htmz the answer replaces the whole table, dialog
+    included, so the dialog closes, and the script puts focus back on the
+    Filters button. Without script the page reloads.
+- **A bool filter** is the three-state toggle, `<ui-tristate>` (any,
+  yes, no). It already is: `tables` declares it with `Bool`, which
+  `inputs` renders as a three-state toggle. Inside the dialog, "Any" posts
+  nothing, as before.
+- **The pager**:
+  - First, previous, the window of pages, next and last are `<button
+    type="submit" form="<table>-state" name="<page param>" value="N">`,
+    with the same names as today ("Page 3", `aria-current="page"`). A
+    disabled end is a disabled button.
+  - The size is a number input, `name="<size param>"`, from 1 to the
+    table's largest `Sizes`, a member of the state form.
+  - A hidden `<size param>.was` holds the size the page was rendered with.
+    `Bind` goes back to page 1 when the two differ, so a changed size
+    keeps §3.3's rule whichever button submits it. With script, a change
+    of the size submits at once.
+  - `Bind` takes any size from 1 to the largest of `Sizes` (W8), and
+    clamps a size outside that range silently, as it already falls back
+    on a bad one. The form is `novalidate`, so a bad number never blocks
+    Search, Apply or a page.
+  - With `Prefixed()`, the names are `<name>.page` and `<name>.size`.
+    `Pager` gains the two parameter names (`PageParam`, `SizeParam`) for
+    `Pagination` to render.
+- **Sort** stays a set of links in the heads, carrying the state's own
+  parameters, as now.
+- **With htmz**, nothing changes in the targets: the state form targets
+  the whole table, as server-state §4.1 says, so the tools bar, the
+  chips, the dialog and the results all come back together. Its pager
+  buttons are its own submitters. The chips, Clear and the sort links
+  target the results, as today. T10, the live-address merge, stays as
+  it is.
+- **Without script**: the same form is a GET submission of the page. The
+  filter dialog opens by invoker commands, which every browser ui targets
+  has natively. A browser without them and without script can't open
+  it; the chips still show and remove what is active (W15).
+- **A rejected state** (`State.Rejected`, a filter that didn't parse)
+  renders the chips with their errors in the tools bar, and the filter
+  dialog with the errors inside. The script opens it at once
+  (`showModal`) when it holds an error.
+- **Unchanged**: `tables`' Go API but `Pager`'s two new fields, the
+  parameter names (`q`, `sort`, `page`, `size`, filters), `State`, `View`.
+  `components.Pagination(p)` renders buttons for a table's own pager. A
+  pager outside `TableOf` takes the form it submits (W9).
+
+## 6. zp's other gaps (amends visual-interface.md §5, §7, §8)
+
+The second reading of zp (ui-inventory.md, addendum of 2026-11-28).
+
+### 6.1 Shell and navigation
+
+```go
+// LocaleMenu lists the request's locales (i18n.Codes) by native name; to
+// gives each one's link, an app route that sets i18n's cookie and
+// redirects back. With two locales it is a single link to the other. Its
+// links are ordinary links, boosted where the page is: htmz's
+// boostDocumentAttributes carries the new lang and dir (§2).
+func LocaleMenu(to func(code string) ui.Link) LocaleMenuSpec
+
+// App and Auth take it in a slot of their bars.
+var AppLocale, AuthLocale = ui.NewSlot(), ui.NewSlot()
+
+// Collapsible makes a section a disclosure (<details>) that is open when
+// one of its items is Current.
+func (n NavSectionSpec) Collapsible() NavSectionSpec
+
+// Disabled shows the tab without a link (aria-disabled), with why as its
+// tooltip.
+func (t TabSpec) Disabled(why i18n.Ter) TabSpec
+```
+
+The account menu is a story, `Menu` with `Avatar` in `AppBar`. It is not
+a component.
+
+### 6.2 Display
+
+```go
+// EmptyState is a block for nothing to show: an icon, a title, a hint and
+// an optional action. TableOf's empty states (none, no match, past the
+// end) render it.
+func EmptyState(title i18n.Ter) EmptyStateSpec
+func (e EmptyStateSpec) Icon(c templ.Component) EmptyStateSpec
+func (e EmptyStateSpec) Hint(t i18n.Ter) EmptyStateSpec
+func (e EmptyStateSpec) Action(c templ.Component) EmptyStateSpec
+
+// Href makes the whole card one link (a tile): its heading holds the
+// link, stretched over the card by CSS, and the rest of the card is its
+// description. A card with Href panics on a block holding another link or
+// a button (no nested interactive content).
+func (c CardSpec) Href(to ui.Link) CardSpec
+
+// ImageOf is Image with options; Image(src, alt) stays as it is.
+func ImageOf(src ui.Link, alt i18n.Ter) ImageSpec
+// Zoom wraps the thumbnail in a link to the full image, which works
+// without script; the script opens it in a dialog instead, with a
+// download link.
+func (i ImageSpec) Zoom() ImageSpec
+
+// ID is a short "#id" badge beside a label.
+func ID(id string) templ.Component
+```
+
+- An `Avatar` with `Src` shows its initials when the image fails to load.
+  The initials are always rendered under the image, and ui.js removes an
+  `<img data-ui-avatar>` whose `error` event fires.
+- `Column.Image` and `DetailRow`'s image kind take `.Zoom()` through an
+  option of their own (W10).
+
+### 6.3 Form behaviour
+
+```go
+// forms: SameAs requires the value to equal other's (a confirmation),
+// with the declared error errors.forms.same. forms checks it on the
+// server. Its Attrs give data-ui-same (other's id) and the error's text,
+// translated, in data-ui-texts; the script checks it through
+// setCustomValidity whenever either field changes.
+func (f *Field[T]) SameAs(other *Field[T]) *Field[T]
+
+// elements: Busy marks a submit button to disable itself, with a spinner,
+// while its form submits without htmz. An htmz request uses
+// hx-disabled-elt="this".
+func (b ButtonSpec) Busy() ButtonSpec
+```
+
+- **Inline-editable rows**: a form per row. A `data-ui-dirty` attribute on
+  the form shows its Save and Undo only while a control differs from its
+  default value. The script marks the form `data-ui-dirty="ready"` when
+  it sets up, and keeps `data-ui-changed`; the CSS hides them only on
+  `[data-ui-dirty="ready"]:not([data-ui-changed])`, so without script
+  they always show. Undo is `type="reset"`. Save answers with `Reply` and
+  the row's new markup. The shape is a story and a helper,
+  `components.RowForm(id string, action ui.Link)`, W11.
+- **Clear all** on a list field: `inputs.Field` renders it for a list
+  whose minimum is 0. `<ui-repeat>` removes every item and announces it.
+
+### 6.4 More for any list
+
+`components.Next` (§4) is also the infinite scroll of a plain list: a
+handler answers a page of items and `Next(link)`. Outside a combobox,
+`Next` renders `hx-trigger="intersect"` (the viewport, or the nearest
+scrolling container), `hx-target="this"`, `hx-select="[data-ui-page] >
+*"` and `hx-swap="outerHTML"`, so the next page's items and its own
+`Next` take the sentinel's place. The handler wraps a page in
+`components.Page(items...)`, which renders `<div data-ui-page>`. A
+`Next` inside `<ui-combobox>` renders §4's attributes instead. Without
+script, `Next` is a "More" link to the next page. Tables keep their
+pager.
+
+## 7. The script (amends visual-interface.md §10, server-state §7, rich-inputs §6)
+
+| Part | Change |
+|---|---|
+| everything | assumes `globalThis.htmx`; no `globalThis.htmx?` guards |
+| `<ui-combobox>` | drops the htmx watcher (A8's late upgrade), its own debounce timer and the `beforeSwap` answer check; keeps the `htmx:abort` dispatch (now also clearing htmz's `delay:`), the APG keyboard, the commit and the live region; handles `Next` (§4). Expected at about half its size |
+| `<ui-palette>` | shares the combobox's keyboard and listbox module (`listbox.js`) |
+| `<ui-repeat>` | drops `htmx.process` (htmz's `observe`); gains Clear all |
+| `layout.js` | drops the `<html lang dir>` and history code (htmz's `boostDocumentAttributes`) |
+| `actions.js` | drops the forced 422 swap (ui's `responseHandling`) |
+| `<ui-table>` | opens the filter dialog when it holds an error; restores the dialog's controls on Cancel and Esc; puts focus back on the Filters button after Apply; submits the state form when the size changes |
+| new, stateless | the avatar fallback; `data-ui-same`; `data-ui-dirty`; a Busy submit button; a zoomed image's dialog; the no-script `Next` link upgraded to its sentinel |
+
+The script's budget (12 kB gzip) is measured without htmz, which gets a
+line of its own in the size test.
+
+## 8. What breaks
+
+- An app that loads htmx itself must stop. Confab deletes its vendored
+  copy and its `htmx-config` meta (F6).
+- An app whose handler answers `Suggestions` with more than 20 items no
+  longer gets "keep typing" text: the 21st item and on are dropped. It
+  can render `Next`, or move to `ui/remote`.
+- A table's search no longer runs as you type, and its filters move into
+  the dialog. Code doesn't change; tests that read the markup do.
+- `Pagination`'s output is buttons, not links. Goldens change; an app
+  that rendered `Pagination` outside `TableOf` needs the state form
+  (W9).
+
+## 9. Questions of the lock
+
+Each question has a default.
+
+| # | Question | Default |
+|---|---|---|
+| W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `ID`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | Yes |
+| W2 | Where the source lives | `ui/remote`, in the root module |
+| W3 | `Serve`'s parameters | `q` and `offset` |
+| W4 | A uuid key: the source's `ID(func(string) bool)` check, or a models amendment for a uuid kind | `ID` |
+| W5 | `Scope`: the search link's query filters by a parent, on columns the source names | Yes |
+| W6 | The combobox debounce | htmz's `delay:250ms` |
+| W7 | Search submits on Enter or its button, never as you type | Yes (zp) |
+| W8 | The page size | a number input from 1 to the largest of `Sizes` (zp), with `size.was` returning to page 1; `Bind` accepts and clamps that range; the parameter stays `size` |
+| W9 | `Pagination` outside a table | `Pagination(p).Form(id)` renders buttons of that form; without `Form`, links as today |
+| W10 | Zoom on tables and detail rows | `Column.Image(...).Zoom()` and `DetailRow(...).Zoom()` |
+| W11 | Inline-editable rows | `components.RowForm` and `data-ui-dirty` |
+| W12 | A confirmation check | `Field[T].SameAs(other)`, in forms (amends interface.md) |
+| W13 | Locale links | an app route per code (`to func(code) ui.Link`), a GET that sets the cookie and redirects back, as zp's did. A cross-site page can switch a visitor's language that way; accepted, as nothing else changes |
+| W14 | ui's htmx config keys (§2), merged by key | as listed; an app overriding `responseHandling` keeps the 422 rule itself |
+| W15 | Filters without script in a browser without invoker commands | not reachable; the chips still show and remove them |
+| W16 | Where the combobox's next-page sentinel sits | after the listbox, with the next one arriving as an `hx-partial` |
