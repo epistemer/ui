@@ -1,15 +1,14 @@
 # v0.7.0: interface (amendment A11)
 
-> **Status: a draft, not locked.** epistemer locks it, with the questions
-> of §9 answered or on their defaults. It follows neozp's D8 of 2026-11-28
-> (htmx v2 forked as [htmz](https://github.com/epistemer/htmz)) and
-> epistemer's answers of the same day, recorded in
-> [status.md](status.md). The reasons are in
-> [ADR 0016](adr/0016-htmz.md) (ui serves and assumes htmz) and
-> [ADR 0017](adr/0017-remote-sources.md) (remote sources). The roadmap
-> items are W0–W5. The lock waits for htmz's Z1 interface, whose names
-> this text uses (`observe`, `boostDocumentAttributes`, `hx-expect`, the
-> merged config).
+> **Status: locked by epistemer on 2026-11-29** as amendment A11: W1,
+> W4, W7, W8, W13 and W15 answered on 2026-11-28, the rest on their
+> defaults (§9), with the spike's findings (§10). It follows neozp's D8
+> of 2026-11-28 (htmx v2 forked as [htmz](https://github.com/epistemer/htmz),
+> whose Z1 interface was locked the same day) and D9 (a GET never changes
+> state). The reasons are in [ADR 0016](adr/0016-htmz.md) (ui serves and
+> assumes htmz) and [ADR 0017](adr/0017-remote-sources.md) (remote
+> sources). The roadmap items W1–W5 build it. A change that alters what
+> an app writes or gets back is an amendment.
 
 It amends four locked contracts:
 
@@ -467,8 +466,9 @@ line of its own in the size test.
 
 Each question has a default.
 
-Answered by epistemer on 2026-11-28 (W1, W4, W7, W8, W13, W15). The others stand on their defaults
-unless epistemer answers them at the lock.
+Answered by epistemer on 2026-11-28 (W1, W4, W7, W8, W13, W15). The
+others (W2, W3, W5, W6, W9–W12, W14, W16) were locked on their defaults
+on 2026-11-29.
 
 | # | Question | Default |
 |---|---|---|

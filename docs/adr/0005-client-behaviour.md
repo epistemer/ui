@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Accepted; superseded in part by [ADR 0016](0016-htmz.md) (2026-11-29): ui serves htmz and its script assumes it |
 | Date | 2026-11-22 |
 | Roadmap item | D2 |
 | Deciders | Claude proposed; epistemer accepted it on 2026-11-22 (Q7) |
