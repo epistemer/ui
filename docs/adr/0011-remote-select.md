@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted by epistemer on 2026-11-22 (R1, R2, R4), with the search through htmx rather than the proposed `fetch`. Amended by [ADR 0017](0017-remote-sources.md) (2026-11-29): a source per record type is the `Labeler`, and the list scrolls for more (R6 reversed) |
+| Status | Accepted by epistemer on 2026-11-22 (R1, R2, R4), with the search through htmx rather than the proposed `fetch` |
 | Date | 2026-11-22 |
 | Roadmap item | D8.1 |
 | Deciders | Claude proposed it (design R1, R2, R4); epistemer decided R1 and R2 as proposed and R4 for htmx |

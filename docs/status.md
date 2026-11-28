@@ -12,24 +12,6 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
-## 2026-11-29 — W0.3: A11 locked
-
-- epistemer locked A11 ([w-interface.md](w-interface.md)) on 2026-11-29:
-  W1, W4, W7, W8, W13 and W15 as answered on 2026-11-28, the rest
-  (W2, W3, W5, W6, W9–W12, W14, W16) on their defaults, with the spike's
-  findings of §10. ADRs 0016 and 0017 are accepted; 0005 is superseded in
-  part and 0011 amended. interface.md §10 and visual-interface.md §13.7
-  record it, and the amended contracts point to it.
-- Argon's formal review (W0.3) did not run: the lock came first. The
-  draft had review 0029 (Gemini 4 Neon, Medium), and W5's API review
-  reads the built API before the tag.
-- The spike's PR (ui#60) failed CI on gofmt alone; fixed, and every CI
-  step passed locally.
-- **Next.** W1: theme serves htmz and the scripts drop their
-  workarounds. W3 and W4 need only the lock and can follow in any order.
-- **Waiting on epistemer.** The D9 audit's A1, A2, H1 and U1
-  (neozp `docs/audits/2026-11-28-get-state.md`).
-
 ## 2026-11-28 — W0.2: the spike of A11 on htmz
 
 - htmz `embed/v0.1.0` is out (Z0–Z2, in htmz). ui requires it now, for

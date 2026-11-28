@@ -261,7 +261,7 @@ milestones (its repository's roadmap) run beside it:
 |---|---|---|---|
 | ☑ | W0.1 | A11 drafted: theme serves and assumes htmz; `ui/remote` (one source per record type: the `Labeler`, and a one-line search handler); the combobox scrolling for more (reverses R6); tables as zp (filter dialog, tri-state bool filter, submitted search, the pager as buttons of the state form); zp's gaps (ui-inventory.md, addendum). Questions W1… with defaults; ADRs 0016 (htmz) and 0017 (remote sources) | drafted; reviewed ([0029](reviews/0029-a11-draft.md)) |
 | ☑ | W0.2 | Spike in `internal/spike`, on a branch build of htmz's Z1. It covers: the combobox on `delay:`, abort and `hx-expect`; a next page arriving after a newer search; the filter dialog with the form pager, with script on and off | its findings amend the draft |
-| ☑ | W0.3 | Review by the other model family | epistemer locked A11 on 2026-11-29, after htmz's Z1; Argon's review was not run, as the lock came first (0029 reviewed the draft) |
+| ☐ | W0.3 | Review by the other model family | epistemer locks A11, after htmz's Z1 |
 | ☐ | W1 | `theme` serves htmz with ui's config; the scripts drop their htmx workarounds; the catalogue's copy of htmx goes | checked in the pane with script on and off; Confab can delete its vendored htmx (F6) |
 | ☐ | W2 | `ui/remote`; the combobox on htmz, scrolling; the palette shares the combobox's keyboard | the toy shop's search handlers are one line each, and its Labelers are gone |
 | ☐ | W3 | Tables as zp | with script on and off, LTR/RTL, light/dark |

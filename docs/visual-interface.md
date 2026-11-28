@@ -1498,23 +1498,6 @@ locked parts:
 
 The roadmap's U milestones build it.
 
-### 13.7 htmz, remote sources, tables as zp (amendment A11)
-
-Locked by epistemer on 2026-11-29. The contract is
-[w-interface.md](w-interface.md). It changes these locked parts:
-
-- §3: `Theme.Head` serves htmz before ui's script, with ui's
-  `htmx-config` meta (ADR 0016). ADR 0005's "htmx is the app's
-  dependency" goes.
-- §4–§8: `components.Next`, `Page`, `EmptyState` and `RowForm`;
-  `layout.LocaleMenu` (a POST form), `NavSection.Collapsible`,
-  `Tab.Disabled`, `Card.Href`, `ImageOf` with `Zoom`, `elements.ID`,
-  `Busy`.
-- §10: the script assumes htmz and drops its workarounds; the combobox
-  pages as it scrolls; tables open filters in a dialog.
-
-The roadmap's W milestones build it.
-
 ## 14. Questions for epistemer
 
 epistemer took every default on 2026-11-22, so the text above is locked as written.

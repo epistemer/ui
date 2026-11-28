@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Accepted by epistemer on 2026-11-29, with the lock of A11 ([w-interface.md](../w-interface.md) §3, §4) |
+| Status | Proposed, in amendment A11 ([w-interface.md](../w-interface.md) §3, §4) |
 | Date | 2026-11-28 |
 | Roadmap item | W0.1 |
-| Deciders | epistemer named the problem (a search handler and a Labeler per field) and chose a one-line handler per record type (2026-11-28); the names were locked with A11 on 2026-11-29. Claude proposed |
+| Deciders | epistemer named the problem (a search handler and a Labeler per field) and chose a one-line handler per record type (2026-11-28); the names wait for the lock. Claude proposes |
 
 ## Context
 

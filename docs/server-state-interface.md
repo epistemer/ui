@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Locked by epistemer on 2026-11-22, with the defaults of T1–T11** (reviewed in [0015](reviews/0015-d7-5-contract.md)). It is amendment A6 to [visual-interface.md](visual-interface.md), whose §13.5 records it. Amended by A11 ([w-interface.md](w-interface.md) §5, locked 2026-11-29): filters in a dialog, search on submit, the pager as buttons of the state form; T11's config moves to ui. A change that alters what an app writes or gets back is an amendment |
+| Status | **Locked by epistemer on 2026-11-22, with the defaults of T1–T11** (reviewed in [0015](reviews/0015-d7-5-contract.md)). It is amendment A6 to [visual-interface.md](visual-interface.md), whose §13.5 records it. A change that alters what an app writes or gets back is an amendment |
 | Date | 2026-11-22 |
 | Roadmap item | D7.5 |
 | Inputs | [server-state-design.md](server-state-design.md) (decisions S1–S22, the spike's findings §12.1), ADRs [0008](adr/0008-links.md)–[0010](adr/0010-tables.md), reviews [0012](reviews/0012-server-state-design.md) and [0014](reviews/0014-d7-2-spike.md), the spike in `internal/spike`, handlers v0.2.0 (`handlers.Link`, `handlers.Gate`) and models v0.4.0 (`column`) |
