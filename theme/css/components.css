@@ -618,6 +618,120 @@
 	}
 }
 
+/* The command palette (palette-interface.md §2). Its popup and options
+   look as the combobox's do. */
+.ui-palette {
+	display: block;
+	flex: 1;
+}
+
+.ui-palette-form {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-1);
+
+	& > .ui-input {
+		flex: 1;
+	}
+}
+
+.ui-palette-input {
+	min-inline-size: 0;
+}
+
+.ui-palette-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ui-space-1);
+	padding-block: 0;
+	padding-inline: var(--ui-space-2);
+	border-radius: var(--ui-radius-full);
+	font-size: var(--ui-text-s);
+	white-space: nowrap;
+	color: var(--ui-color-on-brand);
+	background-color: var(--ui-color-brand);
+
+	& > button {
+		padding: 0;
+		border: 0;
+		font: inherit;
+		line-height: 1;
+		color: inherit;
+		background: none;
+		cursor: pointer;
+	}
+}
+
+.ui-palette-popup {
+	max-block-size: 18em;
+	margin: 0;
+	padding: var(--ui-space-1);
+	overflow: auto;
+	border: 1px solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
+	color: inherit;
+	background-color: var(--ui-color-surface-raised);
+	box-shadow: var(--ui-shadow-2);
+}
+
+@supports (position-area: block-end) {
+	:root:not([data-ui-no-anchor]) .ui-palette-popup {
+		inset: auto;
+		inline-size: anchor-size(inline);
+		margin-block-start: var(--ui-space-1);
+		position-area: block-end span-inline-end;
+		position-try-fallbacks: flip-block;
+	}
+}
+
+.ui-palette-options {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	& > li {
+		padding-block: var(--ui-space-1);
+		padding-inline: var(--ui-space-2);
+		border-radius: var(--ui-radius-s);
+		cursor: pointer;
+
+		&:hover {
+			background-color: var(--ui-color-brand-subtle);
+		}
+
+		&[aria-selected="true"] {
+			color: var(--ui-color-on-brand);
+			background-color: var(--ui-color-brand);
+		}
+	}
+}
+
+.ui-palette-status {
+	margin-block: var(--ui-space-1);
+	margin-inline: var(--ui-space-2);
+	font-size: var(--ui-text-s);
+	color: var(--ui-color-text-muted);
+
+	&:empty {
+		display: none;
+	}
+}
+
+.ui-palette-dialog {
+	overflow: auto;
+}
+
+.ui-palette-dialog-body {
+	display: grid;
+	gap: var(--ui-space-3);
+}
+
+.ui-palette-links {
+	margin: 0;
+	padding-inline-start: var(--ui-space-4);
+}
+
 .ui-list {
 	margin: 0;
 	margin-block-end: var(--ui-space-4);

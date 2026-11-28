@@ -8,6 +8,7 @@ import "./layout.js";
 import "./actions.js";
 import "./table.js";
 import "./combobox.js";
+import "./palette.js";
 import "./repeat.js";
 import "./upload.js";
 import "./tristate.js";

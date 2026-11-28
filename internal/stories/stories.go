@@ -6,9 +6,13 @@ import (
 	"context"
 
 	"github.com/a-h/templ"
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui"
 
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/catalog"
+	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/layout"
 )
@@ -53,6 +57,13 @@ func All() []catalog.Story {
 			variant("list", promotionForm(listForm())),
 			variant("list-nested", withGate(promotionForm(nestedListForm()))),
 			variant("switches", promotionForm(switchesForm())),
+		}},
+		{Name: "components/palette", Variants: []catalog.Variant{
+			variant("box", components.Palette(ui.URL("/demo/palette"))),
+			variant("no-script-answer", components.PaletteLinks(
+				components.PaletteItem{Label: i18n.Static("Orders"), Go: ui.URL("/shop/orders")},
+				components.PaletteItem{Label: i18n.Static("Reassign an order"), Form: ui.URL("/shop/orders")},
+			)),
 		}},
 		{Name: "components/dialog", Variants: []catalog.Variant{
 			variant("basic", dialogBasic()),

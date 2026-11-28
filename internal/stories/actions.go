@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -95,6 +96,58 @@ func Demo(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("GET /demo/customers/search", searchDemo(toyCustomers))
 	mux.HandleFunc("GET /demo/products/search", searchDemo(toyProducts))
+	mux.HandleFunc("GET /demo/palette", paletteDemo)
+}
+
+// paletteDemo answers the App shell's palette with a fixed set of pages:
+// what ui/palette answers from a route table, without one (the root
+// module doesn't import handlers).
+func paletteDemo(w http.ResponseWriter, r *http.Request) {
+	q := strings.ToLower(strings.TrimLeft(r.URL.Query().Get("q"), "/@ "))
+	mode := r.URL.Query().Get("mode")
+	if mode != "view" && mode != "entity" {
+		mode = "all"
+	}
+	pages := []struct {
+		mode string
+		item components.PaletteItem
+	}{
+		{"all", components.PaletteItem{Label: i18n.Static("Orders"), Go: ui.URL("/shop/orders")}},
+		{"view", components.PaletteItem{Label: i18n.Static("Orders"), Chip: &components.PaletteChip{View: ui.URL("/shop/orders")}}},
+		{"entity", components.PaletteItem{Label: i18n.Static("Customer"), Chip: &components.PaletteChip{
+			Source: ui.URL("/demo/customers/search"), Go: ui.URL("/shop/orders"), Param: "customer"}}},
+		{"all", components.PaletteItem{Label: i18n.Static("Customer"), Chip: &components.PaletteChip{
+			Source: ui.URL("/demo/customers/search"), Go: ui.URL("/shop/orders"), Param: "customer"}}},
+	}
+	var items []components.PaletteItem
+	for _, p := range pages {
+		if p.mode == mode && strings.Contains(strings.ToLower(p.item.Label.T(r.Context())), q) {
+			items = append(items, p.item)
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if r.Header.Get("HX-Request") == "" {
+		components.PaletteLinks(asLinks(items)...).Render(r.Context(), w)
+		return
+	}
+	components.PaletteItems(items...).Render(r.Context(), w)
+}
+
+// asLinks is the no-script answer: a view opens as itself, an entity
+// route at its record's page (ui/palette answers it with its form).
+func asLinks(items []components.PaletteItem) []components.PaletteItem {
+	out := make([]components.PaletteItem, len(items))
+	for i, it := range items {
+		switch {
+		case it.Chip == nil:
+			out[i] = it
+		case it.Chip.View != nil:
+			out[i] = components.PaletteItem{Label: it.Label, Go: it.Chip.View}
+		default:
+			out[i] = components.PaletteItem{Label: it.Label, Form: it.Chip.Go}
+		}
+	}
+	return out
 }
 
 func searchDemo(rs toyRecords) http.HandlerFunc {

@@ -9,6 +9,65 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+
+
+## 2026-11-28 — A10 built: the command palette and `ui/palette`
+
+epistemer locked A10 with every default. It is built on #56:
+- **Element:** `components.Palette`, `PaletteItems` and `PaletteLinks`.
+- **Script:** the `<ui-palette>` module, with its CSS.
+- **Stories:** the palette in the App shell's story, and two stories of
+  its own.
+- **Module:** the nested module `ui/palette`, on handlers v0.5.0 (released
+  the same day), and in CI's module loops.
+
+**Decided for you** (recorded in palette-interface.md §3.1):
+- The palette's script doesn't share code with the combobox, because the
+  script tests load one module at a time.
+- Its search is a `fetch` sent with `HX-Request: true`. Its forms load
+  through htmx.
+
+**Tests:**
+- Root: uitest renders of the element and both answers, with every panic;
+  goja tests of `parseQuery` and `withParam`; the catalogue checks.
+- `ui/palette`:
+  - modes, chips and forms per route;
+  - a refused source left out of `@` mode and given its kind's field;
+  - 404 for unknown, hidden, refused and POST routes;
+  - each kind's field;
+  - redirects with and without htmx, a view's `q`, 422s;
+  - the page wrapper.
+
+**Reviewed:** Gemini 4 Argon (High), review 0028; all 16 findings fixed.
+
+**Next.** v0.6.0. After that, `palette/go.mod`
+requires ui v0.6.0 without its replace and is tagged `palette/v0.6.0`.
+Then Confab.
+
+## 2026-11-28 — A10 drafted: the command palette
+
+Docs only, for epistemer's lock. It follows neozp's decision of 2026-11-28
+(H5, neozp ADR 0002), taken after a review of zp's global search:
+`//h:search` stays opt-in, a parameter names its source
+(`//h:param <name> from <key>`), and the glue is a nested ui module.
+
+[palette-interface.md](palette-interface.md) and
+[ADR 0015](adr/0015-command-palette.md) propose:
+- `components.Palette` and `PaletteItems`, and the script's
+  `<ui-palette>`, which shares the combobox's keyboard and search;
+- `ui/palette` (`New`, `Labels`, `Search`, `Form`, `Go`), which maps
+  handlers' parameter kinds and sources to forms fields and builds links
+  with handlers' `Table.Link`.
+
+It builds on handlers' A9 draft
+([epistemer/handlers#29](https://github.com/epistemer/handlers/pull/29)).
+
+**Waiting on epistemer** (API design): the lock of P4–P8, P10 and
+A10.1–A10.5.
+
+**Next.** A Gemini review with handlers' A9, the lock, then the build once
+handlers v0.5.0 is out: ui v0.6.0 with `palette/v0.6.0`.
+
 ## 2026-11-24 — C3–C7: A9 built, v0.5.0
 
 **Landed:** C3 (#52: `NavItem` and the gate, `PostCode`/`HasPostCode`,

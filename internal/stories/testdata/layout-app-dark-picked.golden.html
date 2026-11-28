@@ -14,14 +14,27 @@
       Bricks &amp; Co
     </div>
     <div class="ui-app-bar-end">
-      <button aria-label="Search" class="ui-button" data-tone="neutral" data-variant="ghost" type="button">
-        <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-          <path d="m21 21-4.34-4.34"></path>
-          <circle cx="11" cy="11" r="8"></circle>
-        </svg>
-      </button>
+      <ui-palette class="ui-palette" data-ui-search="/demo/palette" data-ui-texts="{&#34;failed&#34;:&#34;Search failed&#34;,&#34;more&#34;:&#34;Keep typing to narrow them.&#34;,&#34;none&#34;:&#34;No pages found&#34;,&#34;placeholder&#34;:&#34;Search pages; / for lists, @ for records&#34;,&#34;placeholderEntity&#34;:&#34;Search records&#34;,&#34;placeholderView&#34;:&#34;Type and press Enter to search&#34;,&#34;removeChip&#34;:&#34;Remove&#34;,&#34;results&#34;:&#34;%d results&#34;}">
+        <search>
+          <form action="/demo/palette" class="ui-palette-form" method="get">
+            <label class="ui-visually-hidden" for="palette--t-1-input">
+              Search pages
+            </label>
+            <span class="ui-palette-chip" hidden="" id="palette--t-1-chip"></span>
+            <input autocomplete="off" class="ui-input ui-palette-input" id="palette--t-1-input" name="q" placeholder="Search pages; / for lists, @ for records" spellcheck="false" type="search">
+            <div class="ui-palette-popup" popover="manual">
+              <ul aria-label="Search pages" class="ui-palette-options" id="palette--t-1-options" role="listbox"></ul>
+              <p class="ui-palette-status"></p>
+            </div>
+            <p class="ui-visually-hidden" role="status"></p>
+          </form>
+        </search>
+        <dialog aria-label="Search pages" class="ui-dialog ui-palette-dialog">
+          <div class="ui-dialog-body ui-palette-dialog-body"></div>
+        </dialog>
+      </ui-palette>
       <ui-menu class="ui-menu">
-        <button aria-controls="menu--t-1" aria-haspopup="menu" aria-label="Theme" class="ui-button" data-tone="neutral" data-variant="ghost" id="menu--t-1-trigger" popovertarget="menu--t-1" type="button">
+        <button aria-controls="menu--t-2" aria-haspopup="menu" aria-label="Theme" class="ui-button" data-tone="neutral" data-variant="ghost" id="menu--t-2-trigger" popovertarget="menu--t-2" type="button">
           <span class="ui-scheme-icon" data-scheme="light">
             <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="4"></circle>
@@ -41,7 +54,7 @@
             </svg>
           </span>
         </button>
-        <div aria-labelledby="menu--t-1-trigger" class="ui-menu-popover" id="menu--t-1" popover="" role="menu">
+        <div aria-labelledby="menu--t-2-trigger" class="ui-menu-popover" id="menu--t-2" popover="" role="menu">
           <button aria-checked="false" class="ui-menu-item ui-scheme-item" data-ui-color-scheme="system" role="menuitemradio" tabindex="-1" type="button">
             <span class="ui-scheme-check">
               <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
@@ -77,8 +90,8 @@
     <a aria-current="page" class="ui-nav-item" href="/orders">
       Orders
     </a>
-    <div aria-labelledby="nav-section--t-2-label" class="ui-nav-section" role="group">
-      <p class="ui-nav-section-label" id="nav-section--t-2-label">
+    <div aria-labelledby="nav-section--t-3-label" class="ui-nav-section" role="group">
+      <p class="ui-nav-section-label" id="nav-section--t-3-label">
         Catalogue
       </p>
       <a class="ui-nav-item" href="/toys">
