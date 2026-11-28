@@ -83,7 +83,8 @@ handler is one line and the app writes no Labeler.
 package remote
 
 // New declares a source over a listing: key is the value a field holds,
-// label names a row. list is a generated List<Type> method (models'
+// an integer column read as an int64 (W4: every id is a 64-bit integer for
+// now), and label names a row. list is a generated List<Type> method (models'
 // views), or anything with its signature.
 func New[R any](list func(context.Context, listing.Source) ([]R, int64, error),
 	key, label column.Column[R]) *Source[R]
@@ -102,12 +103,6 @@ func (s *Source[R]) Sort(c column.Column[R], desc bool) *Source[R]
 // columns (a parent's id). Each is required: a search without it answers
 // 400. W5.
 func (s *Source[R]) Scope(c ...column.Column[R]) *Source[R]
-
-// ID tells an id that can name a row from one that can't: LabelOf answers
-// false, without listing, for one it refuses. Without it, an integer key
-// must parse as an int64 and a text key passes. A uuid key, or an int4
-// key that must refuse ids past 2³¹, needs it. W4.
-func (s *Source[R]) ID(valid func(string) bool) *Source[R]
 
 // LabelOf implements listing.Labeler: one listing with Eq on the key and a
 // limit of 1.
@@ -136,8 +131,8 @@ forms.Int("customer").Remote(adminroutes.CustomerSearch(), h.customers)
 tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.customers)
 ```
 
-- **Declaration panics**, as tables' do: a key that is neither text nor an
-  integer; a label, search, sort or scope column whose kind isn't text,
+- **Declaration panics**, as tables' do: a key that isn't an integer column
+  (W4); a label, search, sort or scope column whose kind isn't text,
   an integer or an enum; a builder called after the first `Serve` or
   `LabelOf` (sealed atomically, as `tables` is). A source is built where
   the queries are, in the app's constructor (F11's pattern, A8).
@@ -164,8 +159,8 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
   collapsed to one, as `tables.Bind` builds addresses. Its query holds
   only `q`, the next `offset` and the `Scope` values.
 - **`LabelOf`** answers `(name, true, nil)` for a row found;
-  `("", false, nil)` for an id that can't name a row (an integer key that
-  doesn't parse; an `ID` check that refuses) or one that names no row;
+  `("", false, nil)` for an id that can't name a row (text that doesn't parse as an
+  int64) or one that names no row;
   and the listing's error otherwise. This is the contract the
   `listing.Labeler` doc asks of every app (rich-inputs §2.1).
 - **The palette** can use a source for an entity chip's search and label
@@ -461,16 +456,15 @@ line of its own in the size test.
 
 Each question has a default.
 
-Answered by epistemer on 2026-11-28 (W1, W7, W8, W13, W15). W4 is
-open, waiting for a clarification. The others stand on their defaults
+Answered by epistemer on 2026-11-28 (W1, W4, W7, W8, W13, W15). The others stand on their defaults
 unless epistemer answers them at the lock.
 
 | # | Question | Default |
 |---|---|---|
-| W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `ID`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | **Yes** (epistemer) |
+| W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | **Yes** (epistemer) |
 | W2 | Where the source lives | `ui/remote`, in the root module |
 | W3 | `Serve`'s parameters | `q` and `offset` |
-| W4 | A uuid key: the source's `ID(func(string) bool)` check, or a models amendment for a uuid kind | `ID`. **Open:** epistemer asked for a clarification |
+| W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). A text key panics. Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500 |
 | W5 | `Scope`: the search link's query filters by a parent, on columns the source names | Yes |
 | W6 | The combobox debounce | htmz's `delay:250ms` |
 | W7 | Search submits on Enter or its button, never as you type | **Yes, as zp** (epistemer) |
