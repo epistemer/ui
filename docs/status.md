@@ -9,6 +9,31 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+
+## 2026-11-28 — A10 drafted: the command palette
+
+Docs only, for epistemer's lock. It follows neozp's decision of 2026-11-28
+(H5, neozp ADR 0002), taken after a review of zp's global search:
+`//h:search` stays opt-in, a parameter names its source
+(`//h:param <name> from <key>`), and the glue is a nested ui module.
+
+[palette-interface.md](palette-interface.md) and
+[ADR 0015](adr/0015-command-palette.md) propose:
+- `components.Palette` and `PaletteItems`, and the script's
+  `<ui-palette>`, which shares the combobox's keyboard and search;
+- `ui/palette` (`New`, `Labels`, `Search`, `Form`, `Go`), which maps
+  handlers' parameter kinds and sources to forms fields and builds links
+  with handlers' `Table.Link`.
+
+It builds on handlers' A9 draft
+([epistemer/handlers#29](https://github.com/epistemer/handlers/pull/29)).
+
+**Waiting on epistemer** (API design): the lock of P4–P8, P10 and
+A10.1–A10.5.
+
+**Next.** A Gemini review with handlers' A9, the lock, then the build once
+handlers v0.5.0 is out: ui v0.6.0 with `ui/palette/v0.6.0`.
+
 ## 2026-11-24 — C3–C7: A9 built, v0.5.0
 
 **Landed:** C3 (#52: `NavItem` and the gate, `PostCode`/`HasPostCode`,

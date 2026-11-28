@@ -1,0 +1,87 @@
+# ADR 0015: the command palette, and a nested module that reads handlers
+
+| | |
+|---|---|
+| Status | Drafted 2026-11-28, waiting on epistemer's lock. Amendment A10 ([palette-interface.md](../palette-interface.md)) |
+| Date | 2026-11-28 |
+| Roadmap item | ui-inventory's "command palette for global search"; neozp H5 and [neozp ADR 0002](https://github.com/epistemer/neozp/blob/main/docs/adr/0002-route-search-parameters.md); Confab's F13 |
+| Deciders | epistemer decided the split on 2026-11-28; the names and P4–P8, P10 and A10.1–A10.5 wait for the lock. Claude proposes |
+
+## Context
+
+zp's top bar had a global search. It found a page by name in three modes:
+
+- every searchable route;
+- `/` for views, which held the view in a chip and opened it with the
+  typed text as its search;
+- `@` for entities, which held an entity's search route in a chip and
+  opened the chosen record.
+
+It reached a route with parameters only through an entity, and it was
+built on Alpine.
+
+neozp decided on 2026-11-28 that a route with parameters opens a form for
+them. The answers were:
+
+1. `//h:search` stays opt-in.
+2. A parameter names its source with `//h:param <name> from <key>`.
+3. The glue is a nested ui module that requires handlers.
+
+handlers' A9 gives each parameter a `Kind`, `Bits`, `From` and, for text
+types, a generated `Canon`. It also gives `Table.Link`, which builds a link
+from values, and `Hit.Link`.
+
+## Decision
+
+- **The element is in ui's root,** and handlers' facts are read in
+  `ui/palette`.
+  - `components.Palette` and `PaletteItems` speak in ui's own terms:
+    links, labels, chips.
+  - Only `ui/palette` maps a `handlers.Hit` or `handlers.Param` to them.
+  - This keeps the root free of handlers, as `ui.Link` and the flash
+    interface did. The dependency points from the UI to handlers, which the
+    rule of 2026-11-16 asks for.
+- **One description, two presentations.** An entity route asks for its
+  record inline, in the palette, as zp's `@` did. Every other route with
+  parameters opens the same fields as a form in a dialog. Both come from
+  `Param`, and the entity flow is a form with one remote field.
+- **Widgets follow kinds; good widgets follow sources.**
+  - A kind gives a text input, a checkbox or a number input with the range
+    of its bits.
+  - A parameter with a source gets the remote select (ADR 0011). For the
+    parameters people use most, records and locales, the source matters
+    more than the type.
+- **Two checks, one truth.** Field rules come from the kind, so errors land
+  on their field, including `Canon` for text types. `Table.Link` then parses
+  as the binder will, so the palette can't build a link the route would
+  refuse.
+- **No new protocol for records.** An entity's chip searches its source
+  through ui's suggestions protocol (R5), the remote select's. One route
+  serves both.
+- **The app owns the routes** (P8). `Search`, `Form` and `Go` are methods
+  that three app routes call. Auth, recovery, labels and the route table
+  stay handlers', and the palette's own routes appear in it like any other.
+- **The guard decides what shows.** Search filters through it.
+  - `Form` and `Go` ask it again about the target, and answer 404 for a
+    refused route (A10.2).
+  - A source the guard refuses gives a text input, not a broken remote
+    select.
+
+## Alternatives
+
+- **The bridge in handlers** (`handlers/palette`, as `authguard` bridges
+  auth). This was turned down by epistemer's answer 3. It would also put
+  templ and ui's markup in handlers' repository.
+- **The app writes the glue.** Every app would repeat the mapping from kind
+  to field, and the entity flow.
+- **The element in `ui/palette` too.** Then the catalogue and every ui
+  test would need handlers. Splitting keeps the element testable with
+  uitest alone.
+
+## Consequences
+
+- ui `v0.6.0` with `ui/palette/v0.6.0`, which requires handlers `v0.5.0`.
+  Nothing in the root breaks.
+- The combobox's keyboard and search move into a shared script module.
+- Confab places `Element()` in its bar, deletes its `/search` page and
+  gives its locales and events sources.
