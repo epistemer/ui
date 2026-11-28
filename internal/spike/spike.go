@@ -339,4 +339,3 @@ func tablePage(st state) string {
 	b.WriteString(`</nav></spike-table></main>`)
 	return b.String()
 }
-
