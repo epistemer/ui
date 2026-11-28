@@ -239,6 +239,15 @@ U2 (ui serving htmx) waits for the discussion of forking htmx v2.
 | ☑ | C6 | Build U1 on handlers/middleware's flash | Contract holds; a toast survives `Go` and the no-script 303 |
 | ☑ | C7 | Release v0.5.0 | As V7 |
 
+## P — The command palette (A10)
+
+| ✓ | ID | Item | Done when |
+|---|---|---|---|
+| ☑ | P1 | [palette-interface.md](palette-interface.md), ADR 0015, questions P4–P8, P10, A10.1–A10.5, reviewed ([0027](reviews/0027-a10-draft.md)) | Locked by epistemer, 2026-11-28 |
+| ☑ | P2 | `components.Palette`, `PaletteItems`, `PaletteLinks`, `<ui-palette>`, CSS, stories | uitest, goja and catalogue checks (#56) |
+| ☑ | P3 | `ui/palette` on handlers v0.5.0 | httptest of every mode, kind, refusal and redirect, reviewed ([0028](reviews/0028-a10-build.md)) (#56) |
+| ☑ | P4 | Release v0.6.0 and `palette/v0.6.0` | Tags pushed (#57) |
+
 ## Backlog
 
 - **A default slot for loose content** (brief §8, decision 6). Gate:
