@@ -37,11 +37,16 @@ export function withParam(href, name, value) {
 	const qi = rest.indexOf("?");
 	const path = qi < 0 ? rest : rest.slice(0, qi);
 	const query = qi < 0 ? "" : rest.slice(qi + 1);
-	const key = encodeURIComponent(name);
-	const kept = query
-		.split("&")
-		.filter((p) => p !== "" && p.split("=")[0] !== key);
-	kept.push(`${key}=${encodeURIComponent(value ?? "")}`);
+	// Keys compare decoded, as URLSearchParams reads them ("+" is a space).
+	const decode = (k) => {
+		try {
+			return decodeURIComponent(k.replace(/\+/g, " "));
+		} catch {
+			return k;
+		}
+	};
+	const kept = query.split("&").filter((p) => p !== "" && decode(p.split("=")[0]) !== name);
+	kept.push(`${encodeURIComponent(name)}=${encodeURIComponent(value ?? "")}`);
 	return `${path}?${kept.join("&")}${frag}`;
 }
 
@@ -58,7 +63,29 @@ const anchors = () =>
 
 const editable = (el) =>
 	el instanceof Element &&
-	(el.matches("input, textarea, select") || el.isContentEditable || el.closest("[contenteditable]") !== null);
+	(el.matches("input, textarea, select") ||
+		el.isContentEditable ||
+		el.closest('[contenteditable]:not([contenteditable="false"])') !== null);
+
+// local is href as a URL of this page's origin over http(s), or null: the
+// palette fetches and opens nothing else (no javascript:, no other site).
+const local = (href) => {
+	try {
+		const u = new URL(href, location.href);
+		return u.origin === location.origin && (u.protocol === "http:" || u.protocol === "https:") ? u : null;
+	} catch {
+		return null;
+	}
+};
+
+const go = (href) => {
+	const u = local(href);
+	if (u) location.assign(u.href);
+};
+
+// The data attributes an option may carry from an answer; nothing else of
+// the answer's markup reaches the page.
+const optionData = ["uiGo", "uiForm", "uiChipView", "uiChipSource", "uiChipGo", "uiChipParam", "value"];
 
 if (typeof HTMLElement !== "undefined") {
 	let seq = 0;
@@ -80,7 +107,11 @@ if (typeof HTMLElement !== "undefined") {
 		#onSlash = null;
 
 		connectedCallback() {
-			if (this.#up || !this.dataset.uiSearch) return;
+			if (this.#up) {
+				if (this.#onSlash) document.addEventListener("keydown", this.#onSlash);
+				return;
+			}
+			if (!this.dataset.uiSearch) return;
 			const input = this.querySelector(".ui-palette-input");
 			if (!input) return;
 			this.#up = true;
@@ -107,7 +138,7 @@ if (typeof HTMLElement !== "undefined") {
 
 			input.addEventListener("input", this);
 			input.addEventListener("keydown", this);
-			input.addEventListener("focusout", this);
+			this.addEventListener("focusout", this);
 			input.form?.addEventListener("submit", this);
 			this.#popup.addEventListener("pointerdown", (e) => e.preventDefault());
 			this.#popup.addEventListener("click", (e) => {
@@ -208,7 +239,8 @@ if (typeof HTMLElement !== "undefined") {
 				marker = "[data-ui-palette-items]";
 			}
 			const ask = ++this.#ask;
-			const want = new URL(href, location.href);
+			const want = local(href);
+			if (!want) return this.#fail();
 			let html;
 			try {
 				const res = await fetch(want, { headers: { "HX-Request": "true" }, credentials: "same-origin" });
@@ -225,8 +257,18 @@ if (typeof HTMLElement !== "undefined") {
 			if (!list) return this.#fail();
 			const more = list.querySelector(":scope > li[data-ui-more]");
 			const items = [...list.querySelectorAll(':scope > li[role="option"]')];
-			items.forEach((li, i) => (li.id = `${this.#input.id}-opt-${i}`));
-			this.#list.replaceChildren(...items.map((li) => document.importNode(li, true)));
+			this.#activate(null);
+			this.#list.replaceChildren(
+				...items.map((src, i) => {
+					const li = document.createElement("li");
+					li.setAttribute("role", "option");
+					li.setAttribute("aria-selected", "false");
+					li.id = `${this.#input.id}-opt-${i}`;
+					li.textContent = src.textContent.trim();
+					for (const k of optionData) if (src.dataset[k] !== undefined) li.dataset[k] = src.dataset[k];
+					return li;
+				}),
+			);
 			let text = items.length ? fmt(this.#t.results ?? "%d", items.length) : (this.#t.none ?? "");
 			if (more && this.#t.more) text += ` ${this.#t.more}`;
 			this.#status.textContent = text;
@@ -237,6 +279,7 @@ if (typeof HTMLElement !== "undefined") {
 		}
 
 		#fail() {
+			this.#activate(null);
 			this.#list.replaceChildren();
 			this.#list.hidden = true;
 			this.#status.textContent = this.#t.failed ?? "";
@@ -246,6 +289,8 @@ if (typeof HTMLElement !== "undefined") {
 		}
 
 		#setChip(chip) {
+			clearTimeout(this.#timer);
+			this.#timer = 0;
 			this.#chip = chip;
 			this.#ask++;
 			this.#list.replaceChildren();
@@ -278,9 +323,9 @@ if (typeof HTMLElement !== "undefined") {
 			const label = li.textContent.trim();
 			const d = li.dataset;
 			if (this.#chip?.kind === "entity" && d.value !== undefined) {
-				return location.assign(withParam(this.#chip.go, this.#chip.param, d.value));
+				return go(withParam(this.#chip.go, this.#chip.param, d.value));
 			}
-			if (d.uiGo) return location.assign(d.uiGo);
+			if (d.uiGo) return go(d.uiGo);
 			if (d.uiForm) return this.#openForm(d.uiForm);
 			if (d.uiChipView) return this.#setChip({ kind: "view", label, view: d.uiChipView });
 			if (d.uiChipSource) {
@@ -292,9 +337,14 @@ if (typeof HTMLElement !== "undefined") {
 		// htmx, so its own hx-* (the GET to Go, a 422 that swaps) work there.
 		// Without htmx the form's address answers a whole page.
 		#openForm(href) {
+			clearTimeout(this.#timer);
+			this.#timer = 0;
+			this.#ask++;
 			this.#hide();
-			if (!globalThis.htmx || !this.#dialog || !this.#body) return location.assign(href);
-			globalThis.htmx.ajax("GET", href, { target: this.#body, swap: "innerHTML" }).then(() => {
+			const u = local(href);
+			if (!u) return;
+			if (!globalThis.htmx || !this.#dialog || !this.#body) return location.assign(u.href);
+			globalThis.htmx.ajax("GET", u.pathname + u.search, { target: this.#body, swap: "innerHTML" }).then(() => {
 				if (!this.#dialog.open) this.#dialog.showModal();
 				this.#body.querySelector("input, select, textarea, button")?.focus();
 			});
@@ -307,6 +357,8 @@ if (typeof HTMLElement !== "undefined") {
 					this.#schedule();
 					break;
 				case "focusout":
+					// The dialog's own focus moves are the dialog's.
+					if (this.#dialog?.contains(e.target)) return;
 					if (this.contains(e.relatedTarget) && !this.#dialog?.contains(e.relatedTarget)) return;
 					clearTimeout(this.#timer);
 					this.#ask++;
@@ -331,7 +383,7 @@ if (typeof HTMLElement !== "undefined") {
 				case "ArrowDown":
 					stop();
 					if (!this.#open) {
-						if (!this.#options().length) return void this.#search();
+						if (this.#timer || !this.#options().length) return void this.#search();
 						this.#show();
 					}
 					this.#move(1);
@@ -339,7 +391,7 @@ if (typeof HTMLElement !== "undefined") {
 				case "ArrowUp":
 					stop();
 					if (!this.#open) {
-						if (!this.#options().length) return void this.#search();
+						if (this.#timer || !this.#options().length) return void this.#search();
 						this.#show();
 					}
 					this.#move(-1);
@@ -349,7 +401,7 @@ if (typeof HTMLElement !== "undefined") {
 					const li = this.#open ? this.#active() : null;
 					if (li) return this.#choose(li);
 					if (this.#chip?.kind === "view") {
-						location.assign(withParam(this.#chip.view, "q", this.#input.value.trim()));
+						go(withParam(this.#chip.view, "q", this.#input.value.trim()));
 					}
 					break;
 				}
@@ -363,9 +415,9 @@ if (typeof HTMLElement !== "undefined") {
 					if (this.#open) {
 						stop();
 						this.#hide();
-					} else if (this.#chip) {
+					} else if (this.#dialog?.open) {
 						stop();
-						this.#setChip(null);
+						this.#dialog.close();
 					}
 					break;
 			}

@@ -111,7 +111,7 @@ func searchable(rt handlers.Route) bool {
 // entity is a route the palette asks a record for inline: not a view, one
 // parameter, with a source.
 func entity(rt handlers.Route) bool {
-	return !rt.View && len(rt.Params) == 1 && rt.Params[0].From != ""
+	return !rt.View && len(rt.Params) == 1 && rt.Params[0].From != "" && rt.Params[0].Kind != handlers.KindBool
 }
 
 // mode reads the query's mode, or the prefix of its text (P6).
@@ -120,12 +120,13 @@ func mode(v url.Values) (m, text string) {
 	switch v.Get("mode") {
 	case "view", "entity", "all":
 		return v.Get("mode"), strings.TrimSpace(text)
-	}
-	switch {
-	case strings.HasPrefix(text, "/"):
-		return "view", strings.TrimSpace(text[1:])
-	case strings.HasPrefix(text, "@"):
-		return "entity", strings.TrimSpace(text[1:])
+	case "":
+		switch {
+		case strings.HasPrefix(text, "/"):
+			return "view", strings.TrimSpace(text[1:])
+		case strings.HasPrefix(text, "@"):
+			return "entity", strings.TrimSpace(text[1:])
+		}
 	}
 	return "all", strings.TrimSpace(text)
 }
@@ -135,6 +136,18 @@ func mode(v url.Values) (m, text string) {
 // PaletteLinks.
 func (p *Palette) Search(w http.ResponseWriter, r *http.Request) error {
 	m, text := mode(r.URL.Query())
+	admit, err := p.admit(r)
+	if err != nil {
+		return err
+	}
+	sourceOK := func(key string) (handlers.Link, bool) {
+		src, ok := p.t.ByKey(key)
+		if !ok || !admit(src) {
+			return handlers.Link{}, false
+		}
+		l, err := p.t.Link(key, nil)
+		return l, err == nil
+	}
 	hits, err := p.t.Search(r, p.g, p.tr, handlers.Query{
 		Text:  text,
 		Limit: components.SuggestionLimit + 1,
@@ -146,27 +159,17 @@ func (p *Palette) Search(w http.ResponseWriter, r *http.Request) error {
 			case "view":
 				return rt.View
 			case "entity":
-				return entity(rt)
+				if !entity(rt) {
+					return false
+				}
+				_, ok := sourceOK(rt.Params[0].From)
+				return ok // a record this person can't search for isn't offered
 			}
 			return true
 		},
 	})
 	if err != nil {
 		return err
-	}
-	var admit func(handlers.Route) bool
-	sourceOK := func(key string) (handlers.Link, bool) {
-		if admit == nil {
-			if admit, err = p.admit(r); err != nil {
-				admit = func(handlers.Route) bool { return false }
-			}
-		}
-		src, ok := p.t.ByKey(key)
-		if !ok || !admit(src) {
-			return handlers.Link{}, false
-		}
-		l, err := p.t.Link(key, nil)
-		return l, err == nil
 	}
 	whole := page(r)
 	items := make([]components.PaletteItem, 0, len(hits))
@@ -180,12 +183,9 @@ func (p *Palette) Search(w http.ResponseWriter, r *http.Request) error {
 			it.Go = h.Link
 		case entity(rt):
 			src, ok := sourceOK(rt.Params[0].From)
-			switch {
-			case ok && !whole:
+			if ok && !whole {
 				it.Chip = &components.PaletteChip{Source: src, Go: p.e.Go(rt.Key), Param: rt.Params[0].Name}
-			case m == "entity" && !ok:
-				continue // a record this person can't search for
-			default:
+			} else {
 				it.Form = p.e.Form(rt.Key)
 			}
 		default:

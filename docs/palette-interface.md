@@ -146,6 +146,12 @@ Further rules:
   answers fragments. It isn't an htmx request, so the actions script never
   sees it. The parameter form loads through `htmx.ajax`, so the form's own
   `hx-get` and ui's 422 rule work in the dialog.
+- Addresses: the palette fetches and opens only addresses of the page's
+  own origin over http(s). An answer's options are rebuilt from their text
+  and the `data-ui-*` attributes of §2; nothing else of the answer's markup
+  reaches the page. `withParam` sets a parameter as `URLSearchParams`
+  would (keys compared decoded) without the `URL` class, which ui's script
+  test engine lacks.
 - A parameter form with a remote select needs an `actions.Gate` in the
   request, as every remote field does (rich-inputs-interface §2.1).
 - `ui/palette`'s own text: `ui.palette.title` ("Search pages"),

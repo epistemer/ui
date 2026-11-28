@@ -132,6 +132,11 @@ func TestSearch(t *testing.T) {
 		t.Errorf("entities:\n%s", entities)
 	}
 
+	bogus := run("q=/orders&mode=bogus", true)
+	if !strings.Contains(bogus, "No pages") && strings.Contains(bogus, "data-ui-chip-view") {
+		t.Errorf("an unknown mode is all, the text taken as typed:\n%s", bogus)
+	}
+
 	page := run("q=@", false)
 	if !strings.Contains(page, `<ul class="ui-palette-links">`) || !strings.Contains(page, `href="/admin/palette/pt.events.edit/form"`) || strings.Contains(page, "data-ui-chip") {
 		t.Errorf("no-script answer:\n%s", page)

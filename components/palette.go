@@ -111,7 +111,7 @@ func PaletteItems(items ...PaletteItem) templ.Component {
 
 // PaletteLinks renders an answer as a page's list of links, for a request
 // without htmx: Go as itself, and Form as its fragment's address, which
-// then answers a whole page. A chip can't be followed without script, so an
+// then answers a whole page, up to SuggestionLimit. A chip can't be followed without script, so an
 // item with a Chip panics. ui/palette answers views as Go and entity routes
 // as Form there.
 func PaletteLinks(items ...PaletteItem) templ.Component {
@@ -124,7 +124,14 @@ func PaletteLinks(items ...PaletteItem) templ.Component {
 	return paletteLinks(items)
 }
 
+// set is a link that names an address: a zero handlers.Link is a non-nil
+// ui.Link without one.
+func set(l ui.Link) bool { return l != nil && l.URL() != "" }
+
 func checkPaletteItem(it PaletteItem) {
+	if it.Go != nil && !set(it.Go) || it.Form != nil && !set(it.Form) {
+		panic("components: PaletteItem with an empty link")
+	}
 	n := 0
 	if it.Go != nil {
 		n++
@@ -140,8 +147,10 @@ func checkPaletteItem(it PaletteItem) {
 			panic("components: PaletteChip with both View and Source")
 		case c.View == nil && c.Source == nil:
 			panic("components: PaletteChip with neither View nor Source")
-		case c.Source != nil && (c.Go == nil || c.Param == ""):
+		case c.Source != nil && (!set(c.Source) || !set(c.Go) || c.Param == ""):
 			panic("components: PaletteChip with a Source needs Go and Param")
+		case c.View != nil && (!set(c.View) || c.Go != nil || c.Param != ""):
+			panic("components: PaletteChip with a View takes no Go or Param")
 		}
 	}
 	if n != 1 {

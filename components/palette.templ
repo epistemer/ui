@@ -47,8 +47,10 @@ templ paletteItems(items []PaletteItem) {
 
 templ paletteLinks(items []PaletteItem) {
 	<ul class="ui-palette-links">
-		for _, it := range items {
-			<li><a href={ paletteLinkHref(it) }>{ it.Label.T(ctx) }</a></li>
+		for i, it := range items {
+			if i < SuggestionLimit {
+				<li><a href={ paletteLinkHref(it) }>{ it.Label.T(ctx) }</a></li>
+			}
 		}
 	</ul>
 }

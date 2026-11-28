@@ -69,6 +69,8 @@ func TestPaletteItems(t *testing.T) {
 		"chip both":         {Label: l("x"), Chip: &PaletteChip{View: ui.URL("/a"), Source: ui.URL("/b"), Go: ui.URL("/c"), Param: "id"}},
 		"chip neither":      {Label: l("x"), Chip: &PaletteChip{}},
 		"source without go": {Label: l("x"), Chip: &PaletteChip{Source: ui.URL("/b")}},
+		"empty link":        {Label: l("x"), Go: ui.URL("")},
+		"view with go":      {Label: l("x"), Chip: &PaletteChip{View: ui.URL("/a"), Go: ui.URL("/b"), Param: "id"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			defer func() {

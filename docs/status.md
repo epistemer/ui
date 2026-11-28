@@ -38,7 +38,9 @@ epistemer locked A10 with every default. It is built on #56:
   - redirects with and without htmx, a view's `q`, 422s;
   - the page wrapper.
 
-**Next.** A pre-merge review, then v0.6.0. After that, `palette/go.mod`
+**Reviewed:** Gemini 4 Argon (High), review 0028; all 16 findings fixed.
+
+**Next.** v0.6.0. After that, `palette/go.mod`
 requires ui v0.6.0 without its replace and is tagged `palette/v0.6.0`.
 Then Confab.
 

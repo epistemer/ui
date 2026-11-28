@@ -29,6 +29,7 @@ func TestPaletteWithParam(t *testing.T) {
 			withParam("/admin/go?x=1#top", "id", "42"),
 			withParam("/admin/palette?q=x", "mode", "entity"),
 			withParam("", "q", ""),
+			withParam("/a?my+key=1&my%20key=2&z=3", "my key", "x"),
 		]
 	`)
 	if err != nil {
@@ -41,6 +42,7 @@ func TestPaletteWithParam(t *testing.T) {
 		"/admin/go?x=1&id=42#top",
 		"/admin/palette?q=x&mode=entity",
 		"?q=",
+		"/a?z=3&my%20key=x",
 	}
 	for i, w := range want {
 		if got[i] != w {

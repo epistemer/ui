@@ -105,6 +105,9 @@ func Demo(mux *http.ServeMux) {
 func paletteDemo(w http.ResponseWriter, r *http.Request) {
 	q := strings.ToLower(strings.TrimLeft(r.URL.Query().Get("q"), "/@ "))
 	mode := r.URL.Query().Get("mode")
+	if mode != "view" && mode != "entity" {
+		mode = "all"
+	}
 	pages := []struct {
 		mode string
 		item components.PaletteItem
@@ -118,23 +121,30 @@ func paletteDemo(w http.ResponseWriter, r *http.Request) {
 	}
 	var items []components.PaletteItem
 	for _, p := range pages {
-		if (mode == "" && p.mode == "all" || p.mode == mode) && strings.Contains(strings.ToLower(p.item.Label.T(r.Context())), q) {
+		if p.mode == mode && strings.Contains(strings.ToLower(p.item.Label.T(r.Context())), q) {
 			items = append(items, p.item)
 		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if r.Header.Get("HX-Request") == "" {
-		components.PaletteLinks(withoutChips(items)...).Render(r.Context(), w)
+		components.PaletteLinks(asLinks(items)...).Render(r.Context(), w)
 		return
 	}
 	components.PaletteItems(items...).Render(r.Context(), w)
 }
 
-func withoutChips(items []components.PaletteItem) []components.PaletteItem {
-	out := make([]components.PaletteItem, 0, len(items))
-	for _, it := range items {
-		if it.Chip == nil {
-			out = append(out, it)
+// asLinks is the no-script answer: a view opens as itself, an entity
+// route at its record's page (ui/palette answers it with its form).
+func asLinks(items []components.PaletteItem) []components.PaletteItem {
+	out := make([]components.PaletteItem, len(items))
+	for i, it := range items {
+		switch {
+		case it.Chip == nil:
+			out[i] = it
+		case it.Chip.View != nil:
+			out[i] = components.PaletteItem{Label: it.Label, Go: it.Chip.View}
+		default:
+			out[i] = components.PaletteItem{Label: it.Label, Form: it.Chip.Go}
 		}
 	}
 	return out
