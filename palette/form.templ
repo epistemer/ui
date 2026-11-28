@@ -1,0 +1,26 @@
+package palette
+
+import (
+	"github.com/epistemer/errors"
+	"github.com/epistemer/handlers"
+
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/inputs"
+)
+
+templ paramFormView(rt handlers.Route, to handlers.Link, pf *paramForm) {
+	<form class="ui-palette-param-form" method="get" action={ templ.URL(to.URL()) } hx-get={ to.URL() } hx-target="this" hx-swap="outerHTML" novalidate>
+		<h2 class="ui-dialog-title">{ rt.Label.T(ctx) }</h2>
+		if err := pf.form.Err(); err != nil {
+			@elements.Alert().Tone(elements.Danger) {
+				{ errors.T(ctx, err) }
+			}
+		}
+		for c := range pf.form.Controls() {
+			@inputs.Field(c).Attrs(pf.attrs(c))
+		}
+		@elements.Button().Submit() {
+			{ openLabel.T(ctx) }
+		}
+	</form>
+}

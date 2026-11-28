@@ -1,0 +1,54 @@
+package components
+
+import "github.com/epistemer/ui"
+
+templ palette(p PaletteSpec) {
+	@ui.Scope(paletteID) {
+		<ui-palette { p.rootAttrs(ctx)... }>
+			<search>
+				<form class="ui-palette-form" method="get" action={ templ.URL(p.search.URL()) }>
+					<label class="ui-visually-hidden" for={ paletteID.Part(ctx, "input") }>{ paletteLabel.T(ctx) }</label>
+					<span class="ui-palette-chip" id={ paletteID.Part(ctx, "chip") } hidden></span>
+					<input
+						class="ui-input ui-palette-input"
+						type="search"
+						name="q"
+						id={ paletteID.Part(ctx, "input") }
+						placeholder={ palettePlaceholder.T(ctx) }
+						autocomplete="off"
+						spellcheck="false"
+					/>
+					<div class="ui-palette-popup" popover="manual">
+						<ul class="ui-palette-options" role="listbox" id={ paletteID.Part(ctx, "options") } aria-label={ paletteLabel.T(ctx) }></ul>
+						<p class="ui-palette-status"></p>
+					</div>
+					<p class="ui-visually-hidden" role="status"></p>
+				</form>
+			</search>
+			<dialog class="ui-dialog ui-palette-dialog" aria-label={ paletteLabel.T(ctx) }>
+				<div class="ui-dialog-body ui-palette-dialog-body"></div>
+			</dialog>
+		</ui-palette>
+	}
+}
+
+templ paletteItems(items []PaletteItem) {
+	<ul data-ui-palette-items>
+		for i, it := range items {
+			if i < SuggestionLimit {
+				<li { paletteItemAttrs(it)... }>{ it.Label.T(ctx) }</li>
+			}
+		}
+		if len(items) > SuggestionLimit {
+			<li data-ui-more hidden></li>
+		}
+	</ul>
+}
+
+templ paletteLinks(items []PaletteItem) {
+	<ul class="ui-palette-links">
+		for _, it := range items {
+			<li><a href={ paletteLinkHref(it) }>{ it.Label.T(ctx) }</a></li>
+		}
+	</ul>
+}

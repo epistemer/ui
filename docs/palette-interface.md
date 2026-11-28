@@ -136,6 +136,21 @@ Further rules:
 - The form in the dialog is an htmx GET. Its 422 swaps in place, as every
   ui form's does (ADR 0009's 422 rule), and its success is `HX-Redirect`.
 
+### 3.1 As built (A10, clarifications)
+
+- `<ui-palette>` keeps the combobox's keyboard and answer checks in its own
+  module. It doesn't import the combobox's code: ui's script tests (ADR
+  0006) load one module at a time, so helpers are each module's own, as
+  `repeat.js` and `upload.js` already do. The combobox is unchanged.
+- Its search is a `fetch` sent with `HX-Request: true`, so the server
+  answers fragments. It isn't an htmx request, so the actions script never
+  sees it. The parameter form loads through `htmx.ajax`, so the form's own
+  `hx-get` and ui's 422 rule work in the dialog.
+- A parameter form with a remote select needs an `actions.Gate` in the
+  request, as every remote field does (rich-inputs-interface §2.1).
+- `ui/palette`'s own text: `ui.palette.title` ("Search pages"),
+  `ui.palette.go` ("Open") and `ui.palette.search` ("Search for").
+
 ## 4. `ui/palette`
 
 ```go

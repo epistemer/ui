@@ -10,6 +10,38 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+
+## 2026-11-28 — A10 built: the command palette and `ui/palette`
+
+epistemer locked A10 with every default. It is built on #56:
+- **Element:** `components.Palette`, `PaletteItems` and `PaletteLinks`.
+- **Script:** the `<ui-palette>` module, with its CSS.
+- **Stories:** the palette in the App shell's story, and two stories of
+  its own.
+- **Module:** the nested module `ui/palette`, on handlers v0.5.0 (released
+  the same day), and in CI's module loops.
+
+**Decided for you** (recorded in palette-interface.md §3.1):
+- The palette's script doesn't share code with the combobox, because the
+  script tests load one module at a time.
+- Its search is a `fetch` sent with `HX-Request: true`. Its forms load
+  through htmx.
+
+**Tests:**
+- Root: uitest renders of the element and both answers, with every panic;
+  goja tests of `parseQuery` and `withParam`; the catalogue checks.
+- `ui/palette`:
+  - modes, chips and forms per route;
+  - a refused source left out of `@` mode and given its kind's field;
+  - 404 for unknown, hidden, refused and POST routes;
+  - each kind's field;
+  - redirects with and without htmx, a view's `q`, 422s;
+  - the page wrapper.
+
+**Next.** A pre-merge review, then v0.6.0. After that, `palette/go.mod`
+requires ui v0.6.0 without its replace and is tagged `palette/v0.6.0`.
+Then Confab.
+
 ## 2026-11-28 — A10 drafted: the command palette
 
 Docs only, for epistemer's lock. It follows neozp's decision of 2026-11-28

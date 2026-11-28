@@ -37,9 +37,7 @@ templ appShell(scheme layout.ColorScheme, withNav bool) {
 			}
 		}
 		@layout.AppBar {
-			@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Search")) {
-				@icons.Search()
-			}
+			@components.Palette(ui.URL("/demo/palette"))
 			@layout.ColorSchemeMenu(scheme)
 		}
 		@layout.AppMain {

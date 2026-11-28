@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -95,6 +96,48 @@ func Demo(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("GET /demo/customers/search", searchDemo(toyCustomers))
 	mux.HandleFunc("GET /demo/products/search", searchDemo(toyProducts))
+	mux.HandleFunc("GET /demo/palette", paletteDemo)
+}
+
+// paletteDemo answers the App shell's palette with a fixed set of pages:
+// what ui/palette answers from a route table, without one (the root
+// module doesn't import handlers).
+func paletteDemo(w http.ResponseWriter, r *http.Request) {
+	q := strings.ToLower(strings.TrimLeft(r.URL.Query().Get("q"), "/@ "))
+	mode := r.URL.Query().Get("mode")
+	pages := []struct {
+		mode string
+		item components.PaletteItem
+	}{
+		{"all", components.PaletteItem{Label: i18n.Static("Orders"), Go: ui.URL("/shop/orders")}},
+		{"view", components.PaletteItem{Label: i18n.Static("Orders"), Chip: &components.PaletteChip{View: ui.URL("/shop/orders")}}},
+		{"entity", components.PaletteItem{Label: i18n.Static("Customer"), Chip: &components.PaletteChip{
+			Source: ui.URL("/demo/customers/search"), Go: ui.URL("/shop/orders"), Param: "customer"}}},
+		{"all", components.PaletteItem{Label: i18n.Static("Customer"), Chip: &components.PaletteChip{
+			Source: ui.URL("/demo/customers/search"), Go: ui.URL("/shop/orders"), Param: "customer"}}},
+	}
+	var items []components.PaletteItem
+	for _, p := range pages {
+		if (mode == "" && p.mode == "all" || p.mode == mode) && strings.Contains(strings.ToLower(p.item.Label.T(r.Context())), q) {
+			items = append(items, p.item)
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if r.Header.Get("HX-Request") == "" {
+		components.PaletteLinks(withoutChips(items)...).Render(r.Context(), w)
+		return
+	}
+	components.PaletteItems(items...).Render(r.Context(), w)
+}
+
+func withoutChips(items []components.PaletteItem) []components.PaletteItem {
+	out := make([]components.PaletteItem, 0, len(items))
+	for _, it := range items {
+		if it.Chip == nil {
+			out = append(out, it)
+		}
+	}
+	return out
 }
 
 func searchDemo(rs toyRecords) http.HandlerFunc {

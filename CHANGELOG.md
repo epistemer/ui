@@ -5,6 +5,28 @@ All notable changes to this module. The format follows
 [Semantic Versioning](https://semver.org/).
 
 
+## [v0.6.0] - 2026-11-28
+
+The command palette (neozp H5, neozp ADR 0002): amendment A10
+([palette-interface.md](docs/palette-interface.md), ADR 0015), locked by
+epistemer with the defaults of P4–P8, P10 and A10.1–A10.5. A new nested
+module, `palette/v0.6.0`, requires handlers v0.5.0. `theme/themeschema` is
+unchanged at v0.2.0.
+
+### Added
+- `ui/components`: `Palette` (`PaletteSpec`, `Attrs`), `PaletteItem`,
+  `PaletteChip`, `PaletteItems` and `PaletteLinks`; nine keys
+  `ui.components.palette.*`.
+- The script's `<ui-palette>`: the `/` shortcut, the `/` and `@` modes,
+  chips for views and entity routes, Backspace and Escape, and parameter
+  forms in the palette's dialog. Its search is a `fetch` with the
+  combobox's answer checks, and its forms load through htmx.
+- CSS for the palette, and the palette in the App shell's story.
+- `github.com/epistemer/ui/palette`: `New`, `Endpoints`, `Labels`, `Page`,
+  `Palette.Element`, `Search`, `Form` and `Go`. It maps handlers' parameter
+  kinds and sources to forms fields, and builds links with
+  `Table.Link`. Three keys `ui.palette.*`.
+
 ## [v0.5.0] - 2026-11-24
 
 From Confab's iteration 1 (findings of 2026-11-23, answered by epistemer on
