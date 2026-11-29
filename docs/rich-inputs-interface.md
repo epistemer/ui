@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Locked by epistemer on 2026-11-22** as amendment A7: R1, R2, R4 (htmx), R7, R9, R15, R16, R23, R24, R27, L1 and L7 (no marker) answered, the rest on their defaults. It amends [interface.md](interface.md) (forms, §10 records it), [visual-interface.md](visual-interface.md) (§13.6) and [server-state-interface.md](server-state-interface.md) (§6, tables). A change that alters what an app writes or gets back is an amendment |
+| Status | **Locked by epistemer on 2026-11-22** as amendment A7: R1, R2, R4 (htmx), R7, R9, R15, R16, R23, R24, R27, L1 and L7 (no marker) answered, the rest on their defaults. It amends [interface.md](interface.md) (forms, §10 records it), [visual-interface.md](visual-interface.md) (§13.6) and [server-state-interface.md](server-state-interface.md) (§6, tables). Amended by A11 ([w-interface.md](w-interface.md) §3, §4, locked 2026-11-29): the combobox scrolls for more (R6 reversed, the `more` key deleted) and runs on htmz. A change that alters what an app writes or gets back is an amendment |
 | Date | 2026-11-22 |
 | Roadmap item | D8.4 |
 | Inputs | [rich-inputs-design.md](rich-inputs-design.md) (R1–R28, the spike's findings §8.1), ADRs [0011](adr/0011-remote-select.md)–[0013](adr/0013-list-fields.md), reviews [0019](reviews/0019-rich-inputs-design.md) and [0020](reviews/0020-d8-2-spike.md), the spike in `internal/spike`, handlers' ADR 0006 (a route's own body limit, drafted with this) |

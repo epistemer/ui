@@ -12,6 +12,20 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W0.3: A11 locked
+
+- epistemer locked A11 ([w-interface.md](w-interface.md)) after review
+  0030: W1, W4, W7, W8, W13 and W15 as answered on 2026-11-28, the rest
+  (W2, W3, W5, W6, W9–W12, W14, W16, W17, W18) on their defaults, with
+  the spike's findings of §10. ADRs 0016 and 0017 are accepted; 0005 is
+  superseded in part and 0011 amended. interface.md §10 and
+  visual-interface.md §13.7 record it, and the amended contracts point
+  to it.
+- **Next.** W1: theme serves htmz and the scripts drop their
+  workarounds. W3 and W4 need only the lock.
+- **Waiting on epistemer.** The D9 audit's A1, A2, H1 and U1
+  (neozp `docs/audits/2026-11-28-get-state.md`).
+
 ## 2026-11-29 — W0.3: Argon's review of A11
 
 - epistemer locked A11, then withdrew the lock the same day so that the
@@ -24,8 +38,6 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - New questions: W17 (`SuggestionPage`) and W18 (the new keys), both with
   defaults.
 - **Next.** epistemer's lock of A11, then W1.
-- **Waiting on epistemer.** The lock (W17, W18 and the rest on defaults);
-  the D9 audit's A1, A2, H1 and U1.
 
 ## 2026-11-28 — W0.2: the spike of A11 on htmz
 

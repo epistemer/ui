@@ -50,3 +50,7 @@ this module.
   templ runs, and CI's drift check runs from the root. templ also skips a
   generated file that is newer than its source, so after a `-path` run,
   touch the `.templ` files before generating again.
+- v0.7.0 (htmz, remote sources, tables as zp, zp's other gaps) is
+  amendment A11, [docs/w-interface.md](docs/w-interface.md), locked by
+  epistemer on 2026-11-29 (ADRs 0016–0017); milestones W1–W5 build it.
+  ui serves and assumes htmz (`github.com/epistemer/htmz/embed`).
