@@ -12,6 +12,51 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W2: remote sources
+
+- **`ui/remote`** (A11 §3): `New(list, key, label)`, with `Search`,
+  `Sort`, `Scope`, `LabelOf` and `Serve`, and `ErrScope` (400).
+  - A source is the type's `listing.Labeler` and its whole search
+    handler.
+  - `Serve` reads `q`, `offset` (0 to 2³¹−1, with no next link past it)
+    and the scope.
+  - It answers `SuggestionPage` with a local next link holding only `q`,
+    `offset` and the scope.
+  - Declarations panic on a key that isn't an integer, on a column that
+    isn't text, an integer or an enum, on an empty or repeated `Scope`,
+    on an enum scope without options, and after first use.
+- **`components.SuggestionPage`** (W17) ends the list with `<li hidden
+  data-ui-next>`. `Suggestions` renders no more item, and the
+  `ui.inputs.combobox.more` key is deleted.
+- **The toy shop:**
+  - its listings take the generated signature `(ctx, src) ([]R, int64,
+    error)`;
+  - it gains `CustomerListView` and its column set;
+  - its two search handlers are one line each, and its two Labelers are
+    gone.
+
+  22 customers page as 20 + 2, by scroll and by Down, checked in the pane.
+- **`listbox.js`** holds what the combobox and the palette shared:
+  - `fmt`, `say`, `anchors` and `textsOf`;
+  - the option navigation.
+
+  ui's scripts went from 30.3 to 29.5 kB gzipped. The goja loader inlines
+  a script's local imports. The palette was checked in a CSP frame.
+- **Review** (Gemini 4 Argon, Medium, about 43k tokens): 8 findings, 6
+  fixed, 2 wrong.
+  - Fixed:
+    - the offset bound now matches §3;
+    - an enum scope must have options;
+    - `Scope` panics when empty or repeated;
+    - an enum label without a value is empty;
+    - the goja loader's import pattern is broader and deduplicates;
+    - tests cover sort, bounds, label kinds and scope panics.
+  - Wrong: `listbox.js` under the hashed directory (every module shares
+    the hash, and it loads); a data race in the seal (the same seal as
+    `tables`, which catches use before declaration ends, not concurrent
+    misuse).
+- **Next.** W3: tables as zp.
+
 ## 2026-11-29 — W1: theme serves htmz
 
 - `theme.Head` renders ui's htmx-config meta, ui.css, the theme

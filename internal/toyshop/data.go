@@ -8,7 +8,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +16,8 @@ import (
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
 	"github.com/epistemer/models/option"
+
+	"github.com/epistemer/ui/remote"
 )
 
 // OrderStatus is an enum, as models generates them.
@@ -100,11 +101,21 @@ func enumOf(o option.SelectOption) column.Value {
 	return column.Value{Enum: o, Null: o == nil}
 }
 
-// Customer is a customer record in the shop.
-type Customer struct {
+// CustomerListView is a customer row in the shop, as sqlc would generate
+// it for a customer_list_view.
+type CustomerListView struct {
 	ID    int64
 	Name  string
 	Email string
+}
+
+// CustomerListViewColumns is the view's column set, as models generates it.
+var CustomerListViewColumns = struct {
+	ID, Name, Email column.Column[CustomerListView]
+}{
+	ID:    column.Column[CustomerListView]{Name: "id", Label: i18n.Key("table.customer_list_view.ID", "ID"), Kind: column.Integer, Get: func(c CustomerListView) column.Value { return intOf(c.ID) }},
+	Name:  column.Column[CustomerListView]{Name: "name", Label: i18n.Key("table.customer_list_view.Name", "Name"), Kind: column.Text, Get: func(c CustomerListView) column.Value { return textOf(c.Name) }},
+	Email: column.Column[CustomerListView]{Name: "email", Label: i18n.Key("table.customer_list_view.Email", "Email"), Kind: column.Text, Get: func(c CustomerListView) column.Value { return textOf(c.Email) }},
 }
 
 // Store holds the shop's rows.
@@ -112,7 +123,10 @@ type Store struct {
 	mu        sync.Mutex
 	orders    []OrderListView
 	toys      []ToyListView
-	customers []Customer
+	customers []CustomerListView
+
+	customerSrc *remote.Source[CustomerListView]
+	productSrc  *remote.Source[ToyListView]
 }
 
 var (
@@ -145,7 +159,7 @@ func NewStore() *Store {
 	}
 	for i, n := range append(slices.Clone(names), extraNames...) {
 		first := strings.ToLower(strings.Fields(n)[0])
-		s.customers = append(s.customers, Customer{
+		s.customers = append(s.customers, CustomerListView{
 			ID:    int64(1 + i),
 			Name:  n,
 			Email: fmt.Sprintf("%s@example.com", first),
@@ -154,6 +168,9 @@ func NewStore() *Store {
 	for i, n := range toyNames {
 		s.toys = append(s.toys, ToyListView{ID: int64(1 + i), Name: n, Stock: int64((i * 37) % 60), Electric: i%3 == 1})
 	}
+	// One source per record type (A11 §3): its search and its Labeler.
+	s.customerSrc = remote.New(s.ListCustomerListView, cc.ID, cc.Name).Search(cc.Name, cc.Email)
+	s.productSrc = remote.New(s.ListToyListView, tc.ID, tc.Name)
 	return s
 }
 
@@ -271,21 +288,34 @@ func columns[R any](cs ...column.Column[R]) map[string]column.Column[R] {
 var (
 	oc        = OrderListViewColumns
 	tc        = ToyListViewColumns
+	cc        = CustomerListViewColumns
 	orderCols = columns(oc.ID, oc.Email, oc.Customer, oc.CustomerID, oc.Status, oc.Total, oc.PlacedAt, oc.Assignee)
 	toyCols   = columns(tc.ID, tc.Name, tc.Stock, tc.Electric)
+	custCols  = columns(cc.ID, cc.Name, cc.Email)
 )
 
 // ListOrderListView is the generated List method, over a listing.Source.
-func (s *Store) ListOrderListView(src listing.Source) ([]OrderListView, int64) {
+func (s *Store) ListOrderListView(_ context.Context, src listing.Source) ([]OrderListView, int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return apply(s.orders, orderCols, src.ListingQuery())
+	rows, total := apply(s.orders, orderCols, src.ListingQuery())
+	return rows, total, nil
 }
 
-func (s *Store) ListToyListView(src listing.Source) ([]ToyListView, int64) {
+// ListToyListView is the generated List method of the toys' view.
+func (s *Store) ListToyListView(_ context.Context, src listing.Source) ([]ToyListView, int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return apply(s.toys, toyCols, src.ListingQuery())
+	rows, total := apply(s.toys, toyCols, src.ListingQuery())
+	return rows, total, nil
+}
+
+// ListCustomerListView is the generated List method of the customers' view.
+func (s *Store) ListCustomerListView(_ context.Context, src listing.Source) ([]CustomerListView, int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rows, total := apply(s.customers, custCols, src.ListingQuery())
+	return rows, total, nil
 }
 
 // Order returns one order.
@@ -332,30 +362,6 @@ func (s *Store) CustomerName(id int64) (string, bool) {
 	return "", false
 }
 
-// SearchCustomers finds customers matching q in name or email, sorted by
-// name then id, returning at most limit rows.
-func (s *Store) SearchCustomers(q string, limit int) []Customer {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	q = strings.ToLower(strings.TrimSpace(q))
-	var out []Customer
-	for _, c := range s.customers {
-		if q == "" || strings.Contains(strings.ToLower(c.Name), q) || strings.Contains(strings.ToLower(c.Email), q) {
-			out = append(out, c)
-		}
-	}
-	slices.SortFunc(out, func(a, b Customer) int {
-		if d := cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); d != 0 {
-			return d
-		}
-		return cmp.Compare(a.ID, b.ID)
-	})
-	if limit > 0 && len(out) > limit {
-		out = out[:limit]
-	}
-	return out
-}
-
 // ProductName returns a toy product's name by id.
 func (s *Store) ProductName(id int64) (string, bool) {
 	s.mu.Lock()
@@ -368,54 +374,9 @@ func (s *Store) ProductName(id int64) (string, bool) {
 	return "", false
 }
 
-// SearchProducts finds products matching q in name, sorted by name then
-// id, returning at most limit rows.
-func (s *Store) SearchProducts(q string, limit int) []ToyListView {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	q = strings.ToLower(strings.TrimSpace(q))
-	var out []ToyListView
-	for _, t := range s.toys {
-		if q == "" || strings.Contains(strings.ToLower(t.Name), q) {
-			out = append(out, t)
-		}
-	}
-	slices.SortFunc(out, func(a, b ToyListView) int {
-		if d := cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); d != 0 {
-			return d
-		}
-		return cmp.Compare(a.ID, b.ID)
-	})
-	if limit > 0 && len(out) > limit {
-		out = out[:limit]
-	}
-	return out
-}
+// Customers is the customers' remote source: their search and their
+// Labeler, one value per store, so a table or form compares it.
+func (s *Store) Customers() *remote.Source[CustomerListView] { return s.customerSrc }
 
-type customerLabeler struct{ store *Store }
-
-func (l customerLabeler) LabelOf(_ context.Context, id string) (string, bool, error) {
-	n, err := strconv.ParseInt(id, 10, 64)
-	if err != nil {
-		return "", false, nil
-	}
-	name, ok := l.store.CustomerName(n)
-	return name, ok, nil
-}
-
-// Customers returns a comparable listing.Labeler over the store's customers.
-func (s *Store) Customers() listing.Labeler { return customerLabeler{store: s} }
-
-type productLabeler struct{ store *Store }
-
-func (l productLabeler) LabelOf(_ context.Context, id string) (string, bool, error) {
-	n, err := strconv.ParseInt(id, 10, 64)
-	if err != nil {
-		return "", false, nil
-	}
-	name, ok := l.store.ProductName(n)
-	return name, ok, nil
-}
-
-// Products returns a comparable listing.Labeler over the store's products.
-func (s *Store) Products() listing.Labeler { return productLabeler{store: s} }
+// Products is the toys' remote source.
+func (s *Store) Products() *remote.Source[ToyListView] { return s.productSrc }

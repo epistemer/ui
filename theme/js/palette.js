@@ -2,20 +2,10 @@
 // It finds a page by its name: a route without parameters opens, a view or
 // an entity route stays in the box as a chip, and any other route opens its
 // parameter form in the palette's dialog. It keeps the combobox's keyboard
-// (rich-inputs-design.md §3.4) and its answer checks. Like every ui module
-// it is loaded on its own (ADR 0006's tests run one file), so its helpers
-// are its own.
+// (rich-inputs-design.md §3.4) and its answer checks, sharing the listbox
+// module with it (A11 §7).
 
-const textsOf = (el) => {
-	try {
-		return JSON.parse(el.dataset.uiTexts || "{}");
-	} catch {
-		return {};
-	}
-};
-
-// fmt fills the single %s or %d verb in a single pass.
-const fmt = (s, arg) => String(s ?? "").replace(/%[sd]/, () => String(arg ?? ""));
+import { activate, active, anchors, fmt, move, options, say, textsOf } from "./listbox.js";
 
 // parseQuery reads what was typed without a chip: "/" asks for views, "@"
 // for entity routes, anything else for every page (P6).
@@ -50,16 +40,6 @@ export function withParam(href, name, value) {
 	return `${path}?${kept.join("&")}${frag}`;
 }
 
-const say = (status, text) => {
-	if (!status) return;
-	status.textContent = "";
-	setTimeout(() => (status.textContent = text), 0);
-};
-
-const anchors = () =>
-	typeof CSS !== "undefined" &&
-	CSS.supports("position-area: block-end") &&
-	!document.documentElement.hasAttribute("data-ui-no-anchor");
 
 const editable = (el) =>
 	el instanceof Element &&
@@ -189,27 +169,19 @@ if (typeof HTMLElement !== "undefined") {
 		}
 
 		#options() {
-			return [...this.#list.querySelectorAll('[role="option"]')];
+			return options(this.#list);
 		}
 
 		#activate(li) {
-			for (const o of this.#options()) o.setAttribute("aria-selected", String(o === li));
-			if (li) {
-				this.#input.setAttribute("aria-activedescendant", li.id);
-				li.scrollIntoView?.({ block: "nearest" });
-			} else this.#input.removeAttribute("aria-activedescendant");
+			activate(this.#input, this.#list, li);
 		}
 
 		#active() {
-			return this.#options().find((o) => o.getAttribute("aria-selected") === "true") ?? null;
+			return active(this.#list);
 		}
 
 		#move(step) {
-			const opts = this.#options();
-			if (!opts.length) return;
-			const i = opts.indexOf(this.#active());
-			const next = i < 0 ? (step > 0 ? 0 : opts.length - 1) : Math.min(opts.length - 1, Math.max(0, i + step));
-			this.#activate(opts[next]);
+			move(this.#input, this.#list, step);
 		}
 
 		#schedule() {

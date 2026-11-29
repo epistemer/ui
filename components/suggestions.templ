@@ -1,6 +1,6 @@
 package components
 
-templ suggestions(s []Suggestion) {
+templ suggestions(s []Suggestion, next string) {
 	<ul data-ui-suggestions>
 		for i, o := range s {
 			if i < SuggestionLimit {
@@ -11,8 +11,8 @@ templ suggestions(s []Suggestion) {
 				</li>
 			}
 		}
-		if len(s) > SuggestionLimit {
-			<li data-ui-more hidden></li>
+		if next != "" {
+			<li hidden data-ui-next={ next }></li>
 		}
 	</ul>
 }

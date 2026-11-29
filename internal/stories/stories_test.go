@@ -39,10 +39,11 @@ func TestDemoCustomerSearch(t *testing.T) {
 		t.Errorf("q=ANN: %d\n%s", w.Code, w.Body.String())
 	}
 
-	// Empty q fetches SuggestionLimit+1 so data-ui-more is rendered.
+	// An app's own handler without paging shows its first page only
+	// (A11 §4): no more item, no next link.
 	w = httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/demo/customers/search", nil))
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "data-ui-more") {
-		t.Errorf("empty q should include data-ui-more: %d\n%s", w.Code, w.Body.String())
+	if body := w.Body.String(); w.Code != http.StatusOK || strings.Count(body, `role="option"`) != 20 || strings.Contains(body, "data-ui-more") || strings.Contains(body, "data-ui-next") {
+		t.Errorf("empty q: %d\n%s", w.Code, body)
 	}
 }

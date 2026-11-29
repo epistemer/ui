@@ -5,32 +5,8 @@
 // APG keyboard, the commit and the live region, and loads the next page
 // when the list scrolls to its end or Down passes its last option.
 
-const textsOf = (el) => {
-	try {
-		return JSON.parse(el.dataset.uiTexts || "{}");
-	} catch {
-		return {};
-	}
-};
+import { activate, active, anchors, fmt, move, options, say, textsOf } from "./listbox.js";
 
-// fmt fills the single %s or %d verb in a single pass, so a verb inside the
-// argument itself stays as it is (rich-inputs-interface.md §3.1).
-const fmt = (s, arg) => String(s ?? "").replace(/%[sd]/, () => String(arg ?? ""));
-
-const say = (status, text) => {
-	if (!status) return;
-	// A change of text is what a live region announces; clear first so the
-	// same text twice is still heard.
-	status.textContent = "";
-	// A task, not a frame: a hidden page runs no frames.
-	setTimeout(() => (status.textContent = text), 0);
-};
-
-// The same test as the CSS that positions the popup (components.css).
-const anchors = () =>
-	typeof CSS !== "undefined" &&
-	CSS.supports("position-area: block-end") &&
-	!document.documentElement.hasAttribute("data-ui-no-anchor");
 
 let seq = 0;
 
@@ -257,27 +233,19 @@ if (typeof HTMLElement !== "undefined") {
 		}
 
 		#options() {
-			return [...this.#list.querySelectorAll('[role="option"]')];
+			return options(this.#list);
 		}
 
 		#activate(li) {
-			for (const o of this.#options()) o.setAttribute("aria-selected", String(o === li));
-			if (li) {
-				this.#input.setAttribute("aria-activedescendant", li.id);
-				li.scrollIntoView?.({ block: "nearest" });
-			} else this.#input.removeAttribute("aria-activedescendant");
+			activate(this.#input, this.#list, li);
 		}
 
 		#active() {
-			return this.#options().find((o) => o.getAttribute("aria-selected") === "true") ?? null;
+			return active(this.#list);
 		}
 
 		#move(step) {
-			const opts = this.#options();
-			if (!opts.length) return;
-			const i = opts.indexOf(this.#active());
-			const next = i < 0 ? (step > 0 ? 0 : opts.length - 1) : Math.min(opts.length - 1, Math.max(0, i + step));
-			this.#activate(opts[next]);
+			move(this.#input, this.#list, step);
 		}
 
 		// cancel stops a search waiting or in flight: a choice, a restore or
@@ -418,15 +386,12 @@ if (typeof HTMLElement !== "undefined") {
 					const nexts = [...this.#list.querySelectorAll("li[data-ui-next]")];
 					const next = nexts.at(-1)?.dataset.uiNext ?? "";
 					nexts.forEach((n) => n.remove());
-					const more = this.#list.querySelector("li[data-ui-more]");
-					more?.remove();
 					const before = this.#active();
 					const items = this.#options();
 					items.forEach((li, i) => {
 						li.id = `${this.#input.id}-opt-${i}`;
 					});
-					let text = items.length ? fmt(this.#t.results ?? "%d", items.length) : (this.#t.none ?? "");
-					if (more && this.#t.more) text += ` ${this.#t.more}`;
+					const text = items.length ? fmt(this.#t.results ?? "%d", items.length) : (this.#t.none ?? "");
 					this.#status.textContent = text;
 					this.#list.hidden = items.length === 0;
 					this.#pending = false;

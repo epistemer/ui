@@ -69,7 +69,7 @@ func TestOrdersTable(t *testing.T) {
 			if !st.Valid() {
 				t.Fatalf("%s didn't bind", c.query)
 			}
-			rows, total := s.ListOrderListView(st)
+			rows, total, _ := s.ListOrderListView(context.Background(), st)
 			html := uitest.Render(t, OrdersView.Page(st.Page(rows, total)), uitest.Context(gated))
 			check(t, c.name, html, styles)
 		})
@@ -87,7 +87,7 @@ func TestOrdersTable(t *testing.T) {
 	})
 	t.Run("toys-prefixed", func(t *testing.T) {
 		st := bind(t, Toys, "toys.q=r&toys.stock.from=10&toys.electric=true&q=layla")
-		rows, total := s.ListToyListView(st)
+		rows, total, _ := s.ListToyListView(context.Background(), st)
 		html := uitest.Render(t, ToysView.Page(st.Page(rows, total)))
 		if !strings.Contains(html, `name="q" value="layla"`) {
 			t.Error("the orders' search isn't kept in the toys' state form")
@@ -361,10 +361,25 @@ func TestSearchHandlers(t *testing.T) {
 		t.Errorf("customer search q=LAYLA: %d\n%s", w.Code, w.Body.String())
 	}
 
-	// Empty q fetches SuggestionLimit+1 so data-ui-more is rendered.
+	// The handler is one line over the store's remote source (A11 §3):
+	// 22 customers page as 20, then 2, through the next link.
 	w = do(h, http.MethodGet, "/shop/customers/search", "", nil)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "data-ui-suggestions") || !strings.Contains(w.Body.String(), "data-ui-more") {
-		t.Errorf("customer search empty q: %d\n%s", w.Code, w.Body.String())
+	body := w.Body.String()
+	if w.Code != http.StatusOK || strings.Count(body, `role="option"`) != 20 || !strings.Contains(body, `<li hidden data-ui-next="/shop/customers/search?offset=20"></li></ul>`) {
+		t.Errorf("customer search, page 1: %d\n%s", w.Code, body)
+	}
+	w = do(h, http.MethodGet, "/shop/customers/search?offset=20", "", nil)
+	if body := w.Body.String(); strings.Count(body, `role="option"`) != 2 || strings.Contains(body, "data-ui-next") {
+		t.Errorf("customer search, page 2: %s", body)
+	}
+	// The email is searched too.
+	w = do(h, http.MethodGet, "/shop/customers/search?q=petra@", "", nil)
+	if body := w.Body.String(); strings.Count(body, `role="option"`) != 1 || !strings.Contains(body, "Petra Kos") {
+		t.Errorf("customer search by email: %s", body)
+	}
+	// The source is the Labeler: no Labeler of the app's own.
+	if name, ok, err := NewStore().Customers().LabelOf(context.Background(), "1"); name != "Layla Adel" || !ok || err != nil {
+		t.Errorf("LabelOf: %q %v %v", name, ok, err)
 	}
 
 	// Product search filters by q.

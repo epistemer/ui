@@ -131,14 +131,20 @@ func (a *App) orders(w http.ResponseWriter, r *http.Request) error {
 	st, ts := Orders.Bind(r), Toys.Bind(r)
 	var ov tables.View[OrderListView]
 	if st.Valid() {
-		rows, total := a.Store.ListOrderListView(st)
+		rows, total, err := a.Store.ListOrderListView(r.Context(), st)
+		if err != nil {
+			return err
+		}
 		ov = st.Page(rows, total)
 	} else {
 		ov = st.Rejected()
 	}
 	var tv tables.View[ToyListView]
 	if ts.Valid() {
-		rows, total := a.Store.ListToyListView(ts)
+		rows, total, err := a.Store.ListToyListView(r.Context(), ts)
+		if err != nil {
+			return err
+		}
 		tv = ts.Page(rows, total)
 	} else {
 		tv = ts.Rejected()
@@ -269,21 +275,11 @@ func (a *App) tag(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *App) customerSearch(w http.ResponseWriter, r *http.Request) error {
-	rows := a.Store.SearchCustomers(r.URL.Query().Get("q"), components.SuggestionLimit+1)
-	opts := make([]components.Suggestion, 0, len(rows))
-	for _, c := range rows {
-		opts = append(opts, components.Suggestion{Value: strconv.FormatInt(c.ID, 10), Label: i18n.Static(c.Name)})
-	}
-	return fragment(w, r, http.StatusOK, components.Suggestions(opts...))
+	return a.Store.Customers().Serve(w, r)
 }
 
 func (a *App) productSearch(w http.ResponseWriter, r *http.Request) error {
-	rows := a.Store.SearchProducts(r.URL.Query().Get("q"), components.SuggestionLimit+1)
-	opts := make([]components.Suggestion, 0, len(rows))
-	for _, p := range rows {
-		opts = append(opts, components.Suggestion{Value: strconv.FormatInt(p.ID, 10), Label: i18n.Static(p.Name)})
-	}
-	return fragment(w, r, http.StatusOK, components.Suggestions(opts...))
+	return a.Store.Products().Serve(w, r)
 }
 
 func (a *App) file(w http.ResponseWriter, r *http.Request) error {

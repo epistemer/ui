@@ -126,7 +126,17 @@ func TestSuggestions(t *testing.T) {
 	if strings.Contains(html21, "Option 21") {
 		t.Errorf("21 items rendered 21st option: %s", html21)
 	}
-	if !strings.Contains(html21, "<li data-ui-more hidden></li>") {
-		t.Errorf("21 items missing data-ui-more marker: %s", html21)
+	if strings.Contains(html21, "data-ui-more") || strings.Contains(html21, "data-ui-next") {
+		t.Errorf("Suggestions renders no more or next item (A11 §4): %s", html21)
+	}
+
+	// SuggestionPage ends the list with the next page's hidden item, inside
+	// the <ul>, so the combobox's hx-select keeps it (review 0030, 1).
+	page := render(t, SuggestionPage(ui.URL("/c/search?q=a&offset=20"), makeOpts(SuggestionLimit)...))
+	if !strings.HasSuffix(strings.TrimSpace(page), `<li hidden data-ui-next="/c/search?q=a&amp;offset=20"></li></ul>`) {
+		t.Errorf("SuggestionPage's next item: %s", page)
+	}
+	if last := render(t, SuggestionPage(nil, makeOpts(2)...)); last != render(t, Suggestions(makeOpts(2)...)) {
+		t.Errorf("SuggestionPage(nil) should be Suggestions: %s", last)
 	}
 }
