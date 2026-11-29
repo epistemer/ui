@@ -5,13 +5,17 @@ All notable changes to this module. The format follows
 [Semantic Versioning](https://semver.org/).
 
 
-## [Unreleased]
+## [v0.8.0] - 2026-11-29
+
+Amendment A12 ([palette-interface.md](docs/palette-interface.md)), decided by
+epistemer on 2026-11-29. Nothing else changes: `palette` is tagged
+`palette/v0.8.0`, `theme/themeschema` stays at v0.2.0.
 
 ### Changed
 - `ui/palette` (**breaking**, amendment A12): the shell given to `Page`
   takes the request first, `func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component`,
   so it can read the current nav item and the colour scheme (Confab F36).
-  Tag `palette/v0.8.0` with the next ui release.
+  
 
 ## [v0.7.0] - 2026-11-29
 
