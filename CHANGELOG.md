@@ -5,6 +5,14 @@ All notable changes to this module. The format follows
 [Semantic Versioning](https://semver.org/).
 
 
+## [Unreleased]
+
+### Changed
+- `ui/palette` (**breaking**, amendment A12): the shell given to `Page`
+  takes the request first, `func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component`,
+  so it can read the current nav item and the colour scheme (Confab F36).
+  Tag `palette/v0.8.0` with the next ui release.
+
 ## [v0.7.0] - 2026-11-29
 
 htmz, remote sources, tables as zp, and zp's other gaps: amendment A11

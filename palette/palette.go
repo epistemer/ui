@@ -31,7 +31,7 @@ type Endpoints struct {
 
 type options struct {
 	labels map[string]listing.Labeler
-	page   func(title i18n.Ter, body templ.Component) templ.Component
+	page   func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component
 }
 
 // Option configures New.
@@ -50,7 +50,7 @@ func Labels(source string, l listing.Labeler) Option {
 
 // Page wraps what Search, Form and Go answer to a request without htmx
 // (A10.4) in the app's shell. Without it they answer the bare fragment.
-func Page(shell func(title i18n.Ter, body templ.Component) templ.Component) Option {
+func Page(shell func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component) Option {
 	return func(o *options) { o.page = shell }
 }
 
@@ -196,7 +196,7 @@ func (p *Palette) Search(w http.ResponseWriter, r *http.Request) error {
 	if !whole {
 		return write(w, r, http.StatusOK, components.PaletteItems(items...))
 	}
-	return write(w, r, http.StatusOK, p.wrap(title, components.PaletteLinks(items...)))
+	return write(w, r, http.StatusOK, p.wrap(r, title, components.PaletteLinks(items...)))
 }
 
 // target is the route a form or a go names, when the palette may open it
@@ -255,16 +255,16 @@ func (p *Palette) Go(w http.ResponseWriter, r *http.Request, key string) error {
 func (p *Palette) answer(w http.ResponseWriter, r *http.Request, status int, rt handlers.Route, pf *paramForm) error {
 	body := paramFormView(rt, p.e.Go(rt.Key), pf)
 	if page(r) {
-		return write(w, r, status, p.wrap(rt.Label, body))
+		return write(w, r, status, p.wrap(r, rt.Label, body))
 	}
 	return write(w, r, status, body)
 }
 
-func (p *Palette) wrap(t i18n.Ter, body templ.Component) templ.Component {
+func (p *Palette) wrap(r *http.Request, t i18n.Ter, body templ.Component) templ.Component {
 	if p.opts.page == nil {
 		return body
 	}
-	return p.opts.page(t, body)
+	return p.opts.page(r, t, body)
 }
 
 func write(w http.ResponseWriter, r *http.Request, status int, c templ.Component) error {

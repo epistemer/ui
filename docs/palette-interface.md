@@ -177,8 +177,9 @@ type Option func(*options)
 func Labels(source string, l listing.Labeler) Option
 
 // Page wraps what Search and Form answer to a request without htmx (A10.4)
-// in the app's shell. Without it they answer the bare fragment.
-func Page(shell func(title i18n.Ter, body templ.Component) templ.Component) Option
+// in the app's shell, which gets the request for the current nav item and
+// the colour scheme (A12, F36). Without it they answer the bare fragment.
+func Page(shell func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component) Option
 
 func New(t *handlers.Table, g handlers.Guard, tr *i18n.Translator, e Endpoints, opts ...Option) *Palette
 
@@ -311,3 +312,4 @@ Each question has a default.
 | A10.3 | Opening a page is a full load (`location.assign`), as `Reply.Go` and `HX-Redirect` are, not an htmx swap of the body | Full load |
 | A10.4 | Without script, the palette is a GET form whose answer is a page of links, and forms open as pages | Yes |
 | A10.5 | `layout.App` doesn't change: the app places `Element()` in `AppBar` | Yes |
+| A12 | `Page`'s shell takes the request first: `func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component`. A breaking change to A10, decided by epistemer on 2026-11-29 (F36) | Yes |
