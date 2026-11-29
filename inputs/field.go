@@ -49,7 +49,6 @@ var (
 	comboboxResults = i18n.Key("ui.inputs.combobox.results", "Results: %d")
 	comboboxNone    = i18n.Key("ui.inputs.combobox.none", "No matches")
 	comboboxFailed  = i18n.Key("ui.inputs.combobox.failed", "Couldn't search. Try again.")
-	comboboxMore    = i18n.Key("ui.inputs.combobox.more", "Keep typing to narrow these down")
 	comboboxLoading = i18n.Key("ui.inputs.combobox.loading", "Loading more")
 
 	uploadKeep         = i18n.Key("ui.inputs.upload.keep", "Keep %s")
@@ -439,7 +438,6 @@ func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 			"results": comboboxResults.T(ctx),
 			"none":    comboboxNone.T(ctx),
 			"failed":  comboboxFailed.T(ctx),
-			"more":    comboboxMore.T(ctx),
 			"loading": comboboxLoading.T(ctx),
 		}),
 	}

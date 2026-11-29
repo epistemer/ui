@@ -24,7 +24,7 @@ func ordersTable(query string) templ.Component {
 		st := toyshop.Orders.Bind(r.WithContext(ctx))
 		v := st.Rejected()
 		if st.Valid() {
-			rows, total := shopStore.ListOrderListView(st)
+			rows, total, _ := shopStore.ListOrderListView(ctx, st)
 			v = st.Page(rows, total)
 		}
 		if err := toyshop.OrdersView.Page(v).Render(ctx, w); err != nil {
@@ -40,7 +40,7 @@ func pager(query string) templ.Component {
 		r := httptest.NewRequest("GET", toyshop.Prefix+"/orders?"+query, nil)
 		ctx = actions.Gate.With(ctx, toyshop.Gate)
 		st := toyshop.Orders.Bind(r.WithContext(ctx))
-		rows, total := shopStore.ListOrderListView(st)
+		rows, total, _ := shopStore.ListOrderListView(ctx, st)
 		p := st.Page(rows, total).Pager
 		p.Target = "" // alone on its page: plain links
 		return components.Pagination(p).Render(ctx, w)

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/dop251/goja"
@@ -15,14 +16,33 @@ import (
 // keywords, which changes nothing else.
 var exportKeyword = regexp.MustCompile(`(?m)^export `)
 
+// localImport is a static import of a sibling module, `import … from "./x.js";`.
+var localImport = regexp.MustCompile(`(?m)^import [^;]*? from ["']\./([A-Za-z0-9_-]+\.js)["'];\n`)
+
 func load(t *testing.T, path string) *goja.Runtime {
 	t.Helper()
 	src, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// goja runs scripts, not modules: a local import is inlined, before
+	// the script, with its exports as plain declarations.
+	var deps strings.Builder
+	seen := map[string]bool{}
+	for _, m := range localImport.FindAllStringSubmatch(string(src), -1) {
+		if seen[m[1]] {
+			continue
+		}
+		seen[m[1]] = true
+		dep, err := os.ReadFile(filepath.Join(filepath.Dir(path), m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		deps.WriteString(exportKeyword.ReplaceAllString(string(dep), "") + "\n")
+	}
+	body := localImport.ReplaceAllString(string(src), "")
 	vm := goja.New()
-	if _, err := vm.RunScript(path, exportKeyword.ReplaceAllString(string(src), "")); err != nil {
+	if _, err := vm.RunScript(path, deps.String()+exportKeyword.ReplaceAllString(body, "")); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
 	return vm
