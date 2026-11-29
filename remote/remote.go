@@ -63,8 +63,14 @@ type Source[R any] struct {
 
 // New declares a source over a listing: key is the value a field holds,
 // an integer column read as an int64 (W4: every id is a 64-bit integer for
-// now), and label names a row. list is a generated List<Type> method
-// (models' views), or anything with its signature.
+// now; give it a bigint column, as models doesn't record an integer's width
+// and an int4 key given a larger id fails in the database), and label names
+// a row. list is a generated List<Type> method (models' views), or anything
+// with its signature. It panics on a nil list, a key that isn't an integer
+// column, and a label that isn't text, an integer or an enum.
+//
+// A page of 21 rows makes models count the total, which neither Serve nor
+// LabelOf reads; a list function may skip it.
 func New[R any](list func(context.Context, listing.Source) ([]R, int64, error), key, label column.Column[R]) *Source[R] {
 	if list == nil {
 		panic("remote: New: a nil list function")
@@ -95,7 +101,8 @@ func (s *Source[R]) builder(what string) {
 }
 
 // Search names the columns the typed text is looked for in; default: the
-// label column.
+// label column. Like Sort and Scope, it panics after the source's first
+// Serve or LabelOf.
 func (s *Source[R]) Search(c ...column.Column[R]) *Source[R] {
 	s.builder("Search")
 	if len(c) == 0 {
@@ -119,7 +126,9 @@ func (s *Source[R]) Sort(c column.Column[R], desc bool) *Source[R] {
 
 // Scope makes the search link's own query filter the rows with Eq on these
 // columns (a parent's id). Each is required: a search without it answers
-// 400 (ErrScope). W5.
+// 400 (ErrScope). W5. It panics on no column, a column twice, a column named
+// q or offset, and an enum column without options. LabelOf takes no scope:
+// it names any row the list function returns.
 func (s *Source[R]) Scope(c ...column.Column[R]) *Source[R] {
 	s.builder("Scope")
 	if len(c) == 0 {

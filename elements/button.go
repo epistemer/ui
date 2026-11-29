@@ -58,7 +58,7 @@ func (b ButtonSpec) Submit() ButtonSpec { b.submit = true; return b }
 
 // Busy marks a submit button to disable itself, with a spinner, while its
 // form submits without htmz (A11 §6.3); an htmz request disables it with
-// hx-disabled-elt="this".
+// hx-disabled-elt="this". Busy without Submit panics at render.
 func (b ButtonSpec) Busy() ButtonSpec { b.busy = true; return b }
 
 // Disabled disables it when d is true.
