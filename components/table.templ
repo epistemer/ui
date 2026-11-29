@@ -91,9 +91,9 @@ templ resultsTmpl(d tableData) {
 		if (d.rejected || d.empty != tables.NotEmpty) && d.size[1] != "" {
 			<input type="hidden" name={ d.size[0] } value={ d.size[1] } form={ d.ids.state }/>
 		}
+		// TableOf's empty states are EmptyState (A11 §6.2).
 		if !d.rejected {
 			switch d.empty {
-				// TableOf's empty states are EmptyState (A11 §6.2).
 				case tables.NoRows:
 					@EmptyState(tableEmpty).Icon(icons.Inbox()).Attrs(templ.Attributes{"class": "ui-table-empty"})
 				case tables.NoMatch:

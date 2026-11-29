@@ -95,12 +95,24 @@
     </dialog>
   </form>
   <div class="ui-table-results" data-ui-status="No results" data-ui-url="/shop/orders?q=nobody" id="orders-results">
-    <p class="ui-table-empty">
-      Nothing matches these filters.
-      <a href="/shop/orders" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-empty-link">
-        Clear filters
-      </a>
-    </p>
+    <div class="ui-empty-state ui-table-empty">
+      <span aria-hidden="true" class="ui-empty-state-icon">
+        <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+          <path d="m13.5 8.5-5 5"></path>
+          <path d="m8.5 8.5 5 5"></path>
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </span>
+      <p class="ui-empty-state-title">
+        Nothing matches these filters.
+      </p>
+      <div class="ui-empty-state-action">
+        <a href="/shop/orders" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-empty-link">
+          Clear filters
+        </a>
+      </div>
+    </div>
   </div>
 </ui-table>
 <form hidden="" id="ui-action-form" method="post"></form>
