@@ -3,14 +3,21 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-11-29 — v0.8.0 released
 
-
-
-
-
-
-
-
+- **Tags:** `v0.8.0` and `palette/v0.8.0`, for amendment A12 alone (F36);
+  `theme/themeschema` stays at v0.2.0. Confab moved to it in
+  [epistemer/example#4](https://github.com/epistemer/example/pull/4),
+  which deleted its request-in-context workaround and closed F36.
+- **Against the batching rule:** neozp's roadmap batches amendments, one
+  minor release per round of findings. v0.8.0 shipped a single amendment
+  hours after v0.7.0; noted by the neozp progress report of 2026-11-29.
+- **Waiting on epistemer:** W19 (chips with errors on a rejected table
+  state) and the D9 audit's U1 (guard `Danger` and `Confirm` on a GET
+  link), both on the neozp board.
+- **To watch:** `TestScriptBudget` reads 32,697 of 32,768 bytes gzipped.
+  The next behaviour must make room, or the budget comes back to
+  epistemer.
 
 ## 2026-11-29 — A12: `palette.Page` takes the request (F36)
 
