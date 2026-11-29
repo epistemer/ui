@@ -7,26 +7,44 @@ import (
 	"github.com/epistemer/ui/tables"
 )
 
-templ paginationTmpl(p tables.Pager, attrs templ.Attributes) {
+// form is the state form whose buttons the pager renders (A11 §5, W9); ""
+// renders links.
+templ paginationTmpl(p tables.Pager, attrs templ.Attributes, form string) {
 	<nav { elements.Merge(templ.Attributes{"class": "ui-pagination", "aria-label": p.Label.T(ctx)}, []string{"aria-label"}, attrs)... }>
 		<p class="ui-pagination-range">{ pageRange.T(ctx, p.From, p.To, p.Total) }</p>
 		if !p.Unpaged && p.Pages > 1 {
 			<ul class="ui-pagination-pages">
-				@pageEnd(p, p.First, p.FirstID, pageFirst.T(ctx))
-				@pageEnd(p, p.Prev, p.PrevID, pagePrev.T(ctx))
+				@pageEnd(p, form, p.First, 1, p.FirstID, pageFirst.T(ctx))
+				@pageEnd(p, form, p.Prev, min(p.Page-1, p.Pages), p.PrevID, pagePrev.T(ctx))
 				for _, n := range p.Window {
 					<li>
-						<a class="ui-pagination-page" id={ n.ID } href={ n.URL } { pageLinkAttrs(p, n.URL, n.Current, "page")... }>
-							<span class="ui-visually-hidden">{ pageN.T(ctx, n.N) }</span>
-							<span aria-hidden="true">{ strconv.Itoa(n.N) }</span>
-						</a>
+						if form != "" {
+							<button type="submit" class="ui-pagination-page" id={ n.ID } form={ form } name={ p.PageParam } value={ strconv.Itoa(n.N) } { currentPage(n.Current)... }>
+								<span class="ui-visually-hidden">{ pageN.T(ctx, n.N) }</span>
+								<span aria-hidden="true">{ strconv.Itoa(n.N) }</span>
+							</button>
+						} else {
+							<a class="ui-pagination-page" id={ n.ID } href={ n.URL } { pageLinkAttrs(p, n.URL, n.Current, "page")... }>
+								<span class="ui-visually-hidden">{ pageN.T(ctx, n.N) }</span>
+								<span aria-hidden="true">{ strconv.Itoa(n.N) }</span>
+							</a>
+						}
 					</li>
 				}
-				@pageEnd(p, p.Next, p.NextID, pageNext.T(ctx))
-				@pageEnd(p, p.Last, p.LastID, pageLast.T(ctx))
+				@pageEnd(p, form, p.Next, p.Page+1, p.NextID, pageNext.T(ctx))
+				@pageEnd(p, form, p.Last, p.Pages, p.LastID, pageLast.T(ctx))
 			</ul>
 		}
-		if len(p.Sizes) > 0 {
+		if form != "" && !p.Unpaged && len(p.Sizes) > 0 {
+			// The size is a number input of the state form, from 1 to the
+			// largest on offer; size.was holds the one this page has, so a
+			// change goes back to page 1 (A11 §5, W8).
+			<p class="ui-pagination-sizes">
+				<label for={ sizeInputID(p, form) }>{ pageSize.T(ctx) }</label>
+				<input class="ui-input ui-pagination-size-input" type="number" id={ sizeInputID(p, form) } form={ form } name={ p.SizeParam } min="1" max={ strconv.Itoa(largestSize(p)) } value={ strconv.Itoa(currentSize(p)) } inputmode="numeric"/>
+				<input type="hidden" form={ form } name={ p.SizeParam + ".was" } value={ strconv.Itoa(currentSize(p)) }/>
+			</p>
+		} else if form == "" && len(p.Sizes) > 1 {
 			<p class="ui-pagination-sizes">
 				<span aria-hidden="true">{ pageSize.T(ctx) }</span>
 				for _, s := range p.Sizes {
@@ -37,10 +55,12 @@ templ paginationTmpl(p tables.Pager, attrs templ.Attributes) {
 	</nav>
 }
 
-// A disabled end is not a link.
-templ pageEnd(p tables.Pager, u templ.SafeURL, id, text string) {
+// A disabled end is a disabled button, or a span without a link.
+templ pageEnd(p tables.Pager, form string, u templ.SafeURL, n int, id, text string) {
 	<li>
-		if u == "" {
+		if form != "" {
+			<button type="submit" class="ui-pagination-end" id={ id } form={ form } name={ p.PageParam } value={ strconv.Itoa(n) } disabled?={ u == "" }>{ text }</button>
+		} else if u == "" {
 			<span class="ui-pagination-end" aria-disabled="true">{ text }</span>
 		} else {
 			<a class="ui-pagination-end" id={ id } href={ u } { pageLinkAttrs(p, u, false, "")... }>{ text }</a>

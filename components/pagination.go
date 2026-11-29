@@ -28,12 +28,15 @@ var (
 type PaginationSpec struct {
 	p     tables.Pager
 	attrs templ.Attributes
+	form  string
 }
 
 // Pagination renders a table's pager: a named <nav>, the range, first,
 // previous, a window of numbered pages, next and last, and the sizes on
-// offer. Its links swap the pager's Target when it has one. Building a
-// pager without a table isn't offered yet.
+// offer. Its links swap the pager's Target when it has one. With Form, its
+// pages are submit buttons of that form and the size a number input
+// (A11 §5, W9); TableOf renders it so. Building a pager without a table
+// isn't offered yet.
 func Pagination(p tables.Pager) PaginationSpec { return PaginationSpec{p: p} }
 
 // Attrs adds attributes to the <nav>, merged as elements.Merge does; it
@@ -43,8 +46,52 @@ func (s PaginationSpec) Attrs(a templ.Attributes) PaginationSpec {
 	return s
 }
 
+// Form makes the pager's pages submit buttons of the form with this id,
+// named by the Pager's PageParam, and its size a number input of that form
+// with the hidden <size>.was beside it. Search, filters and size then
+// always travel together.
+func (s PaginationSpec) Form(id string) PaginationSpec {
+	s.form = id
+	return s
+}
+
 func (s PaginationSpec) Render(ctx context.Context, w io.Writer) error {
-	return paginationTmpl(s.p, s.attrs).Render(ctx, w)
+	return paginationTmpl(s.p, s.attrs, s.form).Render(ctx, w)
+}
+
+// currentPage marks the current page's button.
+func currentPage(current bool) templ.Attributes {
+	if current {
+		return templ.Attributes{"aria-current": "page"}
+	}
+	return nil
+}
+
+func sizeInputID(p tables.Pager, form string) string {
+	if p.Target == "" {
+		return form + "-size"
+	}
+	return strings.TrimSuffix(p.Target, "-results") + "-size"
+}
+
+func currentSize(p tables.Pager) int {
+	for _, s := range p.Sizes {
+		if s.Current {
+			return s.N
+		}
+	}
+	if len(p.Sizes) > 0 {
+		return p.Sizes[0].N
+	}
+	return 1
+}
+
+func largestSize(p tables.Pager) int {
+	n := 1
+	for _, s := range p.Sizes {
+		n = max(n, s.N)
+	}
+	return n
 }
 
 // pageLinkAttrs are a page or size link's attributes: aria-current when

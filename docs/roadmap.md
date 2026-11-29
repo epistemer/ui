@@ -264,7 +264,7 @@ milestones (its repository's roadmap) run beside it:
 | ☑ | W0.3 | Review by the other model family ([0030](reviews/0030-a11-argon.md)) | epistemer locked A11 on 2026-11-29, after htmz's Z1 |
 | ☑ | W1 | `theme` serves htmz with ui's config; the scripts drop their htmx workarounds; the catalogue's copy of htmx goes | checked in the pane with script on and off; Confab can delete its vendored htmx (F6) |
 | ☑ | W2 | `ui/remote`; the combobox on htmz, scrolling; the palette shares the combobox's keyboard | the toy shop's search handlers are one line each, and its Labelers are gone |
-| ☐ | W3 | Tables as zp | with script on and off, LTR/RTL, light/dark |
+| ☑ | W3 | Tables as zp | with script on and off, LTR/RTL, light/dark |
 | ☐ | W4 | zp's gaps | stories, goldens and the checks of section V for each |
 | ☐ | W5 | Release v0.7.0 | As V7 |
 

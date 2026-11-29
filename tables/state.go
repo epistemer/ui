@@ -56,9 +56,16 @@ func (t *Table[R]) Bind(r *http.Request) *State[R] {
 	if n, err := strconv.Atoi(q.Get(t.param("page"))); err == nil && n > 1 {
 		st.page = min(n, maxPage) // no offset overflows
 	}
+	// Any size from 1 to the largest on offer, clamped (A11 §5, W8); a
+	// size that isn't a number is the first. A size that differs from the
+	// one the page was rendered with (size.was) goes back to page 1, so a
+	// changed size keeps §3.3's rule whichever button submits it.
 	st.size = t.sizes[0]
-	if n, err := strconv.Atoi(q.Get(t.param("size"))); err == nil && slices.Contains(t.sizes, n) {
-		st.size = n
+	if n, err := strconv.Atoi(strings.TrimSpace(q.Get(t.param("size")))); err == nil {
+		st.size = min(max(n, 1), slices.Max(t.sizes))
+	}
+	if was, err := strconv.Atoi(q.Get(t.sizeWas())); err == nil && was != st.size {
+		st.page = 1
 	}
 	st.form, st.filters = t.filterForm()
 	st.form.Bind(forms.FromValues(q))
@@ -91,6 +98,7 @@ func (st *State[R]) normalised(q url.Values) url.Values {
 		out.Set(t.param("sort"), v)
 	}
 	out.Del(t.param("size"))
+	out.Del(t.sizeWas())
 	if st.size != t.sizes[0] {
 		out.Set(t.param("size"), strconv.Itoa(st.size))
 	}

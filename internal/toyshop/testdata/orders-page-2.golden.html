@@ -1,6 +1,6 @@
-<ui-table class="ui-table" data-ui-own="q sort page size customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
+<ui-table class="ui-table" data-ui-own="q sort page size size.was customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
   <p class="ui-table-status ui-visually-hidden" id="orders-status" role="status"></p>
-  <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get">
+  <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get" novalidate="">
     <div class="ui-table-search">
       <label class="ui-visually-hidden" for="orders-q">
         Search
@@ -9,73 +9,93 @@
         <path d="m21 21-4.34-4.34"></path>
         <circle cx="11" cy="11" r="8"></circle>
       </svg>
-      <input autocomplete="off" class="ui-input" hx-get="/shop/orders" hx-include="#orders-state" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" hx-trigger="input changed delay:300ms, search" id="orders-q" name="q" type="search" value="">
+      <input autocomplete="off" class="ui-input" id="orders-q" name="q" type="search" value="">
     </div>
-    <div class="ui-table-filters">
-      <div class="ui-field">
-        <label class="ui-field-label" for="field--t-1">
-          Customer
-        </label>
-        <ui-combobox class="ui-combobox" data-ui-search="/shop/customers/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Customer&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/customers/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-1-combobox">
-          <input aria-describedby="field--t-1-chosen" class="ui-input" dir="auto" id="field--t-1" inputmode="numeric" name="customer_id" type="text">
-          <span class="ui-combobox-chosen" id="field--t-1-chosen"></span>
-          <button aria-label="Clear Customer" class="ui-combobox-clear" hidden="" tabindex="-1" type="button">
-            ×
-          </button>
-          <div class="ui-combobox-popup" popover="manual">
-            <ul aria-label="Customer" class="ui-combobox-options" id="field--t-1-options" role="listbox"></ul>
-            <p class="ui-combobox-status"></p>
-          </div>
-          <p class="ui-visually-hidden" role="status"></p>
-        </ui-combobox>
-      </div>
-      <div class="ui-field">
-        <label class="ui-field-label" for="field--t-2">
-          Status
-        </label>
-        <select class="ui-input" id="field--t-2" name="status">
-          <option value="">
-            Choose…
-          </option>
-          <option value="pending">
-            pending
-          </option>
-          <option value="paid">
-            paid
-          </option>
-          <option value="shipped">
-            shipped
-          </option>
-          <option value="refunded">
-            refunded
-          </option>
-        </select>
-      </div>
-      <fieldset class="ui-group">
-        <legend class="ui-group-legend">
-          Placed
-        </legend>
-        <div class="ui-field">
-          <label class="ui-field-label" for="field--t-4">
-            From
-          </label>
-          <input class="ui-input" id="field--t-4" name="placed_at.from" type="date">
-        </div>
-        <div class="ui-field">
-          <label class="ui-field-label" for="field--t-5">
-            To
-          </label>
-          <input class="ui-input" id="field--t-5" name="placed_at.to" type="date">
-        </div>
-      </fieldset>
-    </div>
-    <button class="ui-button" data-tone="neutral" data-variant="outline" id="orders-apply" type="submit">
-      Apply
+    <button class="ui-button" data-tone="neutral" data-variant="outline" id="orders-search" type="submit">
+      Search
     </button>
+    <button aria-haspopup="dialog" aria-label="Filters" class="ui-button" command="show-modal" commandfor="orders-filters" data-tone="neutral" data-variant="outline" id="orders-filters-open" type="button">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"></path>
+      </svg>
+      Filters
+    </button>
+    <dialog aria-labelledby="orders-filters-title" class="ui-dialog ui-table-dialog" id="orders-filters">
+      <header class="ui-dialog-header">
+        <h2 class="ui-dialog-title" id="orders-filters-title">
+          Filters of Orders
+        </h2>
+      </header>
+      <div class="ui-dialog-body ui-table-filters">
+        <div class="ui-field">
+          <label class="ui-field-label" for="field--t-1">
+            Customer
+          </label>
+          <ui-combobox class="ui-combobox" data-ui-search="/shop/customers/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Customer&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/customers/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-1-combobox">
+            <input aria-describedby="field--t-1-chosen" class="ui-input" dir="auto" id="field--t-1" inputmode="numeric" name="customer_id" type="text">
+            <span class="ui-combobox-chosen" id="field--t-1-chosen"></span>
+            <button aria-label="Clear Customer" class="ui-combobox-clear" hidden="" tabindex="-1" type="button">
+              ×
+            </button>
+            <div class="ui-combobox-popup" popover="manual">
+              <ul aria-label="Customer" class="ui-combobox-options" id="field--t-1-options" role="listbox"></ul>
+              <p class="ui-combobox-status"></p>
+            </div>
+            <p class="ui-visually-hidden" role="status"></p>
+          </ui-combobox>
+        </div>
+        <div class="ui-field">
+          <label class="ui-field-label" for="field--t-2">
+            Status
+          </label>
+          <select class="ui-input" id="field--t-2" name="status">
+            <option value="">
+              Choose…
+            </option>
+            <option value="pending">
+              pending
+            </option>
+            <option value="paid">
+              paid
+            </option>
+            <option value="shipped">
+              shipped
+            </option>
+            <option value="refunded">
+              refunded
+            </option>
+          </select>
+        </div>
+        <fieldset class="ui-group">
+          <legend class="ui-group-legend">
+            Placed
+          </legend>
+          <div class="ui-field">
+            <label class="ui-field-label" for="field--t-4">
+              From
+            </label>
+            <input class="ui-input" id="field--t-4" name="placed_at.from" type="date">
+          </div>
+          <div class="ui-field">
+            <label class="ui-field-label" for="field--t-5">
+              To
+            </label>
+            <input class="ui-input" id="field--t-5" name="placed_at.to" type="date">
+          </div>
+        </fieldset>
+      </div>
+      <footer class="ui-dialog-actions">
+        <button class="ui-button" command="close" commandfor="orders-filters" data-tone="neutral" data-variant="ghost" id="orders-cancel" type="button">
+          Cancel
+        </button>
+        <button class="ui-button" id="orders-apply" type="submit">
+          Apply
+        </button>
+      </footer>
+    </dialog>
   </form>
   <form hidden="" id="orders-select" method="post"></form>
   <div class="ui-table-results" data-ui-status="26–50 of 57" data-ui-url="/shop/orders?page=2&amp;size=25" id="orders-results">
-    <input form="orders-state" name="size" type="hidden" value="25">
     <div aria-labelledby="orders-caption" class="ui-table-scroll" role="region" tabindex="0">
       <table class="ui-table-grid">
         <caption id="orders-caption">
@@ -2021,69 +2041,62 @@
       </p>
       <ul class="ui-pagination-pages">
         <li>
-          <a class="ui-pagination-end" href="/shop/orders?size=25" hx-get="/shop/orders?size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-first">
+          <button class="ui-pagination-end" form="orders-state" id="orders-page-first" name="page" type="submit" value="1">
             First
-          </a>
+          </button>
         </li>
         <li>
-          <a class="ui-pagination-end" href="/shop/orders?size=25" hx-get="/shop/orders?size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-prev">
+          <button class="ui-pagination-end" form="orders-state" id="orders-page-prev" name="page" type="submit" value="1">
             Previous
-          </a>
+          </button>
         </li>
         <li>
-          <a class="ui-pagination-page" href="/shop/orders?size=25" hx-get="/shop/orders?size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-1">
+          <button class="ui-pagination-page" form="orders-state" id="orders-page-1" name="page" type="submit" value="1">
             <span class="ui-visually-hidden">
               Page 1
             </span>
             <span aria-hidden="true">
               1
             </span>
-          </a>
+          </button>
         </li>
         <li>
-          <a aria-current="page" class="ui-pagination-page" href="/shop/orders?page=2&amp;size=25" hx-get="/shop/orders?page=2&amp;size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-2">
+          <button aria-current="page" class="ui-pagination-page" form="orders-state" id="orders-page-2" name="page" type="submit" value="2">
             <span class="ui-visually-hidden">
               Page 2
             </span>
             <span aria-hidden="true">
               2
             </span>
-          </a>
+          </button>
         </li>
         <li>
-          <a class="ui-pagination-page" href="/shop/orders?page=3&amp;size=25" hx-get="/shop/orders?page=3&amp;size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-3">
+          <button class="ui-pagination-page" form="orders-state" id="orders-page-3" name="page" type="submit" value="3">
             <span class="ui-visually-hidden">
               Page 3
             </span>
             <span aria-hidden="true">
               3
             </span>
-          </a>
+          </button>
         </li>
         <li>
-          <a class="ui-pagination-end" href="/shop/orders?page=3&amp;size=25" hx-get="/shop/orders?page=3&amp;size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-next">
+          <button class="ui-pagination-end" form="orders-state" id="orders-page-next" name="page" type="submit" value="3">
             Next
-          </a>
+          </button>
         </li>
         <li>
-          <a class="ui-pagination-end" href="/shop/orders?page=3&amp;size=25" hx-get="/shop/orders?page=3&amp;size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-page-last">
+          <button class="ui-pagination-end" form="orders-state" id="orders-page-last" name="page" type="submit" value="3">
             Last
-          </a>
+          </button>
         </li>
       </ul>
       <p class="ui-pagination-sizes">
-        <span aria-hidden="true">
+        <label for="orders-size">
           Rows a page
-        </span>
-        <a aria-label="10 rows a page" class="ui-pagination-size" href="/shop/orders" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-size-10">
-          10
-        </a>
-        <a aria-current="true" aria-label="25 rows a page" class="ui-pagination-size" href="/shop/orders?size=25" hx-get="/shop/orders?size=25" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-size-25">
-          25
-        </a>
-        <a aria-label="50 rows a page" class="ui-pagination-size" href="/shop/orders?size=50" hx-get="/shop/orders?size=50" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-size-50">
-          50
-        </a>
+        </label>
+        <input class="ui-input ui-pagination-size-input" form="orders-state" id="orders-size" inputmode="numeric" max="50" min="1" name="size" type="number" value="25">
+        <input form="orders-state" name="size.was" type="hidden" value="25">
       </p>
     </nav>
   </div>

@@ -1,8 +1,9 @@
 // Tables (server-state-interface.md §7): <ui-table>, the state requests,
 // and Reply's refresh.
 
-// <ui-table>: the header checkbox, the count of checked rows, and the
-// status, focus and busy state around a swap of its results.
+// <ui-table>: the header checkbox, the count of checked rows, the filter
+// dialog (A11 §5), and the status, focus, busy state and address around a
+// swap of its results.
 // The id that had focus when a table's state request left, by table: a
 // state form's answer replaces the whole table, element and all.
 const focusBefore = new Map();
@@ -21,6 +22,45 @@ class UITable extends HTMLElement {
 		// A table swapped in whole settles like new results.
 		this.#results = focusBefore.has(this.id) ? null : this.querySelector(".ui-table-results");
 		this.sync();
+		this.#filters();
+	}
+
+	// The filter dialog. Closed without Apply (Cancel, Esc), its controls go
+	// back to what was submitted, so a later Search or page never sends a
+	// cancelled filter: native controls to their defaults, then ui's own
+	// elements by ui-restore. Opened at once when it holds an error.
+	#filters() {
+		const dialog = this.querySelector(`dialog#${CSS.escape(this.id)}-filters`);
+		if (!dialog) return;
+		let applied = false;
+		// submit fires on the form that holds the dialog: Apply is a submitter
+		// inside it.
+		dialog.closest("form")?.addEventListener("submit", (e) => {
+			if (dialog.contains(e.submitter)) applied = true;
+		});
+		// Watched through the open attribute, as actions.js watches its
+		// dialog: the close event waits for rendering, which a hidden page
+		// doesn't do. Apply replaces the dialog while it is open.
+		new MutationObserver(() => {
+			if (dialog.open) {
+				applied = false; // opened again: a failed Apply no longer counts
+				return;
+			}
+			// A dialog the script opened (an error) has no opener to return
+			// focus to: it goes to the Filters button.
+			const a = document.activeElement;
+			if (this.isConnected && (!a || a === document.body)) document.getElementById(this.id + "-filters-open")?.focus();
+			if (applied) return;
+			for (const c of dialog.querySelectorAll("input, select, textarea")) {
+				if (c instanceof HTMLSelectElement) for (const o of c.options) o.selected = o.defaultSelected;
+				else if (c.type === "checkbox" || c.type === "radio") c.checked = c.defaultChecked;
+				else if (c.type !== "hidden") c.value = c.defaultValue;
+			}
+			for (const el of dialog.querySelectorAll("ui-combobox, ui-tristate")) el.dispatchEvent(new Event("ui-restore"));
+		}).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+		// Focus goes to its first error once htmx has settled (settled()):
+		// htmx refocuses, by id, what had focus before the swap.
+		if (dialog.hasAttribute("data-ui-open") && !dialog.open) dialog.showModal();
 	}
 
 	// The selection form's id, by attribute: its checkboxes are form
@@ -68,7 +108,32 @@ class UITable extends HTMLElement {
 		if (results) this.#say(results.dataset.uiStatus ?? "");
 		const id = focusBefore.get(this.id);
 		focusBefore.delete(this.id);
-		const lost = !document.activeElement || document.activeElement === document.body;
+		// The pushed address is the request's, with empty parameters and
+		// size.was; the clean one is the results' (A11 §5). Replaced, so the
+		// push stays and Back still steps through the table's states.
+		const clean = results?.dataset.uiUrl;
+		if (id !== undefined && clean && clean !== location.pathname + location.search) {
+			const u = new URL(clean, location.href);
+			if (u.origin === location.origin && u.pathname === location.pathname) history.replaceState(history.state, "", u.pathname + u.search + location.hash);
+		}
+		// A rejected state reopened the filter dialog: focus its first error,
+		// a control marked invalid or the first control of a group whose
+		// error shows (a range's).
+		const dialog = this.querySelector(`dialog#${CSS.escape(this.id)}-filters[data-ui-open]`);
+		if (dialog?.open) {
+			const errorOf = (el) =>
+				el.getAttribute("aria-describedby")
+					.split(/\s+/)
+					.some((id) => id.endsWith("-error") && document.getElementById(id)?.textContent.trim());
+			const described = [...dialog.querySelectorAll("[aria-describedby]")].find(errorOf);
+			const target =
+				dialog.querySelector('[aria-invalid="true"]') ??
+				(described?.matches("input, select, textarea") ? described : described?.querySelector("input, select, textarea"));
+			target?.focus();
+			return;
+		}
+		const active = document.activeElement;
+		const lost = !active || active === document.body || !!active.closest?.("dialog:not([open])");
 		if (id === undefined || !lost) return;
 		// The control used, by id; gone, the scroll region, else the search.
 		const back = (id && document.getElementById(id)) || this.querySelector(".ui-table-scroll") || this.querySelector('input[type="search"]');
@@ -85,7 +150,10 @@ class UITable extends HTMLElement {
 				break;
 			case "htmx:beforeRequest": {
 				if (!isState(this, e.detail.target)) break;
-				const a = document.activeElement;
+				let a = document.activeElement;
+				// From inside the filter dialog (Apply), focus comes back to the
+				// Filters button: the dialog is closed after the swap.
+				if (a?.closest?.("dialog")) a = document.getElementById(this.id + "-filters-open") ?? a;
 				focusBefore.set(this.id, a && this.contains(a) ? a.id : "");
 				this.querySelector(".ui-table-results")?.setAttribute("aria-busy", "true");
 				break;
@@ -136,4 +204,24 @@ document.addEventListener("ui-table-refresh", (e) => {
 	const results = id && document.getElementById(id + "-results");
 	if (!results?.dataset.uiUrl) return;
 	htmx.ajax("GET", results.dataset.uiUrl, { target: "#" + results.id, select: "#" + results.id, swap: "outerHTML" });
+});
+
+// A changed page size submits the state form at once (A11 §5): no
+// submitter, so it goes to page 1, as size.was also tells the server.
+// Enter already submits (as Search): its change doesn't submit again.
+const sized = (el) => el instanceof HTMLInputElement && el.classList.contains("ui-pagination-size-input");
+let entered = null;
+document.addEventListener("keydown", (e) => {
+	if (e.key !== "Enter" || !sized(e.target)) return;
+	// Enter's change and implicit submission follow in this task.
+	entered = e.target;
+	setTimeout(() => (entered = null), 0);
+});
+document.addEventListener("change", (e) => {
+	if (!sized(e.target)) return;
+	if (entered === e.target) {
+		entered = null;
+		return;
+	}
+	e.target.form?.requestSubmit();
 });
