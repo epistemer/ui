@@ -157,6 +157,9 @@ if (typeof HTMLElement !== "undefined") {
 			this.#syncClear();
 
 			input.addEventListener("input", this);
+			// A table's filter dialog closed without Apply (A11 §5): back to the
+			// server's value and its name, the submitted state.
+			this.addEventListener("ui-restore", () => this.#commit(this.#initial.value, this.#initial.text));
 			input.addEventListener("change", this);
 			input.addEventListener("keydown", this);
 			input.addEventListener("focusout", this);

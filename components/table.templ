@@ -15,24 +15,63 @@ import (
 templ tableTmpl(d tableData) {
 	<ui-table { elements.Merge(templ.Attributes{"id": d.ids.table, "class": "ui-table", "data-ui-own": d.own, "data-ui-selected": tableSelected.T(ctx)}, []string{"id", "data-ui-own"}, d.attrs)... }>
 		<p class="ui-table-status ui-visually-hidden" id={ d.ids.status } role="status"></p>
-		<form id={ d.ids.state } class="ui-table-tools" method="get" action={ templ.SafeURL(d.path) } { swapAttrs(d.ids.table, d.ids.table, d.path)... }>
+		// The tools bar (A11 §5): the search and its button, the Filters
+		// button and its dialog, the chips. The state form targets the whole
+		// table, so all of it comes back together.
+		<form id={ d.ids.state } class="ui-table-tools" method="get" action={ templ.SafeURL(d.path) } novalidate { swapAttrs(d.ids.table, d.ids.table, d.path)... }>
 			<div class="ui-table-search">
 				<label class="ui-visually-hidden" for={ d.ids.table + "-q" }>{ tableSearch.T(ctx) }</label>
 				@icons.Search()
-				<input class="ui-input" type="search" id={ d.ids.table + "-q" } name={ d.search.Name } value={ d.search.Text } autocomplete="off" { d.searchAttrs()... }/>
+				<input class="ui-input" type="search" id={ d.ids.table + "-q" } name={ d.search.Name } value={ d.search.Text } autocomplete="off"/>
 			</div>
+			// The form's first submit button: Enter in any of its controls
+			// submits as Search, to page 1.
+			@elements.Button().Submit().Variant(elements.Outline).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.table + "-search"}) {
+				{ tableSearch.T(ctx) }
+			}
 			if len(d.filters) > 0 {
-				<div class="ui-table-filters">
-					for _, c := range d.filters {
-						@inputs.Field(c)
+				@elements.Button().Variant(elements.Outline).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.filtersOpen, "commandfor": d.ids.filters, "command": "show-modal", "aria-haspopup": "dialog", "aria-label": d.filtersLabel(ctx)}) {
+					@icons.Filter()
+					{ tableFilters.T(ctx) }
+					if len(d.chips) > 0 {
+						<span class="ui-table-filters-count" aria-hidden="true">{ strconv.Itoa(len(d.chips)) }</span>
 					}
-				</div>
+				}
+				<dialog id={ d.ids.filters } class="ui-dialog ui-table-dialog" aria-labelledby={ d.ids.filters + "-title" } data-ui-open?={ d.rejected }>
+					<header class="ui-dialog-header">
+						<h2 class="ui-dialog-title" id={ d.ids.filters + "-title" }>{ tableFiltersOf.T(ctx, d.label.T(ctx)) }</h2>
+					</header>
+					<div class="ui-dialog-body ui-table-filters">
+						for _, c := range d.filters {
+							@inputs.Field(c)
+						}
+					</div>
+					<footer class="ui-dialog-actions">
+						@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.table + "-cancel", "commandfor": d.ids.filters, "command": "close"}) {
+							{ tableCancel.T(ctx) }
+						}
+						@elements.Button().Submit().Attrs(templ.Attributes{"id": d.ids.table + "-apply"}) {
+							{ tableApply.T(ctx) }
+						}
+					</footer>
+				</dialog>
 			}
 			for _, h := range d.hidden {
 				<input type="hidden" name={ h[0] } value={ h[1] }/>
 			}
-			@elements.Button().Submit().Variant(elements.Outline).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.table + "-apply"}) {
-				{ tableApply.T(ctx) }
+			if len(d.chips) > 0 {
+				<ul class="ui-table-chips">
+					for i, c := range d.chips {
+						<li>
+							<a class="ui-table-chip" id={ d.ids.table + "-chip-" + strconv.Itoa(i+1) } href={ c.Remove } { d.whole(c.Remove)... }>
+								{ c.Label.T(ctx) }: { c.Value }
+								<span class="ui-visually-hidden">{ tableRemove.T(ctx) }</span>
+								@icons.X()
+							</a>
+						</li>
+					}
+					<li><a class="ui-table-clear" id={ d.ids.table + "-clear" } href={ d.clear } { d.whole(d.clear)... }>{ tableClear.T(ctx) }</a></li>
+				</ul>
 			}
 		</form>
 		if d.selectable {
@@ -47,29 +86,17 @@ templ resultsTmpl(d tableData) {
 		if d.sort[1] != "" {
 			<input type="hidden" name={ d.sort[0] } value={ d.sort[1] } form={ d.ids.state }/>
 		}
-		if d.size[1] != "" {
+		// Without the pager (an empty or rejected page), its size input is
+		// gone: the size still travels with the next Search or Apply.
+		if (d.rejected || d.empty != tables.NotEmpty) && d.size[1] != "" {
 			<input type="hidden" name={ d.size[0] } value={ d.size[1] } form={ d.ids.state }/>
-		}
-		if len(d.chips) > 0 {
-			<ul class="ui-table-chips">
-				for i, c := range d.chips {
-					<li>
-						<a class="ui-table-chip" id={ d.ids.table + "-chip-" + strconv.Itoa(i+1) } href={ c.Remove } { d.link(c.Remove)... }>
-							{ c.Label.T(ctx) }: { c.Value }
-							<span class="ui-visually-hidden">{ tableRemove.T(ctx) }</span>
-							@icons.X()
-						</a>
-					</li>
-				}
-				<li><a class="ui-table-clear" id={ d.ids.table + "-clear" } href={ d.clear } { d.link(d.clear)... }>{ tableClear.T(ctx) }</a></li>
-			</ul>
 		}
 		if !d.rejected {
 			switch d.empty {
 				case tables.NoRows:
 					<p class="ui-table-empty">{ tableEmpty.T(ctx) }</p>
 				case tables.NoMatch:
-					<p class="ui-table-empty">{ tableNoMatch.T(ctx) } <a id={ d.ids.table + "-empty-link" } href={ d.emptyLink } { d.link(d.emptyLink)... }>{ tableClear.T(ctx) }</a></p>
+					<p class="ui-table-empty">{ tableNoMatch.T(ctx) } <a id={ d.ids.table + "-empty-link" } href={ d.emptyLink } { d.whole(d.emptyLink)... }>{ tableClear.T(ctx) }</a></p>
 				case tables.PastEnd:
 					<p class="ui-table-empty">{ tablePastEnd.T(ctx) } <a id={ d.ids.table + "-empty-link" } href={ d.emptyLink } { d.link(d.emptyLink)... }>{ tableGoLast.T(ctx) }</a></p>
 				default:
@@ -83,7 +110,7 @@ templ resultsTmpl(d tableData) {
 							}
 						</div>
 					}
-					@paginationTmpl(d.pager, nil)
+					@paginationTmpl(d.pager, nil, d.ids.state)
 			}
 		}
 	</div>

@@ -3,6 +3,7 @@ package tables_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"slices"
@@ -80,7 +81,7 @@ func TestQuery(t *testing.T) {
 		t.Errorf("limit %d offset %d", q.Limit, q.Offset)
 	}
 	// Junk in what links write is normalised without a word.
-	q = tablestest.Query(tablestest.Bind(t, orders, "sort=status&page=-3&size=7"))
+	q = tablestest.Query(tablestest.Bind(t, orders, "sort=status&page=-3&size=seven"))
 	if q.Sort[0].Column != "placed_at" || q.Offset != 0 || q.Limit != 10 {
 		t.Errorf("junk: sort %v offset %d limit %d", q.Sort, q.Offset, q.Limit)
 	}
@@ -170,6 +171,43 @@ func TestView(t *testing.T) {
 	}
 }
 
+// TestSize: any size from 1 to the largest on offer, clamped; size.was
+// sends a changed size to page 1 and never travels on (A11 §5, W8).
+func TestSize(t *testing.T) {
+	for query, want := range map[string]int{"size=7": 7, "size=0": 1, "size=-4": 1, "size=100000": 25, "size=%2013%20": 13} {
+		if q := tablestest.Query(tablestest.Bind(t, orders, query)); q.Limit != want {
+			t.Errorf("%s: limit %d, want %d", query, q.Limit, want)
+		}
+	}
+	// The size changed: page 1 whichever button sent it.
+	if q := tablestest.Query(tablestest.Bind(t, orders, "page=3&size=25&size.was=10")); q.Offset != 0 {
+		t.Errorf("changed size: offset %d", q.Offset)
+	}
+	// Unchanged: the page stands.
+	if q := tablestest.Query(tablestest.Bind(t, orders, "page=3&size=25&size.was=25")); q.Offset != 50 {
+		t.Errorf("same size: offset %d", q.Offset)
+	}
+	v := tablestest.Bind(t, orders, "page=2&size=7&size.was=7").Page(nil, 30)
+	if strings.Contains(v.URL, "was") || !slices.Contains(v.Own, "size.was") {
+		t.Errorf("size.was: URL %q own %v", v.URL, v.Own)
+	}
+	p := v.Pager
+	if p.PageParam != "page" || p.SizeParam != "size" {
+		t.Errorf("pager params %q %q", p.PageParam, p.SizeParam)
+	}
+	var sizes []string
+	for _, s := range p.Sizes {
+		mark := ""
+		if s.Current {
+			mark = "*"
+		}
+		sizes = append(sizes, fmt.Sprint(s.N)+mark)
+	}
+	if strings.Join(sizes, " ") != "10 7* 25" {
+		t.Errorf("sizes %v: the declared ones, and the bound one in order after the default", sizes)
+	}
+}
+
 func hidden(h [][2]string) string {
 	q := url.Values{}
 	for _, kv := range h {
@@ -180,7 +218,7 @@ func hidden(h [][2]string) string {
 
 func TestNormalised(t *testing.T) {
 	// Junk in sort, size and page never travels on in links; empties drop.
-	v := tablestest.Bind(t, orders, "sort=bogus&size=7&page=junk&q=&other=&x=1").Page(nil, 0)
+	v := tablestest.Bind(t, orders, "sort=bogus&size=seven&page=junk&q=&other=&x=1").Page(nil, 0)
 	if v.URL != "/?x=1" || v.Sort[1] != "" || v.Size[1] != "" || hidden(v.Hidden) != "x=1" {
 		t.Errorf("URL %q sort %v size %v hidden %v", v.URL, v.Sort, v.Size, v.Hidden)
 	}

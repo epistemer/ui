@@ -12,6 +12,78 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W3: tables as zp
+
+- **`tables`:**
+  - `Bind` takes any size from 1 to the largest of `Sizes`, clamped;
+  - a `size.was` that differs goes back to page 1;
+  - `size.was` is owned and never written into links;
+  - `Pager` gains `PageParam` and `SizeParam`;
+  - `Sizes` always lists the sizes, with a bound size between them as
+    `Current`.
+- **`TableOf`:**
+  - the tools bar holds the search, Search (the form's first submit
+    button), a Filters button with its count, and the chips and Clear,
+    which now swap the whole table;
+  - the filter dialog sits inside the `novalidate` state form, with Apply
+    and Cancel;
+  - a rejected state renders it with `data-ui-open`;
+  - the results keep only the sort's hidden input, plus the size's when
+    the page has no pager.
+- **`Pagination.Form(id)`** (W9) renders the pages as submit buttons of
+  that form, a disabled button at each end, and the size as a number
+  input with a hidden `size.was`. Without `Form` it renders links as
+  before.
+- **Scripts:**
+  - `<ui-table>` restores the dialog's controls when it closes without
+    Apply, then sends `ui-restore` to the combobox and the tri-state
+    toggle, which answer it;
+  - a changed size submits, once even on Enter;
+  - focus returns to Filters after Apply, goes to the first error of a
+    reopened dialog after htmx settles, and goes to Filters when a
+    script-opened dialog closes;
+  - the clean address replaces the pushed one in history.
+- **Clarifications in A11 §5:**
+  - the address is fixed client-side, not by `HX-Replace-Url`, which
+    would turn the push into a replace;
+  - restoring watches the dialog's `open` attribute, because its `close`
+    event waits for rendering, which a hidden page never does (found in
+    the pane);
+  - the error focus rule;
+  - `Sizes` with a bound size.
+- **Open for epistemer (API):**
+  - §5 says a rejected state shows its chips with their errors;
+  - `tables` builds chips only for a valid state, and a `Chip` has no
+    field for an error, but §5 also says `tables`' Go API is unchanged;
+  - W3 shows the errors inside the reopened dialog. Chips with errors need
+    a field on `Chip` (W19).
+- **Review** (Gemini 4 Argon, Medium, about 36k tokens): 9 findings, 6
+  fixed, 3 not changed.
+  - Fixed:
+    - the size was lost on an empty or rejected page;
+    - focus in a closed dialog now counts as lost;
+    - the Filters focus runs only while connected;
+    - the size input's id has a fallback;
+    - Enter submits once.
+  - Wrong: htmx missing `form=` controls (checked in the pane: `page`,
+    `size` and `size.was` travel); `replaceState` losing other
+    parameters (T10's merge adds them to the request).
+  - Kept: a one-size table also gets the number input, as A11 says.
+- **Checked in the pane:**
+  - by keyboard: Filters, then a status, then Apply gives one request,
+    `?status=paid`, focus on Filters, and a chip;
+  - Esc after editing the status and the customer restores both, and
+    Search sends only the applied filter;
+  - Next keeps the filters;
+  - size 5 goes to page 1; Enter in the size sends once;
+  - a backwards date range gives a 422, the dialog reopens, and focus is
+    on From;
+  - a search with no match keeps the size;
+  - without script, the dialog opens natively and Apply and the page
+    buttons are GET submissions;
+  - RTL and dark render correctly.
+- **Next.** W4: zp's other gaps.
+
 ## 2026-11-29 — W2: remote sources
 
 - **`ui/remote`** (A11 §3): `New(list, key, label)`, with `Search`,

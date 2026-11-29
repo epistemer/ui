@@ -32,6 +32,10 @@ var (
 	tableNoMatch   = i18n.Key("ui.components.table.no_match", "Nothing matches these filters.")
 	tablePastEnd   = i18n.Key("ui.components.table.past_end", "This page is past the last one.")
 	tableGoLast    = i18n.Key("ui.components.table.go_last", "Go to the last page")
+	tableFilters   = i18n.Key("ui.components.table.filters", "Filters")
+	tableFiltersN  = i18n.Key("ui.components.table.filters_n", "Filters, %d active")
+	tableFiltersOf = i18n.Key("ui.components.table.filters_of", "Filters of %s")
+	tableCancel    = i18n.Key("ui.components.table.cancel", "Cancel")
 	actionsLabel   = i18n.Key("ui.components.actions.label", "Actions")
 )
 
@@ -105,7 +109,10 @@ type tableData struct {
 	hasActions bool
 }
 
-type tableIDs struct{ table, state, results, sel, caption, status, selection string }
+type tableIDs struct {
+	table, state, results, sel, caption, status, selection string
+	filters, filtersOpen                                   string
+}
 
 type rowData struct {
 	id, key, labelID string
@@ -121,7 +128,7 @@ type cellData struct {
 
 func (tv *TableView[R]) ids() tableIDs {
 	n := tv.t.ID()
-	return tableIDs{n, n + "-state", n + "-results", n + "-select", n + "-caption", n + "-status", tv.t.SelectionName()}
+	return tableIDs{n, n + "-state", n + "-results", n + "-select", n + "-caption", n + "-status", tv.t.SelectionName(), n + "-filters", n + "-filters-open"}
 }
 
 func (tv *TableView[R]) data(v tables.View[R]) tableData {
@@ -170,15 +177,24 @@ func swapAttrs(table, target, get string) templ.Attributes {
 	}
 }
 
+// link swaps the results: a sort, a page past the end.
 func (d tableData) link(u templ.SafeURL) templ.Attributes {
 	return swapAttrs(d.ids.table, d.ids.results, string(u))
 }
 
-func (d tableData) searchAttrs() templ.Attributes {
-	a := swapAttrs(d.ids.table, d.ids.results, d.path)
-	a["hx-trigger"] = "input changed delay:300ms, search"
-	a["hx-include"] = "#" + d.ids.state
-	return a
+// whole swaps the whole table: a chip, Clear, a no-match's clear. They and
+// the filter dialog sit outside the results, so a removed filter leaves no
+// stale chip or dialog value behind (A11 §5, review 0030).
+func (d tableData) whole(u templ.SafeURL) templ.Attributes {
+	return swapAttrs(d.ids.table, d.ids.table, string(u))
+}
+
+// filtersLabel names the Filters button with the active filters' count.
+func (d tableData) filtersLabel(ctx context.Context) string {
+	if n := len(d.chips); n > 0 {
+		return tableFiltersN.T(ctx, n)
+	}
+	return tableFilters.T(ctx)
 }
 
 func headAttrs(h tables.Head) templ.Attributes {

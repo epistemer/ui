@@ -371,6 +371,24 @@
 	margin: 0;
 }
 
+/* The Filters button's count of active filters. */
+.ui-table-filters-count {
+	min-inline-size: 1.5em;
+	padding-inline: var(--ui-space-1);
+	border-radius: var(--ui-radius-full);
+	font-size: var(--ui-text-s);
+	text-align: center;
+	color: var(--ui-color-on-brand);
+	background-color: var(--ui-color-brand);
+}
+
+/* The filter dialog holds the filters one under another. */
+.ui-table-dialog .ui-table-filters {
+	flex-direction: column;
+	align-items: stretch;
+	flex-wrap: nowrap;
+}
+
 .ui-table-chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -527,9 +545,32 @@
 		background-color: var(--ui-color-brand);
 	}
 
-	&[aria-disabled="true"] {
+	&[aria-disabled="true"],
+	&:disabled {
 		color: var(--ui-color-text-muted);
 	}
+}
+
+/* The pager's pages as buttons of the state form (A11 §5): they look as
+   its links did. */
+button.ui-pagination-page,
+button.ui-pagination-end {
+	border: 0;
+	font: inherit;
+	background: none;
+	cursor: pointer;
+
+	&:disabled {
+		cursor: default;
+	}
+}
+
+.ui-pagination-sizes {
+	align-items: center;
+}
+
+.ui-pagination-size-input {
+	inline-size: 6ch;
 }
 
 /* Remote select, uploads and list fields (rich-inputs-interface.md §3.1). */

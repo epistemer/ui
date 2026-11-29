@@ -1,6 +1,6 @@
-<ui-table class="ui-table" data-ui-own="toys.q toys.sort toys.page toys.size toys.stock.from toys.stock.to toys.electric" data-ui-selected="%d selected" id="toys">
+<ui-table class="ui-table" data-ui-own="toys.q toys.sort toys.page toys.size toys.size.was toys.stock.from toys.stock.to toys.electric" data-ui-selected="%d selected" id="toys">
   <p class="ui-table-status ui-visually-hidden" id="toys-status" role="status"></p>
-  <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#toys" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys" id="toys-state" method="get">
+  <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#toys" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys" id="toys-state" method="get" novalidate="">
     <div class="ui-table-search">
       <label class="ui-visually-hidden" for="toys-q">
         Search
@@ -9,66 +9,88 @@
         <path d="m21 21-4.34-4.34"></path>
         <circle cx="11" cy="11" r="8"></circle>
       </svg>
-      <input autocomplete="off" class="ui-input" hx-get="/shop/orders" hx-include="#toys-state" hx-push-url="true" hx-select="#toys-results" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys-results" hx-trigger="input changed delay:300ms, search" id="toys-q" name="toys.q" type="search" value="r">
+      <input autocomplete="off" class="ui-input" id="toys-q" name="toys.q" type="search" value="r">
     </div>
-    <div class="ui-table-filters">
-      <fieldset class="ui-group">
-        <legend class="ui-group-legend">
-          Stock
-        </legend>
-        <div class="ui-field">
-          <label class="ui-field-label" for="field--t-2">
-            From
-          </label>
-          <input class="ui-input" id="field--t-2" name="toys.stock.from" type="number" value="10">
-        </div>
-        <div class="ui-field">
-          <label class="ui-field-label" for="field--t-3">
-            To
-          </label>
-          <input class="ui-input" id="field--t-3" name="toys.stock.to" type="number">
-        </div>
-      </fieldset>
-      <div class="ui-field">
-        <label class="ui-field-label" for="field--t-4">
-          Electric
-        </label>
-        <ui-tristate class="ui-tristate" data-ui-unset="No answer">
-          <select class="ui-input" id="field--t-4" name="toys.electric">
-            <option value="">
-              Choose…
-            </option>
-            <option selected="" value="true">
-              Yes
-            </option>
-            <option value="false">
-              No
-            </option>
-          </select>
-          <template class="ui-tristate-marks">
-            <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M20 6 9 17l-5-5"></path>
-            </svg>
-            <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M5 12h14"></path>
-            </svg>
-            <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M18 6 6 18"></path>
-              <path d="m6 6 12 12"></path>
-            </svg>
-          </template>
-        </ui-tristate>
-      </div>
-    </div>
-    <input name="q" type="hidden" value="layla">
-    <button class="ui-button" data-tone="neutral" data-variant="outline" id="toys-apply" type="submit">
-      Apply
+    <button class="ui-button" data-tone="neutral" data-variant="outline" id="toys-search" type="submit">
+      Search
     </button>
-  </form>
-  <div class="ui-table-results" data-ui-status="1–2 of 2" data-ui-url="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r&amp;toys.stock.from=10" id="toys-results">
+    <button aria-haspopup="dialog" aria-label="Filters, 2 active" class="ui-button" command="show-modal" commandfor="toys-filters" data-tone="neutral" data-variant="outline" id="toys-filters-open" type="button">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"></path>
+      </svg>
+      Filters
+      <span aria-hidden="true" class="ui-table-filters-count">
+        2
+      </span>
+    </button>
+    <dialog aria-labelledby="toys-filters-title" class="ui-dialog ui-table-dialog" id="toys-filters">
+      <header class="ui-dialog-header">
+        <h2 class="ui-dialog-title" id="toys-filters-title">
+          Filters of Toys
+        </h2>
+      </header>
+      <div class="ui-dialog-body ui-table-filters">
+        <fieldset class="ui-group">
+          <legend class="ui-group-legend">
+            Stock
+          </legend>
+          <div class="ui-field">
+            <label class="ui-field-label" for="field--t-2">
+              From
+            </label>
+            <input class="ui-input" id="field--t-2" name="toys.stock.from" type="number" value="10">
+          </div>
+          <div class="ui-field">
+            <label class="ui-field-label" for="field--t-3">
+              To
+            </label>
+            <input class="ui-input" id="field--t-3" name="toys.stock.to" type="number">
+          </div>
+        </fieldset>
+        <div class="ui-field">
+          <label class="ui-field-label" for="field--t-4">
+            Electric
+          </label>
+          <ui-tristate class="ui-tristate" data-ui-unset="No answer">
+            <select class="ui-input" id="field--t-4" name="toys.electric">
+              <option value="">
+                Choose…
+              </option>
+              <option selected="" value="true">
+                Yes
+              </option>
+              <option value="false">
+                No
+              </option>
+            </select>
+            <template class="ui-tristate-marks">
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M5 12h14"></path>
+              </svg>
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+            </template>
+          </ui-tristate>
+        </div>
+      </div>
+      <footer class="ui-dialog-actions">
+        <button class="ui-button" command="close" commandfor="toys-filters" data-tone="neutral" data-variant="ghost" id="toys-cancel" type="button">
+          Cancel
+        </button>
+        <button class="ui-button" id="toys-apply" type="submit">
+          Apply
+        </button>
+      </footer>
+    </dialog>
+    <input name="q" type="hidden" value="layla">
     <ul class="ui-table-chips">
       <li>
-        <a class="ui-table-chip" href="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r" hx-get="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r" hx-push-url="true" hx-select="#toys-results" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys-results" id="toys-chip-1">
+        <a class="ui-table-chip" href="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r" hx-get="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r" hx-push-url="true" hx-select="#toys" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys" id="toys-chip-1">
           Stock: ≥ 10
           <span class="ui-visually-hidden">
             Remove filter
@@ -80,7 +102,7 @@
         </a>
       </li>
       <li>
-        <a class="ui-table-chip" href="/shop/orders?q=layla&amp;toys.q=r&amp;toys.stock.from=10" hx-get="/shop/orders?q=layla&amp;toys.q=r&amp;toys.stock.from=10" hx-push-url="true" hx-select="#toys-results" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys-results" id="toys-chip-2">
+        <a class="ui-table-chip" href="/shop/orders?q=layla&amp;toys.q=r&amp;toys.stock.from=10" hx-get="/shop/orders?q=layla&amp;toys.q=r&amp;toys.stock.from=10" hx-push-url="true" hx-select="#toys" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys" id="toys-chip-2">
           Electric: Yes
           <span class="ui-visually-hidden">
             Remove filter
@@ -92,11 +114,13 @@
         </a>
       </li>
       <li>
-        <a class="ui-table-clear" href="/shop/orders?q=layla" hx-get="/shop/orders?q=layla" hx-push-url="true" hx-select="#toys-results" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys-results" id="toys-clear">
+        <a class="ui-table-clear" href="/shop/orders?q=layla" hx-get="/shop/orders?q=layla" hx-push-url="true" hx-select="#toys" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys" id="toys-clear">
           Clear filters
         </a>
       </li>
     </ul>
+  </form>
+  <div class="ui-table-results" data-ui-status="1–2 of 2" data-ui-url="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r&amp;toys.stock.from=10" id="toys-results">
     <div aria-labelledby="toys-caption" class="ui-table-scroll" role="region" tabindex="0">
       <table class="ui-table-grid">
         <caption id="toys-caption">
@@ -179,15 +203,11 @@
         1–2 of 2
       </p>
       <p class="ui-pagination-sizes">
-        <span aria-hidden="true">
+        <label for="toys-size">
           Rows a page
-        </span>
-        <a aria-current="true" aria-label="5 rows a page" class="ui-pagination-size" href="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r&amp;toys.stock.from=10" hx-get="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r&amp;toys.stock.from=10" hx-push-url="true" hx-select="#toys-results" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys-results" id="toys-size-5">
-          5
-        </a>
-        <a aria-label="10 rows a page" class="ui-pagination-size" href="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r&amp;toys.size=10&amp;toys.stock.from=10" hx-get="/shop/orders?q=layla&amp;toys.electric=true&amp;toys.q=r&amp;toys.size=10&amp;toys.stock.from=10" hx-push-url="true" hx-select="#toys-results" hx-swap="outerHTML" hx-sync="#toys:replace" hx-target="#toys-results" id="toys-size-10">
-          10
-        </a>
+        </label>
+        <input class="ui-input ui-pagination-size-input" form="toys-state" id="toys-size" inputmode="numeric" max="10" min="1" name="toys.size" type="number" value="5">
+        <input form="toys-state" name="toys.size.was" type="hidden" value="5">
       </p>
     </nav>
   </div>

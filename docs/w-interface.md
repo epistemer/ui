@@ -290,12 +290,13 @@ it, either by `form=` or by sitting inside it.
     dispatches `ui-restore` on each ui element in the dialog
     (`<ui-combobox>`, `<ui-tristate>`), which puts back its own state:
     the combobox its server-rendered id (the hidden input's
-    `defaultValue`) and chosen label, the toggle its position. It runs on the
-    dialog's `close` event, which comes a task after the close. Apply is
+    `defaultValue`) and chosen label, the toggle its position. It runs when
+    the dialog loses its `open` attribute, watched by a MutationObserver as
+    actions.js watches its dialog: the `close` event waits for rendering,
+    which a hidden page never does (W3). Apply is
     told apart by the form's `submit` event and its submitter inside the
     dialog. Pressing Search or a page later never sends a
-    filter that was cancelled. This is `<ui-table>`'s, on the dialog's
-    `close` event.
+    filter that was cancelled. This is `<ui-table>`'s.
   - **Apply**: with htmz the answer replaces the whole table, dialog
     included, so the dialog closes. Removing an open modal dialog moves
     focus to the body after the new table connects, so `<ui-table>` puts
@@ -329,13 +330,21 @@ it, either by `form=` or by sitting inside it.
     Search, Apply or a page.
   - With `Prefixed()`, the names are `<name>.page` and `<name>.size`.
     `Pager` gains the two parameter names (`PageParam`, `SizeParam`) for
-    `Pagination` to render.
+    `Pagination` to render. A paged table's `Pager.Sizes` always holds its
+    sizes, and a size bound between them joins the list, in order, as
+    the `Current` one, so the size input knows its value (W3).
+  - An empty or rejected page has no pager: the size travels on as a
+    hidden input of the state form instead.
   - `TableOf` renders `Pagination(p).Form("<table>-state")`. Without
     `Form`, `Pagination` renders links as today (W9).
 - **The pushed address** is the request's, so it carries empty
-  parameters and `size.was` (W0.2). The answer names the normalised
-  address that `Bind` already builds, in `HX-Replace-Url`, so the bar
-  shows `?kind=plush` and not `?q=&kind=plush&stock=&…&size.was=10`.
+  parameters and `size.was` (W0.2). Once the answer settles, `<ui-table>`
+  replaces it in the history entry with the normalised address `Bind`
+  already builds (the results' `data-ui-url`), so the bar shows
+  `?kind=plush` and not `?q=&kind=plush&stock=&…&size.was=10`. Not an
+  `HX-Replace-Url` header, as drafted: htmx lets that header turn the
+  request's push into a replace, so Back would skip the table's states
+  (W3).
 - **Sort** stays a set of links in the heads, carrying the state's own
   parameters, as now.
 - **With htmz**, nothing changes in the targets: the state form targets
@@ -354,8 +363,10 @@ it, either by `form=` or by sitting inside it.
 - **A rejected state** (`State.Rejected`, a filter that didn't parse)
   renders the chips with their errors in the tools bar, and the filter
   dialog with the errors inside. The script opens it at once
-  (`showModal`) when it holds an error, with focus on its first control
-  marked `aria-invalid`.
+  (`showModal`) when it holds an error. Once htmx has settled (it
+  refocuses what had focus before the swap, by id), focus goes to the
+  first error: a control marked `aria-invalid`, or the first control of a
+  group whose error shows, as a range's does (W3).
 - **Unchanged**: `tables`' Go API but `Pager`'s two new fields, the
   parameter names (`q`, `sort`, `page`, `size`, filters), `State`, `View`.
   A pager outside `TableOf` takes the form it submits with `Form` (W9).

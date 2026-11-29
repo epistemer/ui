@@ -109,6 +109,9 @@ type Pager struct {
 	Sizes                           []SizeLink
 	Unpaged                         bool
 	Target                          string // the results' id its links swap; "" for none
+	// The parameters its buttons and size input carry (A11 §5): page and
+	// size, or <name>.page and <name>.size when the table is Prefixed.
+	PageParam, SizeParam string
 }
 
 // PageLink is a numbered page.
@@ -119,7 +122,9 @@ type PageLink struct {
 	ID      string // "<table>-page-<n>"
 }
 
-// SizeLink is a page size on offer.
+// SizeLink is a page size on offer. A paged table's Sizes always hold its
+// sizes, and the current size is Current; a size bound between them (A11
+// §5) joins the list, in order, as the Current one.
 type SizeLink struct {
 	N       int
 	URL     templ.SafeURL
@@ -172,7 +177,7 @@ func (st *State[R]) base(withChips bool) View[R] {
 		Label:  t.label,
 		URL:    st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
 		Search: Search{Name: t.param("q"), Text: st.search},
-		Own:    []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size")},
+		Own:    []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
 	}
 	for _, f := range st.filters {
 		v.Own = append(v.Own, f.params(t)...)
@@ -388,7 +393,8 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 func (st *State[R]) pager(total int64) Pager {
 	t := st.t
 	total = max(total, 0)
-	p := Pager{Label: pagerLabel{t.label}, Total: total, Page: st.page, Unpaged: t.unpaged, Target: t.resultsID()}
+	p := Pager{Label: pagerLabel{t.label}, Total: total, Page: st.page, Unpaged: t.unpaged, Target: t.resultsID(),
+		PageParam: t.param("page"), SizeParam: t.param("size")}
 	if t.unpaged {
 		p.From, p.To, p.Pages = min(1, int(total)), int(total), 1
 		return p
@@ -418,14 +424,17 @@ func (st *State[R]) pager(total int64) Pager {
 	for n := max(1, st.page-2); n <= min(p.Pages, st.page+2); n++ {
 		p.Window = append(p.Window, PageLink{N: n, URL: link(n), Current: n == st.page, ID: t.pageID(strconv.Itoa(n))})
 	}
-	if len(t.sizes) > 1 {
-		for _, n := range t.sizes {
-			val := strconv.Itoa(n)
-			if n == t.sizes[0] {
-				val = ""
-			}
-			p.Sizes = append(p.Sizes, SizeLink{N: n, URL: templ.SafeURL(st.with(map[string]string{t.param("size"): val})), Current: n == st.size})
+	sizes := slices.Clone(t.sizes)
+	if !slices.Contains(sizes, st.size) {
+		sizes = append(sizes, st.size)
+		slices.Sort(sizes[1:]) // the first stays the default
+	}
+	for _, n := range sizes {
+		val := strconv.Itoa(n)
+		if n == t.sizes[0] {
+			val = ""
 		}
+		p.Sizes = append(p.Sizes, SizeLink{N: n, URL: templ.SafeURL(st.with(map[string]string{t.param("size"): val})), Current: n == st.size})
 	}
 	return p
 }

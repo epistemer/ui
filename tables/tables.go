@@ -293,6 +293,10 @@ func (t *Table[R]) use() {
 	}
 }
 
+// sizeWas is the hidden parameter holding the size a page was rendered
+// with (A11 §5).
+func (t *Table[R]) sizeWas() string { return t.param("size") + ".was" }
+
 func (t *Table[R]) param(p string) string {
 	if t.prefixed {
 		return t.name + "." + p

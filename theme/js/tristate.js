@@ -172,6 +172,9 @@ if (typeof HTMLElement !== "undefined") {
 			}
 			select.addEventListener("input", () => this.#sync(), { signal });
 			select.addEventListener("change", () => this.#sync(), { signal });
+			// A table's filter dialog closed without Apply (A11 §5): the select
+			// is back to its default; the switch follows it.
+			this.addEventListener("ui-restore", () => this.#sync(), { signal });
 			if (select.form) {
 				// reset fires before the form's values are restored.
 				select.form.addEventListener(
