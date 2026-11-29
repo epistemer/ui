@@ -12,7 +12,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
-## 2026-11-29 — W5: the release, waiting on W20
+## 2026-11-29 — W5: the release
 
 - **W4's CI caught a templ failure** that my local runs hid, because I sent
   templ's output to /dev/null. A comment inside a `switch` in table.templ
@@ -29,8 +29,10 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   both. Default: drop `DetailRow.Zoom` and amend W10.
 - **Ready:** the CHANGELOG for v0.7.0 and the `ui` skill. `theme/themeschema`
   (v0.2.0) and `palette` (v0.6.0) need no new tag.
-- **Next.** On W20's answer: amend W10 (or build `DetailRow.Zoom`), tag
-  `v0.7.0`, check the proxy.
+- **W20 answered** by epistemer on 2026-11-29: `DetailRow(…).Zoom()` is
+  dropped, and W10 is amended so that a detail row zooms through its value,
+  `ImageOf(…).Zoom()`.
+- **Next.** Tag `v0.7.0` and check the proxy.
 
 ## 2026-11-29 — W4: zp's other gaps
 

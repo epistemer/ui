@@ -266,7 +266,7 @@ milestones (its repository's roadmap) run beside it:
 | ☑ | W2 | `ui/remote`; the combobox on htmz, scrolling; the palette shares the combobox's keyboard | the toy shop's search handlers are one line each, and its Labelers are gone |
 | ☑ | W3 | Tables as zp | with script on and off, LTR/RTL, light/dark |
 | ☑ | W4 | zp's gaps | stories, goldens and the checks of section V for each |
-| ☐ | W5 | Release v0.7.0 | As V7 |
+| ☑ | W5 | Release v0.7.0 | As V7 |
 
 W1 and W2 wait for htmz's `embed/v0.1.0`. W3 and W4 wait only for the lock.
 

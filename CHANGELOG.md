@@ -10,7 +10,8 @@ All notable changes to this module. The format follows
 htmz, remote sources, tables as zp, and zp's other gaps: amendment A11
 ([w-interface.md](docs/w-interface.md), ADRs 0016 and 0017), locked by
 epistemer on 2026-11-29 after review 0030, with W1, W4, W7, W8, W13 and W15
-answered and the rest on their defaults. ui now requires
+answered and the rest on their defaults; W10 amended by W20, so a detail
+row zooms through its value, `ImageOf(…).Zoom()`. ui now requires
 `github.com/epistemer/htmz/embed` v0.1.0. `theme/themeschema` (v0.2.0) and
 `palette` (v0.6.0) are unchanged.
 

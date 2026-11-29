@@ -445,10 +445,10 @@ func ID(id string) templ.Component
   the capture phase (the event doesn't bubble), and at start and on
   `htmx:load` it removes images that failed before it ran (`complete`
   with no `naturalWidth`).
-- `Column.Image` and `DetailRow`'s image kind take `.Zoom()` through an
-  option of their own (W10): `tables.Col(c).Image(src, alt).Zoom()`, and
-  a `DetailRow` whose value is `elements.ImageOf(src, alt).Zoom()`, since
-  a row's value is its children (W4).
+- `Column.Image` takes `.Zoom()` (W10): `tables.Col(c).Image(src,
+  alt).Zoom()`. A `DetailRow` zooms through its value,
+  `elements.ImageOf(src, alt).Zoom()`; there is no `DetailRow.Zoom` (W20,
+  epistemer, 2026-11-29).
 - An avatar with `Src` renders `<span class="ui-avatar" role="img"
   aria-label>` holding the picture (`<img data-ui-avatar alt="">`) and its
   initials, so `Attrs` land on the `<span>` (W4).
@@ -585,7 +585,7 @@ defaults on 2026-11-29.
 | W7 | Search submits on Enter or its button, never as you type | **Yes, as zp** (epistemer) |
 | W8 | The page size | a number input from 1 to the largest of `Sizes` (zp), with `size.was` returning to page 1; `Bind` accepts and clamps that range; the parameter stays `size`. **Yes, as zp** (epistemer) |
 | W9 | `Pagination` outside a table | `Pagination(p).Form(id)` renders buttons of that form; without `Form`, links as today |
-| W10 | Zoom on tables and detail rows | `Column.Image(...).Zoom()` and `DetailRow(...).Zoom()` |
+| W10 | Zoom on tables and detail rows | `Column.Image(...).Zoom()`; a detail row zooms through its value, `elements.ImageOf(...).Zoom()`. **Amended by epistemer on 2026-11-29 (W20):** `DetailRow(...).Zoom()` is dropped, as a row can't wrap its children and a script-only zoom has no keyboard or no-script path |
 | W11 | Inline-editable rows | `components.RowForm` and `data-ui-dirty` |
 | W12 | A confirmation check | `Field[T].SameAs(other)`, in forms (amends interface.md) |
 | W13 | Locale links | **A POST form** to one app route, with a button per locale (epistemer: "security first. GET must never alter any state, even if it's the user locale"). The draft's GET is withdrawn |
