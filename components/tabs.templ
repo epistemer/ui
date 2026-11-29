@@ -1,5 +1,11 @@
 package components
 
+import (
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui/elements"
+)
+
 templ tabs(attrs templ.Attributes) {
 	<nav { attrs... }>
 		<ul class="ui-tabs-list">
@@ -13,5 +19,17 @@ templ tab(attrs templ.Attributes) {
 		<a { attrs... }>
 			{ children... }
 		</a>
+	</li>
+}
+
+templ disabledTab(attrs templ.Attributes, why i18n.Ter) {
+	<li class="ui-tabs-item">
+		@elements.Tooltip(why) {
+			@elements.TooltipTrigger {
+				<a { elements.Merge(attrs, nil, elements.TooltipTrigger.Value(ctx))... }>
+					{ children... }
+				</a>
+			}
+		}
 	</li>
 }

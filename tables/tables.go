@@ -57,6 +57,7 @@ type Column[R any] struct {
 	amount     func(R) i18n.Ter
 	src        func(R) ui.Link
 	alt        func(R) i18n.Ter
+	zoom       bool
 	search     ui.Link
 	labeler    listing.Labeler
 }
@@ -103,6 +104,10 @@ func (c Column[R]) Image(src func(R) ui.Link, alt func(R) i18n.Ter) Column[R] {
 	c.src, c.alt = src, alt
 	return c
 }
+
+// Zoom makes an Image column's thumbnail a link to the full image, which
+// the script opens in a dialog (A11 §6.2, W10).
+func (c Column[R]) Zoom() Column[R] { c.zoom = true; return c }
 
 // Table is declared once, at package level, and only read afterwards.
 type Table[R any] struct {
@@ -163,6 +168,8 @@ func New[R any](name string, key column.Column[R], cols ...Column[R]) *Table[R] 
 			panic(fmt.Sprintf("tables: %s: column %q has more than one of Link, Amount and Image", name, n))
 		case c.src != nil && c.alt == nil:
 			panic(fmt.Sprintf("tables: %s: Image on %q with no alternative text", name, n))
+		case c.zoom && c.src == nil:
+			panic(fmt.Sprintf("tables: %s: Zoom on %q, which isn't an Image column", name, n))
 		}
 		seen[n] = true
 	}

@@ -309,3 +309,20 @@ func switchesForm() *forms.Form {
 	f.Validate(context.Background())
 	return f
 }
+
+// sameForm is a password and its confirmation (SameAs, A11 §6.3), with
+// a list that may be emptied (Clear all).
+func sameForm(bound bool) *forms.Form {
+	f := forms.New()
+	pw := f.Text("password").Label(i18n.Static("New password")).Raw().Required().Hint(forms.KindPassword)
+	f.Text("again").Label(i18n.Static("Repeat it")).Raw().Hint(forms.KindPassword).SameAs(pw)
+	f.List("tags", func(g *forms.Form) int {
+		g.Text("tag").Label(i18n.Static("Tag"))
+		return 0
+	}).Label(i18n.Static("Tags"))
+	if bound {
+		f.Bind(forms.FromValues(url.Values{"password": {"bricks-and-co"}, "again": {"bricks&co"}, "tags[0].tag": {"plush"}, "tags[1].tag": {"wood"}}))
+		f.Validate(context.Background())
+	}
+	return f
+}

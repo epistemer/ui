@@ -304,3 +304,8 @@
 	padding-inline: var(--ui-space-1);
 	font-weight: 600;
 }
+
+/* A list's Clear all (A11 §6.3). */
+.ui-list-clear {
+	align-self: flex-start;
+}

@@ -194,6 +194,10 @@ func (c Control) Attrs() iter.Seq2[string, string] {
 			names = append(names, "inputmode")
 			last["inputmode"] = "numeric"
 		}
+		if c.fd.same != nil {
+			names = append(names, "data-ui-same")
+			last["data-ui-same"] = c.fd.same.path()
+		}
 		for _, st := range c.fd.stages {
 			for _, a := range st.attrs {
 				if _, ok := last[a[0]]; !ok {

@@ -30,6 +30,7 @@ func All() []catalog.Story {
 			variant("ghost", buttonTones(elements.Ghost)),
 			variant("sizes", buttonSizes()),
 			variant("states", buttonStates()),
+			variant("busy", busyButtons()),
 		}},
 		{Name: "icons/all", Variants: []catalog.Variant{
 			variant("set", allIcons()),
@@ -37,7 +38,9 @@ func All() []catalog.Story {
 		}},
 		{Name: "elements/badge", Variants: []catalog.Variant{variant("tones", badges())}},
 		{Name: "elements/alert", Variants: []catalog.Variant{variant("levels", alerts())}},
-		{Name: "elements/card", Variants: []catalog.Variant{variant("regions", cards())}},
+		{Name: "elements/card", Variants: []catalog.Variant{variant("regions", cards()), variant("tiles", tileCards())}},
+		{Name: "elements/id", Variants: []catalog.Variant{variant("badge", idBadges())}},
+		{Name: "elements/image", Variants: []catalog.Variant{variant("zoom", zoomImages())}},
 		{Name: "elements/avatar", Variants: []catalog.Variant{variant("kinds", avatars())}},
 		{Name: "elements/spinner", Variants: []catalog.Variant{variant("sizes", spinners())}},
 		{Name: "elements/tooltip", Variants: []catalog.Variant{variant("icon-button", tooltips())}},
@@ -57,6 +60,8 @@ func All() []catalog.Story {
 			variant("list", promotionForm(listForm())),
 			variant("list-nested", withGate(promotionForm(nestedListForm()))),
 			variant("switches", promotionForm(switchesForm())),
+			variant("same-as", promotionForm(sameForm(false))),
+			variant("same-as-errors", promotionForm(sameForm(true))),
 		}},
 		{Name: "components/palette", Variants: []catalog.Variant{
 			variant("box", components.Palette(ui.URL("/demo/palette"))),
@@ -76,7 +81,10 @@ func All() []catalog.Story {
 			variant("icon-trigger", menuIcon()),
 			variant("in-a-table", menuInTable()),
 		}},
-		{Name: "components/tabs", Variants: []catalog.Variant{variant("navigation", tabsStory())}},
+		{Name: "components/tabs", Variants: []catalog.Variant{variant("navigation", tabsStory()), variant("disabled", tabsDisabled())}},
+		{Name: "components/empty-state", Variants: []catalog.Variant{variant("action", emptyStates())}},
+		{Name: "components/next", Variants: []catalog.Variant{variant("list", moreList())}},
+		{Name: "components/row-form", Variants: []catalog.Variant{variant("row", rowFormStory())}},
 		{Name: "components/toast", Variants: []catalog.Variant{variant("levels", toastsStory())}},
 		{Name: "components/actions", Variants: []catalog.Variant{
 			variant("buttons", withItems(false, func(it []actions.Item) templ.Component { return actionButtonsStory(it) })),
@@ -98,10 +106,12 @@ func All() []catalog.Story {
 			variant("dark-picked", withGate(appShell(layout.DarkScheme, true))),
 			variant("no-nav", appShell(layout.LightScheme, false)),
 			variant("toast", withGate(toastInApp())),
+			variant("gaps", withGate(inLocale(appGaps()))),
 		}},
 		{Name: "layout/auth", Variants: []catalog.Variant{
 			variant("sign-in", authShell(signInFresh())),
 			variant("sign-in-errors", authShell(signInErrors())),
+			variant("locale", inLocale(authLocale())),
 		}},
 		{Name: "layout/page-header", Variants: []catalog.Variant{
 			variant("full", ordersHeader()),

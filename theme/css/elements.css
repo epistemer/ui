@@ -395,3 +395,93 @@
 .ui-empty {
 	color: var(--ui-color-text-muted);
 }
+
+/* zp's other gaps (A11 §6.2, §6.3). */
+
+/* An id badge, "#42", read left to right in any locale. */
+.ui-id {
+	display: inline-block;
+	padding-inline: var(--ui-space-1);
+	border-radius: var(--ui-radius-s);
+	font-family: var(--ui-font-mono);
+	font-size: var(--ui-text-xs);
+	color: var(--ui-color-text-muted);
+	background-color: var(--ui-color-surface);
+}
+
+/* A zoomable thumbnail, and its dialog (built by the script). */
+.ui-image-zoom {
+	display: inline-block;
+	cursor: zoom-in;
+}
+
+.ui-zoom {
+	inline-size: min(64em, 96vw);
+}
+
+.ui-zoom-image {
+	display: block;
+	max-inline-size: 100%;
+	max-block-size: 80dvh;
+	margin-inline: auto;
+}
+
+/* A tile: the card's header holds its link, stretched over the card. */
+.ui-card[data-ui-tile] {
+	position: relative;
+
+	&:hover {
+		border-color: var(--ui-color-brand);
+	}
+
+	&:has(.ui-card-link:focus-visible) {
+		outline: var(--ui-focus-width) solid var(--ui-color-focus);
+		outline-offset: var(--ui-focus-offset);
+	}
+}
+
+.ui-card-link {
+	color: inherit;
+	text-decoration: none;
+
+	&:focus-visible {
+		outline: none;
+	}
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+}
+
+/* An avatar's picture over its initials, which show once a failed picture
+   is removed. */
+.ui-avatar:has(> .ui-avatar-img) {
+	overflow: hidden;
+}
+
+.ui-avatar-img {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.ui-avatar-img + .ui-avatar-initials {
+	display: none;
+}
+
+.ui-avatar-initials {
+	line-height: 1;
+}
+
+/* A Busy button while its form submits: a ring after its text. */
+.ui-button[data-ui-busy]:is([aria-busy="true"], :disabled)::after {
+	content: "";
+	inline-size: 1em;
+	block-size: 1em;
+	border: 0.15em solid currentcolor;
+	border-block-start-color: transparent;
+	border-radius: var(--ui-radius-full);
+	animation: ui-spin calc(var(--ui-duration-m) * 4) linear infinite;
+}

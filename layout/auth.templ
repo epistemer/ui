@@ -8,6 +8,11 @@ import (
 templ auth(a AuthSpec) {
 	{{ requireAuthBody(ctx) }}
 	<div { elements.Merge(templ.Attributes{"class": "ui-auth"}, nil, a.attrs)... }>
+		if AuthLocale.Filled(ctx) {
+			<div class="ui-auth-locale">
+				@AuthLocale.Place()
+			</div>
+		}
 		<main id="ui-main" class="ui-auth-card" tabindex="-1">
 			if AuthBrand.Filled(ctx) {
 				<div class="ui-auth-brand">

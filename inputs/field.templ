@@ -204,6 +204,10 @@ templ list(f FieldSpec, items []listItemData, tpl []FieldSpec, attrs func(contex
 					</template>
 				}
 				<button type="button" class="ui-button ui-list-add" data-ui-add hidden>{ listAdd.T(ctx, f.labelText(ctx)) }</button>
+				// Clear all, for a list that may be empty (A11 §6.3).
+				if minB == 0 {
+					<button type="button" class="ui-button ui-list-clear" data-ui-clear hidden>{ listClear.T(ctx) }</button>
+				}
 				<p class="ui-visually-hidden" role="status"></p>
 			</ui-repeat>
 			@fieldError(f)

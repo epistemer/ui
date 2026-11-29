@@ -9,6 +9,13 @@ templ imgTag(attrs templ.Attributes) {
 	<img { attrs... }/>
 }
 
+templ avatarPicture(attrs templ.Attributes, src templ.SafeURL, initials string) {
+	<span { attrs... }>
+		<img class="ui-avatar-img" src={ src } alt="" aria-hidden="true" data-ui-avatar/>
+		<span class="ui-avatar-initials" aria-hidden="true">{ initials }</span>
+	</span>
+}
+
 templ textSpan(attrs templ.Attributes, text string) {
 	<span { attrs... }>{ text }</span>
 }

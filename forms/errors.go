@@ -12,8 +12,10 @@ var (
 	ErrInvalid     = errors.Key("errors.forms.invalid", "is not valid", errors.Invalid)
 	ErrNotAnOption = errors.Key("errors.forms.not_an_option", "is not one of the choices", errors.Invalid)
 	ErrRequired    = errors.Key("errors.forms.required", "is required", errors.Invalid)
-	ErrMinItems    = errors.Key1[int]("errors.forms.min_items", "add at least %d", errors.Invalid)
-	ErrMaxItems    = errors.Key1[int]("errors.forms.max_items", "add at most %d", errors.Invalid)
+	// ErrSame is a confirmation that doesn't equal its field (SameAs).
+	ErrSame     = errors.Key("errors.forms.same", "doesn't match", errors.Invalid)
+	ErrMinItems = errors.Key1[int]("errors.forms.min_items", "add at least %d", errors.Invalid)
+	ErrMaxItems = errors.Key1[int]("errors.forms.max_items", "add at most %d", errors.Invalid)
 )
 
 // FieldError ties an error to the node that reported it.

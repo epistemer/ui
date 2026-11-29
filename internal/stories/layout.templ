@@ -104,3 +104,69 @@ templ toastInApp() {
 		}
 	}
 }
+
+// zp's other gaps (A11 §6.1): a collapsible section, the locale menu, and
+// the account menu, which is a Menu with an Avatar, not a component.
+templ appGaps() {
+	@layout.App() {
+		@layout.AppBrand {
+			Bricks & Co
+		}
+		@layout.AppNav {
+			@layout.NavItem(ui.URL("/dashboard")) {
+				Dashboard
+			}
+			@layout.NavSection(i18n.Static("Sales")).Collapsible() {
+				@layout.NavItem(ui.URL("/orders")).Current(true) {
+					Orders
+				}
+				@layout.NavItem(ui.URL("/refunds")) {
+					Refunds
+				}
+			}
+			@layout.NavSection(i18n.Static("Catalogue")).Collapsible() {
+				@layout.NavItem(ui.URL("/toys")) {
+					Toys
+				}
+				@layout.NavItem(ui.URL("/stores")) {
+					Stores
+				}
+			}
+		}
+		@layout.AppLocale {
+			@layout.LocaleMenu(ui.URL("/demo/locale"))
+		}
+		@layout.AppBar {
+			@accountMenu()
+		}
+		@layout.AppMain {
+			@ordersHeader()
+		}
+	}
+}
+
+templ accountMenu() {
+	@components.Menu(i18n.Static("Account")) {
+		@components.MenuTrigger {
+			@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Account of Nour Hassan")).Attrs(components.MenuTrigger.Value(ctx)) {
+				@elements.Avatar(i18n.Static("Nour Hassan")).Size(elements.Small).Decorative()
+			}
+		}
+		@components.MenuItems {
+			<a class="ui-menu-item" role="menuitem" tabindex="-1" href="/account">Profile</a>
+			<a class="ui-menu-item" role="menuitem" tabindex="-1" href="/account/devices">Devices</a>
+		}
+	}
+}
+
+// authLocale is the sign-in page with its locale menu (A11 §6.1).
+templ authLocale() {
+	@layout.Auth(i18n.Static("Sign in")) {
+		@layout.AuthLocale {
+			@layout.LocaleMenu(ui.URL("/demo/locale"))
+		}
+		@layout.AuthBody {
+			<p>Sign in with your email.</p>
+		}
+	}
+}

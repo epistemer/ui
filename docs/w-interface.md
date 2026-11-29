@@ -384,7 +384,9 @@ The second reading of zp (ui-inventory.md, addendum of 2026-11-28).
 // "locale", value its code; a hidden "back" holds the page's local path
 // and query, which the handler must check is local (handlers'
 // middleware.Redirect does). The script sets "back" from the live address
-// as the form submits, since a table's HX-Replace-Url may have changed it.
+// as the form submits, since a table may have changed it. Without script
+// it is empty and the handler goes back to the Referer, checked local the
+// same way: ui has no request to read the address from at render (W4).
 // With two locales it is a single button for the other. A GET never
 // changes a locale (W13, epistemer: "GET must never alter any state"). In
 // a boosted page htmz's boostDocumentAttributes carries the new lang and
@@ -444,7 +446,12 @@ func ID(id string) templ.Component
   `htmx:load` it removes images that failed before it ran (`complete`
   with no `naturalWidth`).
 - `Column.Image` and `DetailRow`'s image kind take `.Zoom()` through an
-  option of their own (W10).
+  option of their own (W10): `tables.Col(c).Image(src, alt).Zoom()`, and
+  a `DetailRow` whose value is `elements.ImageOf(src, alt).Zoom()`, since
+  a row's value is its children (W4).
+- An avatar with `Src` renders `<span class="ui-avatar" role="img"
+  aria-label>` holding the picture (`<img data-ui-avatar alt="">`) and its
+  initials, so `Attrs` land on the `<span>` (W4).
 
 ### 6.3 Form behaviour
 
@@ -491,16 +498,19 @@ func (b ButtonSpec) Busy() ButtonSpec
 // see attributes a script adds).
 func Next(next ui.Link) templ.Component
 
-// Page wraps a page's items, <div data-ui-page>.
+// Page wraps a page's items and its Next, <div data-ui-page>.
 func Page(items ...templ.Component) templ.Component
 ```
 
-`Next` renders `<a href="<next>" hx-get="<next>" hx-trigger="intersect
-once, click"` (the viewport, or the nearest scrolling container),
-`hx-target="this"`, `hx-select="[data-ui-page] > *"`, `hx-swap="outerHTML"`
-and `hx-expect="[data-ui-page]"`. The next page's items and its own `Next`
-take the link's place; a sign-in page or an error is refused, and the
-link stays. The next link's address answers a whole page, its items in
+`Next` is the last item of its `Page` (`Page(items..., Next(link))`), so
+the next page's `Next` sits in the same container (W4: outside it, the
+select dropped it and page 3 never loaded). It renders `<a href="<next>"
+hx-get="<next>" hx-trigger="intersect once, click"` (the viewport, or the
+nearest scrolling container), `hx-target="this"`, `hx-select="[data-ui-page]
+> *"`, `hx-swap="outerHTML ignoreTitle:true"` (the answer is a whole page,
+whose title isn't this one's) and `hx-expect="[data-ui-page]"`. The next
+page's items and its own `Next` take the link's place; a sign-in page or
+an error is refused, and the link stays. The next link's address answers a whole page, its items in
 `Page` inside the app's shell, so the same route serves the link
 without script (a new page) and htmz (which selects the items). Tables
 keep their pager.

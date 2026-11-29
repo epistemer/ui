@@ -20,6 +20,8 @@ func TestStories(t *testing.T) {
 		".ui-tristate-track[data-state]": true,
 		".ui-tristate-knob":              true,
 		".ui-tristate-state":             true,
+		".ui-zoom":                       true, // the zoom dialog (A11 §6.2)
+		".ui-zoom-image":                 true,
 	}
 	defer func() {
 		themehook.ReverseCheck = false

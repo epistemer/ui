@@ -18,6 +18,8 @@ var (
 	AuthBrand  = ui.NewSlot()
 	AuthBody   = ui.NewSlot()
 	AuthFooter = ui.NewSlot()
+	// AuthLocale holds a LocaleMenu, above the card (A11 §6.1).
+	AuthLocale = ui.NewSlot()
 )
 
 // AuthSpec is the auth shell being described: a centred card for sign-in
@@ -43,7 +45,7 @@ func (a AuthSpec) Render(ctx context.Context, w io.Writer) error {
 	if a.title == nil || strings.TrimSpace(a.title.T(ctx)) == "" {
 		panic("layout: Auth with no title: a page needs its heading")
 	}
-	return ui.Slotted(auth(a), AuthBrand, AuthBody, AuthFooter).Render(ctx, w)
+	return ui.Slotted(auth(a), AuthBrand, AuthBody, AuthFooter, AuthLocale).Render(ctx, w)
 }
 
 func requireAuthBody(ctx context.Context) error {

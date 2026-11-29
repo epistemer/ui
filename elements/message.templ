@@ -1,6 +1,10 @@
 package elements
 
-import "github.com/epistemer/i18n"
+import (
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui"
+)
 
 templ spanTag(attrs templ.Attributes) {
 	<span { attrs... }>
@@ -23,7 +27,39 @@ templ alert(attrs templ.Attributes, icon templ.Component, word i18n.Ter, title i
 	</div>
 }
 
-templ card(attrs templ.Attributes) {
+templ card(attrs templ.Attributes, href templ.SafeURL) {
+	{{ cardNeedsHeader(ctx, href) }}
+	if href != "" {
+		@ui.Scope(cardID) {
+			@tile(attrs, href)
+		}
+	} else {
+		@plainCard(attrs)
+	}
+}
+
+// A tile: the header holds the stretched link, and the body describes it.
+templ tile(attrs templ.Attributes, href templ.SafeURL) {
+	<section { attrs... }>
+		<div class="ui-card-header">
+			<a class="ui-card-link" href={ href } { tileDescribed(ctx)... }>
+				@CardHeader.Place()
+			</a>
+		</div>
+		if CardBody.Filled(ctx) {
+			<div class="ui-card-body" id={ cardID.Part(ctx, "body") }>
+				@CardBody.Place()
+			</div>
+		}
+		if CardFooter.Filled(ctx) {
+			<div class="ui-card-footer">
+				@CardFooter.Place()
+			</div>
+		}
+	</section>
+}
+
+templ plainCard(attrs templ.Attributes) {
 	<section { attrs... }>
 		if CardHeader.Filled(ctx) {
 			<div class="ui-card-header">

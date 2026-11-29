@@ -67,6 +67,8 @@ var (
 	listRemoved = i18n.Key("ui.inputs.list.removed", "Item %d removed")
 	listAtMost  = i18n.Key("ui.inputs.list.at_most", "Maximum: %d")
 	listAtLeast = i18n.Key("ui.inputs.list.at_least", "Minimum: %d")
+	listClear   = i18n.Key("ui.inputs.list.clear", "Clear all")
+	listCleared = i18n.Key("ui.inputs.list.cleared", "All items removed")
 )
 
 type labelKey struct {
@@ -365,6 +367,11 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 	for k, v := range f.c.Attrs() {
 		fromControl[k] = v
 	}
+	// A confirmation (SameAs) carries its error's text for the script's
+	// live check: Attrs has no context to translate it (A11 §6.3).
+	if _, ok := fromControl["data-ui-same"]; ok {
+		own["data-ui-texts"] = marshalTexts(map[string]string{"same": forms.ErrSame.T(ctx)})
+	}
 	owned := fieldOwned
 	if f.isTwoStateSwitch() {
 		owned = switchOwned
@@ -530,6 +537,7 @@ func (f FieldSpec) listTexts(ctx context.Context) string {
 		"removed": listRemoved.T(ctx),
 		"atMost":  listAtMost.T(ctx),
 		"atLeast": listAtLeast.T(ctx),
+		"cleared": listCleared.T(ctx),
 	})
 }
 

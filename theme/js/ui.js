@@ -12,6 +12,7 @@ import "./palette.js";
 import "./repeat.js";
 import "./upload.js";
 import "./tristate.js";
+import "./extras.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no
 // click reaches htmx or any other listener. A capturing listener on the
