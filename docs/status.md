@@ -12,6 +12,57 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W0.3: A11 locked
+
+- epistemer locked A11 ([w-interface.md](w-interface.md)) after review
+  0030: W1, W4, W7, W8, W13 and W15 as answered on 2026-11-28, the rest
+  (W2, W3, W5, W6, W9–W12, W14, W16, W17, W18) on their defaults, with
+  the spike's findings of §10. ADRs 0016 and 0017 are accepted; 0005 is
+  superseded in part and 0011 amended. interface.md §10 and
+  visual-interface.md §13.7 record it, and the amended contracts point
+  to it.
+- **Next.** W1: theme serves htmz and the scripts drop their
+  workarounds. W3 and W4 need only the lock.
+- **Waiting on epistemer.** The D9 audit's A1, A2, H1 and U1
+  (neozp `docs/audits/2026-11-28-get-state.md`).
+
+## 2026-11-29 — W0.3: Argon's review of A11
+
+- epistemer locked A11, then withdrew the lock the same day so that the
+  review runs first. The lock commit is reverted on the branch.
+- Gemini 4 Argon (High), about 151k tokens, reviewed A11 after the spike
+  ([0030](reviews/0030-a11-argon.md)). Of 14 findings, 12 changed the
+  draft; two parts were wrong (models searches every column as text, and
+  `Link.With` already scopes a link). Review 0029's fix of `Next`
+  rendering per context was wrong; `SuggestionPage` replaces it.
+- New questions: W17 (`SuggestionPage`) and W18 (the new keys), both with
+  defaults.
+- **Next.** epistemer's lock of A11, then W1.
+
+## 2026-11-28 — W0.2: the spike of A11 on htmz
+
+- htmz `embed/v0.1.0` is out (Z0–Z2, in htmz). ui requires it now, for
+  the spike only.
+- `internal/spike`, at `/spike/combobox` and `/spike/table` in the
+  catalogue, checked in the pane with real keys. A11 §10 lists fifteen
+  checks. All but four held as drafted; those four changed the draft:
+  - a newer search during a slow page lost its `q` (fixed);
+  - focus after Apply returns at `htmx:afterSettle`, not on connect;
+  - the pushed address is normalised through `HX-Replace-Url`;
+  - the combobox's next-page sentinel is its own, fed by a hidden
+    `data-ui-next` item, instead of a server-rendered sentinel with
+    `hx-partial`.
+- With script off (a sandboxed iframe), the filter dialog opens by
+  native invoker commands, and Apply and the page buttons are GET
+  submissions.
+- Earlier the same day: epistemer answered W1, W4 (keys are 64-bit
+  integers for now), W7, W8, W13 (the locale menu is a POST: neozp D9,
+  a GET never changes state) and W15. The D9 audit found four questions
+  for epistemer (auth A1, A2; handlers H1; ui U1).
+
+**Next.** W0.3: the formal review of A11 (Gemini 4 Argon, High), then
+epistemer's lock. htmz's Z1 is already locked.
+
 ## 2026-11-28 — v0.7.0 planned: htmz, remote sources, tables as zp
 
 - epistemer forked htmx 2.0.11 as `epistemer/htmz` and answered the

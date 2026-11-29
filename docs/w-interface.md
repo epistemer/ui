@@ -1,15 +1,15 @@
 # v0.7.0: interface (amendment A11)
 
-> **Status: a draft, not locked.** epistemer locks it, with the questions
-> of §9 answered or on their defaults. It follows neozp's D8 of 2026-11-28
-> (htmx v2 forked as [htmz](https://github.com/epistemer/htmz)) and
-> epistemer's answers of the same day, recorded in
-> [status.md](status.md). The reasons are in
-> [ADR 0016](adr/0016-htmz.md) (ui serves and assumes htmz) and
-> [ADR 0017](adr/0017-remote-sources.md) (remote sources). The roadmap
-> items are W0–W5. The lock waits for htmz's Z1 interface, whose names
-> this text uses (`observe`, `boostDocumentAttributes`, `hx-expect`, the
-> merged config).
+> **Status: locked by epistemer on 2026-11-29** as amendment A11: W1,
+> W4, W7, W8, W13 and W15 answered on 2026-11-28, the rest on their
+> defaults (§9), with the spike's findings (§10) and review
+> [0030](reviews/0030-a11-argon.md). It follows neozp's D8
+> of 2026-11-28 (htmx v2 forked as [htmz](https://github.com/epistemer/htmz),
+> whose Z1 interface was locked the same day) and D9 (a GET never changes
+> state). The reasons are in [ADR 0016](adr/0016-htmz.md) (ui serves and
+> assumes htmz) and [ADR 0017](adr/0017-remote-sources.md) (remote
+> sources). The roadmap items W1–W5 build it. A change that alters what
+> an app writes or gets back is an amendment.
 
 It amends four locked contracts:
 
@@ -110,7 +110,7 @@ func (s *Source[R]) LabelOf(ctx context.Context, id string) (string, bool, error
 
 // Serve answers a search: it reads q, offset and the Scope columns from
 // the request's query, lists components.SuggestionLimit+1 rows and writes
-// components.Suggestions, with the next page's Next when there are more.
+// components.SuggestionPage, with the next page's link when there are more.
 // An error is returned before anything is written, so the app's error
 // page or handlers' ErrorPage answers it. A bad Scope value or a missing
 // one is ErrScope, an errors.Invalid (400).
@@ -139,6 +139,11 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
 - **The gate** is the search route's own permission, through handlers as
   for every route. `inputs` already asks `actions.Allowed` of the search
   link (rich-inputs §3.2), so nothing changes there.
+- **A scoped link** is built per request: forms are declared per request,
+  and handlers' `Link.With(url.Values)` adds the parent's id, as in
+  `adminroutes.ContactSearch().With(url.Values{"account_id": {id}})`. A
+  table is built once, at start, so a table filter's link and its scope
+  are fixed then.
 - **Scope narrows; it doesn't authorize.** The search route's permission
   says who may search the type at all. A `Scope` value is the client's,
   and a crafted one can name any parent, as a crafted form value can
@@ -147,15 +152,16 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
   which takes no scope. The docs and the skill say so.
 - **`Serve` reads**:
   - `q`, the typed text, trimmed; empty lists the first page;
-  - `offset`, a whole number from 0, else 0;
+  - `offset`, a whole number from 0 to 2³¹−1, else 0, so the next
+    offset can't overflow;
   - the source's `Scope` columns from the query, each one an `Eq`
     filter, each required. A value that doesn't parse for its column's
     kind, or a missing one, is `ErrScope` (400). Any other parameter is
     ignored.
-- **`Serve` answers** 200 and `text/html`, with `Suggestions` and, when a
-  row past the page was found, `Next` (§4). The labels are `i18n.Static`,
+- **`Serve` answers** 200 and `text/html`, with `SuggestionPage` and,
+  when a row past the page was found, the next page's link (§4). The labels are `i18n.Static`,
   since a row's name is data.
-- **`Next`'s link** is local: the request's path with its leading slashes
+- **The next page's link** is local: the request's path with its leading slashes
   collapsed to one, as `tables.Bind` builds addresses. Its query holds
   only `q`, the next `offset` and the `Scope` values.
 - **`LabelOf`** answers `(name, true, nil)` for a row found;
@@ -173,20 +179,20 @@ typing". The list loads its next page as it scrolls.
 
 ```go
 // Suggestions is unchanged in signature. Given more than SuggestionLimit,
-// it still renders the first SuggestionLimit, but no data-ui-more item:
-// a handler that pages renders Next after it.
+// it still renders the first SuggestionLimit, but no data-ui-more item.
 func Suggestions(s ...Suggestion) templ.Component
 
-// Next renders the element that loads the following page when it scrolls
-// into view: inside a combobox's answer, the following options; in a
-// plain list (§6.4), the following items. Its answer is the next page's
-// Suggestions (or items) and, if there are more, another Next.
-func Next(next ui.Link) templ.Component
+// SuggestionPage is Suggestions for a handler that pages: when next isn't
+// nil, its <ul data-ui-suggestions> ends with a hidden item, <li hidden
+// data-ui-next="<link>">, which the combobox reads and removes (W0.2).
+// With a nil next it is Suggestions. W17.
+func SuggestionPage(next ui.Link, s ...Suggestion) templ.Component
 ```
 
 - `SuggestionLimit` stays 20, now a page size.
 - An app's own search handler (without `ui/remote`) works as before. It
-  simply never shows more than one page unless it renders `Next`.
+  simply never shows more than one page unless it answers
+  `SuggestionPage`.
 - **The combobox's markup** changes only in its htmz attributes on
   `<ui-combobox>`:
   ```html
@@ -207,29 +213,35 @@ func Next(next ui.Link) templ.Component
     (htmz Z1). A sign-in page arriving through a redirect holds no
     `data-ui-suggestions`, so it isn't swapped, and
     `htmx:unexpectedResponse` makes the combobox say it couldn't search.
-- **A next page** (W0.2 spikes all of this):
-  - **Where `Next` sits.** `Next` is the popup's last child, after the
-    listbox: a `<div data-ui-next aria-hidden="true">` with no text. So
-    the listbox holds options only (ARIA's required children), and the
-    sentinel is never an option.
-  - **Its attributes**, explicit so none is inherited from
-    `<ui-combobox>`: `hx-get` the next page, `hx-trigger="intersect
-    root:closest .ui-combobox-popup"` (not `once`, so it retries after
-    an error), `hx-target="previous .ui-combobox-options"`,
-    `hx-select="[data-ui-suggestions] > li"`, `hx-swap="beforeend"`,
-    `hx-sync="closest ui-combobox:replace"` (so a newer search replaces a
-    page in flight), and `hx-expect`.
-  - **The next sentinel**, if the page has one, comes with it as an
-    `hx-partial` (htmx 2.0.11) that replaces this one; without one, the
-    script removes this one.
-  - The combobox's `htmx:configRequest` adds `q` only for its own
-    requests (`requester(e) === this`), and the next page's link carries
-    its own `q`.
-  - New options are numbered on (`<input id>-opt-<n>`), the status says
+- **A next page** (spiked in W0.2; §10 says what changed):
+  - **The answer** ends its `<ul data-ui-suggestions>` with `<li hidden
+    data-ui-next="<link>">` when there are more. A hidden item is outside
+    the accessibility tree, so the listbox exposes options only, and it
+    passes the combobox's own `hx-select` like the options.
+  - **The sentinel** is the combobox's, not the server's: an empty
+    `<div class="ui-combobox-more" aria-hidden="true">` after the listbox
+    in the popup, shown only while a next link is known. An
+    `IntersectionObserver` rooted at the popup sees it.
+  - **Loading** is `htmx.ajax("GET", next, {source: the combobox, target:
+    the listbox, swap: "beforeend", select: "[data-ui-suggestions] >
+    li"})`. Its source is the combobox, so it shares the combobox's
+    `hx-sync="this:replace"` queue and its `hx-expect`: a newer search
+    aborts a page in flight, and a page that isn't suggestions is
+    refused. Typing marks a page in flight as replaced at once, so the
+    new search gets its `q`.
+  - The combobox's `htmx:configRequest` adds `q` only to its own
+    searches. A next link carries its own `q` and `offset`. Anything that
+    starts one of its own searches (an input, a `ui-search` from Down,
+    Alt+Down or a restore) marks a page in flight as replaced before the
+    search goes, so the new search always gets its `q` (review 0030, 11).
+  - New options are numbered on (`<input id>-opt-<n>`). The status says
     the new count, and the live region announces "Loading more", then the
-    count.
-  - Down on the last option, while a sentinel is there, loads the next
-    page and moves on to its first option when it arrives.
+    count. A page that fails keeps what is shown; the next scroll
+    retries.
+  - Down on the last option, while a next link is known, loads the next
+    page and moves on to its first option when it arrives. That page's
+    count updates the status without an announcement, so the newly
+    active option is what a screen reader says.
 - **Keys**: `ui.inputs.combobox.more` ("Keep typing to narrow these
   down") is deleted, and its text leaves `data-ui-texts`. A new key,
   `ui.inputs.combobox.loading` ("Loading more"), is announced while a
@@ -265,14 +277,24 @@ it, either by `form=` or by sitting inside it.
   - The Filters button opens it through invoker commands (`commandfor`,
     `command="show-modal"`), with the ui script's fallback where the
     browser lacks them.
-  - **Cancel and Esc undo**: closing without Apply puts every control in
-    the dialog back to its `defaultValue` or `defaultChecked`, which is
-    the submitted state. Pressing Search or a page later never sends a
+  - **Cancel and Esc undo**: closing without Apply puts every native
+    control in the dialog back to its `defaultValue`, `defaultChecked` or
+    `defaultSelected`, which is the submitted state. Then `<ui-table>`
+    dispatches `ui-restore` on each ui element in the dialog
+    (`<ui-combobox>`, `<ui-tristate>`), which puts back its own state:
+    the combobox its server-rendered id (the hidden input's
+    `defaultValue`) and chosen label, the toggle its position. It runs on the
+    dialog's `close` event, which comes a task after the close. Apply is
+    told apart by the form's `submit` event and its submitter inside the
+    dialog. Pressing Search or a page later never sends a
     filter that was cancelled. This is `<ui-table>`'s, on the dialog's
     `close` event.
   - **Apply**: with htmz the answer replaces the whole table, dialog
-    included, so the dialog closes, and the script puts focus back on the
-    Filters button. Without script the page reloads.
+    included, so the dialog closes. Removing an open modal dialog moves
+    focus to the body after the new table connects, so `<ui-table>` puts
+    focus back on the Filters button at `htmx:afterSettle`, as it already
+    restores focus by id (W0.2), unless the new dialog is open. Without
+    script the page reloads.
 - **A bool filter** is the three-state toggle, `<ui-tristate>` (any,
   yes, no). It already is: `tables` declares it with `Bool`, which
   `inputs` renders as a three-state toggle. Inside the dialog, "Any" posts
@@ -283,11 +305,17 @@ it, either by `form=` or by sitting inside it.
     with the same names as today ("Page 3", `aria-current="page"`). A
     disabled end is a disabled button.
   - The size is a number input, `name="<size param>"`, from 1 to the
-    table's largest `Sizes`, a member of the state form.
+    table's largest `Sizes`, a member of the state form. It replaces the
+    hidden size input of server-state §4.1; the sort's stays.
   - A hidden `<size param>.was` holds the size the page was rendered with.
     `Bind` goes back to page 1 when the two differ, so a changed size
     keeps §3.3's rule whichever button submits it. With script, a change
-    of the size submits at once.
+    of the size submits at once. `size.was` is the table's own
+    parameter: it is in `data-ui-own`, `Bind` reads it, and no link or
+    address it builds carries it.
+  - The Search button is the state form's first submit button in tree
+    order, so Enter in any of its controls (the size included) submits
+    as Search, to page 1.
   - `Bind` takes any size from 1 to the largest of `Sizes` (W8), and
     clamps a size outside that range silently, as it already falls back
     on a bad one. The form is `novalidate`, so a bad number never blocks
@@ -295,14 +323,23 @@ it, either by `form=` or by sitting inside it.
   - With `Prefixed()`, the names are `<name>.page` and `<name>.size`.
     `Pager` gains the two parameter names (`PageParam`, `SizeParam`) for
     `Pagination` to render.
+  - `TableOf` renders `Pagination(p).Form("<table>-state")`. Without
+    `Form`, `Pagination` renders links as today (W9).
+- **The pushed address** is the request's, so it carries empty
+  parameters and `size.was` (W0.2). The answer names the normalised
+  address that `Bind` already builds, in `HX-Replace-Url`, so the bar
+  shows `?kind=plush` and not `?q=&kind=plush&stock=&…&size.was=10`.
 - **Sort** stays a set of links in the heads, carrying the state's own
   parameters, as now.
 - **With htmz**, nothing changes in the targets: the state form targets
   the whole table, as server-state §4.1 says, so the tools bar, the
   chips, the dialog and the results all come back together. Its pager
-  buttons are its own submitters. The chips, Clear and the sort links
-  target the results, as today. T10, the live-address merge, stays as
-  it is.
+  buttons are its own submitters. The chips and Clear now target the
+  whole table too, since they and the dialog sit outside the results
+  (review 0030, 2): a removed filter leaves neither a stale chip nor a
+  stale dialog value for the next Search to send again. The sort links
+  target the results, as today. T10, the live-address merge, stays as it
+  is.
 - **Without script**: the same form is a GET submission of the page. The
   filter dialog opens by invoker commands, which every browser ui targets
   has natively. A browser without them and without script can't open
@@ -310,11 +347,11 @@ it, either by `form=` or by sitting inside it.
 - **A rejected state** (`State.Rejected`, a filter that didn't parse)
   renders the chips with their errors in the tools bar, and the filter
   dialog with the errors inside. The script opens it at once
-  (`showModal`) when it holds an error.
+  (`showModal`) when it holds an error, with focus on its first control
+  marked `aria-invalid`.
 - **Unchanged**: `tables`' Go API but `Pager`'s two new fields, the
   parameter names (`q`, `sort`, `page`, `size`, filters), `State`, `View`.
-  `components.Pagination(p)` renders buttons for a table's own pager. A
-  pager outside `TableOf` takes the form it submits (W9).
+  A pager outside `TableOf` takes the form it submits with `Form` (W9).
 
 ## 6. zp's other gaps (amends visual-interface.md §5, §7, §8)
 
@@ -326,12 +363,15 @@ The second reading of zp (ui-inventory.md, addendum of 2026-11-28).
 // LocaleMenu lists the request's locales (i18n.Codes) by native name, as
 // one POST form to set, the app's route that sets i18n's cookie and
 // redirects back with a 303. Each locale is a submit button, name
-// "locale", value its code; a hidden "back" holds the page's local path,
-// which the handler must check is local (handlers' middleware.Redirect
-// does). With two locales it is a single button for the other. A GET
-// never changes a locale (W13, epistemer: "GET must never alter any
-// state"). Boosted, htmz's boostDocumentAttributes carries the new lang
-// and dir (§2); without script it is a plain form post.
+// "locale", value its code; a hidden "back" holds the page's local path
+// and query, which the handler must check is local (handlers'
+// middleware.Redirect does). The script sets "back" from the live address
+// as the form submits, since a table's HX-Replace-Url may have changed it.
+// With two locales it is a single button for the other. A GET never
+// changes a locale (W13, epistemer: "GET must never alter any state"). In
+// a boosted page htmz's boostDocumentAttributes carries the new lang and
+// dir (§2); otherwise, and without script, it is a plain form post and a
+// new page.
 func LocaleMenu(set ui.Link) LocaleMenuSpec
 
 // App and Auth take it in a slot of their bars.
@@ -362,8 +402,9 @@ func (e EmptyStateSpec) Action(c templ.Component) EmptyStateSpec
 
 // Href makes the whole card one link (a tile): its heading holds the
 // link, stretched over the card by CSS, and the rest of the card is its
-// description. A card with Href panics on a block holding another link or
-// a button (no nested interactive content).
+// description. It must hold no other link or button: a templ.Component
+// can't be inspected, so this is documented, and the catalogue's a11y
+// check flags it in stories.
 func (c CardSpec) Href(to ui.Link) CardSpec
 
 // ImageOf is Image with options; Image(src, alt) stays as it is.
@@ -378,8 +419,12 @@ func ID(id string) templ.Component
 ```
 
 - An `Avatar` with `Src` shows its initials when the image fails to load.
-  The initials are always rendered under the image, and ui.js removes an
-  `<img data-ui-avatar>` whose `error` event fires.
+  The initials are rendered with the image and hidden by CSS while it is
+  there, so a transparent image doesn't show them. ui.js removes an
+  `<img data-ui-avatar>` that fails: it hears `error` on the document in
+  the capture phase (the event doesn't bubble), and at start and on
+  `htmx:load` it removes images that failed before it ran (`complete`
+  with no `naturalWidth`).
 - `Column.Image` and `DetailRow`'s image kind take `.Zoom()` through an
   option of their own (W10).
 
@@ -388,9 +433,13 @@ func ID(id string) templ.Component
 ```go
 // forms: SameAs requires the value to equal other's (a confirmation),
 // with the declared error errors.forms.same. forms checks it on the
-// server. Its Attrs give data-ui-same (other's id) and the error's text,
-// translated, in data-ui-texts; the script checks it through
-// setCustomValidity whenever either field changes.
+// server. Its Attrs give data-ui-same, other's name (Control.Path), which
+// the script finds in the same form (<ui-repeat> rewrites it with the
+// names of a cloned item). inputs adds the error's text, translated, to
+// data-ui-texts, as Attrs has no context. The script checks it through
+// setCustomValidity whenever either field changes. It panics on a nil
+// other, on f itself, on another form's field and after Bind, as other
+// declarations do.
 func (f *Field[T]) SameAs(other *Field[T]) *Field[T]
 
 // elements: Busy marks a submit button to disable itself, with a spinner,
@@ -405,39 +454,76 @@ func (b ButtonSpec) Busy() ButtonSpec
   it sets up, and keeps `data-ui-changed`; the CSS hides them only on
   `[data-ui-dirty="ready"]:not([data-ui-changed])`, so without script
   they always show. Undo is `type="reset"`. Save answers with `Reply` and
-  the row's new markup. The shape is a story and a helper,
-  `components.RowForm(id string, action ui.Link)`, W11.
+  the row's new markup. The shape is a story and a helper, W11:
+  ```go
+  // RowForm renders a row's own <form id> (outside the table, as a row
+  // can't hold a form); the row's controls join it by form=. Buttons
+  // renders its Save and Undo.
+  func RowForm(id string, action ui.Link) RowFormSpec
+  func (r RowFormSpec) Buttons() templ.Component
+  ```
 - **Clear all** on a list field: `inputs.Field` renders it for a list
   whose minimum is 0. `<ui-repeat>` removes every item and announces it.
 
 ### 6.4 More for any list
 
-`components.Next` (§4) is also the infinite scroll of a plain list: a
-handler answers a page of items and `Next(link)`. Outside a combobox,
-`Next` renders `hx-trigger="intersect"` (the viewport, or the nearest
-scrolling container), `hx-target="this"`, `hx-select="[data-ui-page] >
-*"` and `hx-swap="outerHTML"`, so the next page's items and its own
-`Next` take the sentinel's place. The handler wraps a page in
-`components.Page(items...)`, which renders `<div data-ui-page>`. A
-`Next` inside `<ui-combobox>` renders §4's attributes instead. Without
-script, `Next` is a "More" link to the next page. Tables keep their
-pager.
+```go
+// Next is the infinite scroll of a plain list: a "More" link to the next
+// page, with its htmz attributes rendered by the server (observe doesn't
+// see attributes a script adds).
+func Next(next ui.Link) templ.Component
+
+// Page wraps a page's items, <div data-ui-page>.
+func Page(items ...templ.Component) templ.Component
+```
+
+`Next` renders `<a href="<next>" hx-get="<next>" hx-trigger="intersect
+once, click"` (the viewport, or the nearest scrolling container),
+`hx-target="this"`, `hx-select="[data-ui-page] > *"`, `hx-swap="outerHTML"`
+and `hx-expect="[data-ui-page]"`. The next page's items and its own `Next`
+take the link's place; a sign-in page or an error is refused, and the
+link stays. The next link's address answers a whole page, its items in
+`Page` inside the app's shell, so the same route serves the link
+without script (a new page) and htmz (which selects the items). Tables
+keep their pager.
 
 ## 7. The script (amends visual-interface.md §10, server-state §7, rich-inputs §6)
 
 | Part | Change |
 |---|---|
 | everything | assumes `globalThis.htmx`; no `globalThis.htmx?` guards |
-| `<ui-combobox>` | drops the htmx watcher (A8's late upgrade), its own debounce timer and the `beforeSwap` answer check; keeps the `htmx:abort` dispatch (now also clearing htmz's `delay:`), the APG keyboard, the commit and the live region; handles `Next` (§4). Expected at about half its size |
+| `<ui-combobox>` | drops the htmx watcher (A8's late upgrade), its own debounce timer and the `beforeSwap` answer check; keeps the `htmx:abort` dispatch (now also clearing htmz's `delay:`), the APG keyboard, the commit and the live region; loads the next page (§4). Expected at about half its size |
 | `<ui-palette>` | shares the combobox's keyboard and listbox module (`listbox.js`) |
 | `<ui-repeat>` | drops `htmx.process` (htmz's `observe`); gains Clear all |
 | `layout.js` | drops the `<html lang dir>` and history code (htmz's `boostDocumentAttributes`) |
 | `actions.js` | drops the forced 422 swap (ui's `responseHandling`) |
-| `<ui-table>` | opens the filter dialog when it holds an error; restores the dialog's controls on Cancel and Esc; puts focus back on the Filters button after Apply; submits the state form when the size changes |
-| new, stateless | the avatar fallback; `data-ui-same`; `data-ui-dirty`; a Busy submit button; a zoomed image's dialog; the no-script `Next` link upgraded to its sentinel |
+| `<ui-table>` | opens the filter dialog when it holds an error; restores the dialog's controls on Cancel and Esc, with `ui-restore` for ui's own elements; puts focus back on the Filters button after Apply; submits the state form when the size changes |
+| new, stateless | the avatar fallback; `data-ui-same`; `data-ui-dirty`; a Busy submit button; a zoomed image's dialog |
 
 The script's budget (12 kB gzip) is measured without htmz, which gets a
 line of its own in the size test.
+
+**Keys** (new; keys are permanent):
+
+| Key | Text |
+|---|---|
+| `ui.inputs.combobox.loading` | Loading more |
+| `ui.components.table.filters` | Filters |
+| `ui.components.table.filters_n` | Filters, %d active |
+| `ui.components.table.filters_of` | Filters of %s |
+| `ui.components.table.cancel` | Cancel |
+| `ui.components.next.more` | More |
+| `ui.components.row.save` | Save |
+| `ui.components.row.undo` | Undo |
+| `ui.elements.image.zoom` | Enlarge %s |
+| `ui.elements.image.download` | Download |
+| `ui.inputs.list.clear` | Clear all |
+| `ui.inputs.list.cleared` | All items removed |
+| `ui.layout.locale.label` | Language |
+
+Apply and Clear keep `ui.components.table.apply` and `clear`; the zoom
+dialog's close is `ui.components.dialog.close`. Deleted:
+`ui.inputs.combobox.more`.
 
 ## 8. What breaks
 
@@ -445,7 +531,7 @@ line of its own in the size test.
   copy and its `htmx-config` meta (F6).
 - An app whose handler answers `Suggestions` with more than 20 items no
   longer gets "keep typing" text: the 21st item and on are dropped. It
-  can render `Next`, or move to `ui/remote`.
+  can answer `SuggestionPage`, or move to `ui/remote`.
 - A table's search no longer runs as you type, and its filters move into
   the dialog. Code doesn't change; tests that read the markup do.
 - `Pagination`'s output is buttons, not links. Goldens change; an app
@@ -456,8 +542,9 @@ line of its own in the size test.
 
 Each question has a default.
 
-Answered by epistemer on 2026-11-28 (W1, W4, W7, W8, W13, W15). The others stand on their defaults
-unless epistemer answers them at the lock.
+Answered by epistemer on 2026-11-28 (W1, W4, W7, W8, W13, W15). The
+others (W2, W3, W5, W6, W9–W12, W14, W16–W18) were locked on their
+defaults on 2026-11-29.
 
 | # | Question | Default |
 |---|---|---|
@@ -476,4 +563,35 @@ unless epistemer answers them at the lock.
 | W13 | Locale links | **A POST form** to one app route, with a button per locale (epistemer: "security first. GET must never alter any state, even if it's the user locale"). The draft's GET is withdrawn |
 | W14 | ui's htmx config keys (§2), merged by key | as listed; an app overriding `responseHandling` keeps the 422 rule itself |
 | W15 | Filters without script in a browser without invoker commands | not reachable; the chips still show and remove them. **Default** (epistemer) |
-| W16 | Where the combobox's next-page sentinel sits | after the listbox, with the next one arriving as an `hx-partial` |
+| W16 | Where the combobox's next-page sentinel sits | after the listbox, the combobox's own, fed by a hidden `data-ui-next` item (W0.2) |
+| W17 | The paging answer of a search (review 0030, 1: `Next` can't tell a combobox's answer from a list's) | `components.SuggestionPage(next, s...)`; `Next` is for plain lists only |
+| W18 | The new keys (§7) | as listed |
+
+## 10. What the spike found (W0.2, 2026-11-28)
+
+`internal/spike`, served by the catalogue at `/spike/combobox` and
+`/spike/table`, on htmz `embed/v0.1.0` (`2.0.11+htmz.0.1.0`), with ui's
+config of §2. It was checked in the browser pane with real keys.
+
+| # | Checked | Result |
+|---|---|---|
+| 1 | htmz from Go, ui's config meta | `htmx.htmz` is `0.1.0`, `observe` and `boostDocumentAttributes` read from the meta, the four `responseHandling` rules in place |
+| 2 | Debounce by `delay:` | two keystrokes, one request |
+| 3 | Esc within the delay | the choice is restored and no request goes: the abort clears htmz's timer |
+| 4 | `hx-expect` against a sign-in redirect | nothing swapped, "Couldn't search. Try again.", the choice kept |
+| 5 | Scrolling to the end | page 2 appended, ids unique, the listbox holds options only, no duplicate `q` |
+| 6 | Down past the last option | loads page 2 and lands on its first option |
+| 7 | A slow page 2, then a newer search | page 2 aborted (status 0); the new search answers alone. **Found:** the new search went without `q` while the script still counted the page as in flight; typing now marks it replaced |
+| 8 | Enter on an option | chooses it; the form isn't submitted |
+| 9 | Pager buttons, Apply, a size change | swapped without a reload; Apply goes to page 1; a new size goes to page 1 through `size.was` |
+| 10 | Cancel after editing a filter | the controls return to the submitted state, so the next page doesn't carry the cancelled filter |
+| 11 | A rejected filter, by address and through htmz | 422 swapped by ui's `responseHandling`; the dialog opens with the error and the chip shows it |
+| 12 | Focus after Apply | **Found:** lost to the body when the open modal dialog is removed; restored at `htmx:afterSettle` |
+| 13 | Script off (a sandboxed iframe without scripts) | the dialog opens by native invoker commands, Apply is a GET submission, page buttons keep the filters |
+| 14 | The pushed address | **Found:** it carries empty parameters and `size.was`; §5 now answers `HX-Replace-Url` with the normalised address |
+| 15 | The next-page sentinel | **Changed:** §4's draft put a server-rendered sentinel after the listbox with inherited-attribute overrides and an `hx-partial` for the next one. The spike's simpler shape replaces it: a hidden item in the answer and a sentinel the combobox owns, loaded with `htmx.ajax` on the combobox's own sync queue |
+
+The spike's combobox is 533 lines against 541: htmz removed about 70
+lines (the watcher, the timer, the answer checks), and paging added about
+60. The palette sharing a listbox module (§7) is where W2 saves more.
+
