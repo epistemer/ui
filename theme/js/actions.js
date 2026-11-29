@@ -1,14 +1,6 @@
-// Actions (server-state-interface.md §4.3, §4.4, §7): a 422 that swaps,
-// the action dialog, and what Reply's events do.
-
-// htmx 2 swaps no 4xx: a 422 is a form with its errors, or Reply.Fail's
-// toast, so it swaps.
-document.addEventListener("htmx:beforeSwap", (e) => {
-	if (e.detail.xhr.status === 422) {
-		e.detail.shouldSwap = true;
-		e.detail.isError = false;
-	}
-});
+// Actions (server-state-interface.md §4.3, §4.4, §7): the action dialog,
+// and what Reply's events do. A 422 swaps through ui's responseHandling
+// (theme.Head's config, A11 §2).
 
 const dialog = () => document.getElementById("ui-action-dialog");
 const body = () => document.getElementById("ui-action-dialog-body");

@@ -7,14 +7,12 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
 
 	"github.com/epistemer/ui/catalog"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/internal/iconlist"
-	"github.com/epistemer/ui/internal/spike"
 	"github.com/epistemer/ui/internal/stories"
 	"github.com/epistemer/ui/internal/toyshop"
 	"github.com/epistemer/ui/theme"
@@ -31,9 +29,8 @@ func newMux(t *theme.Theme) *http.ServeMux {
 		components.ToastSwap(components.Toast(i18n.Static("Three toys are almost out of stock.")).Tone(elements.Warning)).Render(r.Context(), w)
 	})
 	stories.Demo(mux)
-	spike.Mount(mux, t.Head()) // W0.2
-	// The toy shop's tables and actions, a page of their own with htmx.
-	shop := &toyshop.App{Store: toyshop.NewStore(), Theme: t, Scripts: templ.Raw(`<meta name="htmx-config" content='{"includeIndicatorStyles":false,"historyCacheSize":0}'><script src="/assets/htmx.min.js"></script>`)}
+	// The toy shop's tables and actions, a page of their own.
+	shop := &toyshop.App{Store: toyshop.NewStore(), Theme: t}
 	shop.Mount(mux)
 	mux.HandleFunc("GET /icons", func(w http.ResponseWriter, r *http.Request) {
 		var b bytes.Buffer

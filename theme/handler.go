@@ -77,15 +77,22 @@ func (t *Theme) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
-// Head renders the stylesheet, the theme stylesheet and the script, in
-// that order: the theme's tokens come after ui's own, in the same layer.
+// Head renders ui's htmx config, the stylesheet, the theme stylesheet,
+// htmz and ui's script, in that order (amendment A11 §2). The theme's
+// tokens come after ui's own, in the same layer. htmz is a deferred
+// classic script and ui.js a module: both run after parsing, in document
+// order, and htmz processes the page on DOMContentLoaded, after both. An
+// app adds or overrides config keys with its own htmx-config meta after
+// Head; htmz merges them by key, the later winning.
 func (t *Theme) Head() templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		_, hash := t.runtime.current()
 		base := t.prefix + "/" + t.bundle.Hash + "/"
 		_, err := io.WriteString(w,
-			`<link rel="stylesheet" href="`+templ.EscapeString(base+"ui.css")+`">`+
+			`<meta name="htmx-config" content="`+templ.EscapeString(htmxConfig)+`">`+
+				`<link rel="stylesheet" href="`+templ.EscapeString(base+"ui.css")+`">`+
 				`<link rel="stylesheet" href="`+templ.EscapeString(t.prefix+"/theme/"+hash+".css")+`">`+
+				`<script src="`+templ.EscapeString(base+htmzFile)+`" defer></script>`+
 				`<script type="module" src="`+templ.EscapeString(base+"ui.js")+`"></script>`)
 		return err
 	})

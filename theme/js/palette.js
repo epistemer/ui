@@ -343,8 +343,8 @@ if (typeof HTMLElement !== "undefined") {
 			this.#hide();
 			const u = local(href);
 			if (!u) return;
-			if (!globalThis.htmx || !this.#dialog || !this.#body) return location.assign(u.href);
-			globalThis.htmx.ajax("GET", u.pathname + u.search, { target: this.#body, swap: "innerHTML" }).then(() => {
+			if (!this.#dialog || !this.#body) return location.assign(u.href);
+			htmx.ajax("GET", u.pathname + u.search, { target: this.#body, swap: "innerHTML" }).then(() => {
 				if (!this.#dialog.open) this.#dialog.showModal();
 				this.#body.querySelector("input, select, textarea, button")?.focus();
 			});

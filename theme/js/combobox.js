@@ -1,5 +1,9 @@
-// <ui-combobox> (rich-inputs-interface.md §6, rich-inputs-design.md §3.3–§3.4):
-// the APG editable combobox with list autocomplete, searching through htmx.
+// <ui-combobox> (rich-inputs-interface.md §6, amended by A11 §4): the APG
+// editable combobox with list autocomplete, searching through htmz. htmz
+// debounces (hx-trigger delay:), an htmx:abort clears that delay, and
+// hx-expect refuses an answer that isn't suggestions. The script keeps the
+// APG keyboard, the commit and the live region, and loads the next page
+// when the list scrolls to its end or Down passes its last option.
 
 const textsOf = (el) => {
 	try {
@@ -36,12 +40,6 @@ if (typeof HTMLElement !== "undefined") {
 	// requesting element comes from requestConfig.
 	const requester = (e) => e.detail?.requestConfig?.elt ?? e.detail?.elt;
 
-	// Comboboxes that connected before htmx loaded wait here until htmx appears
-	// (a deferred htmx script ordered after ui.js, or one injected later).
-	// htmx processes the whole body when it starts, so the element's own
-	// hx-* attributes need nothing more: the upgrade adds none.
-	const waiting = new Set();
-	let watching = false;
 
 	class UICombobox extends HTMLElement {
 		#up = false;
@@ -56,8 +54,10 @@ if (typeof HTMLElement !== "undefined") {
 		#committed = { value: "", text: "" };
 		#initial = { value: "", text: "" };
 		#dirty = false;
-		#timer = 0;
-		#pending = false;
+		#pending = false; // a search typed, waiting for htmz's delay or in flight
+		#paging = false; // a next page in flight
+		#next = "";
+		#seen = null;
 		#refused = false;
 		#want = 0;
 		#resetAC = null;
@@ -65,6 +65,7 @@ if (typeof HTMLElement !== "undefined") {
 		connectedCallback() {
 			if (this.#up) {
 				this.#bindReset();
+				this.#watchMore();
 				return;
 			}
 			// Without a search link (the gate refused it) it stays the text input
@@ -72,12 +73,6 @@ if (typeof HTMLElement !== "undefined") {
 			if (!this.dataset.uiSearch) return;
 			const input = this.querySelector(":scope > input.ui-input");
 			if (!input) return;
-			// Without htmx yet, wait until it loads instead of staying a plain id input.
-			if (!globalThis.htmx) {
-				waiting.add(this);
-				UICombobox.#watch();
-				return;
-			}
 			this.#upgrade(input);
 		}
 
@@ -140,6 +135,17 @@ if (typeof HTMLElement !== "undefined") {
 				popup.prepend(list);
 			}
 			if (!list.id) list.id = `${id}-options`;
+			// The next-page sentinel: after the listbox, never an option.
+			let more = popup.querySelector(".ui-combobox-more");
+			if (!more) {
+				more = document.createElement("div");
+				more.className = "ui-combobox-more";
+				more.setAttribute("aria-hidden", "true");
+				more.hidden = true;
+				list.after(more);
+			}
+			this.#seen = new IntersectionObserver((es) => es.some((x) => x.isIntersecting) && this.#more(), { root: popup });
+			this.#seen.observe(more);
 			let status = popup.querySelector(".ui-combobox-status");
 			if (!status) {
 				status = document.createElement("p");
@@ -182,6 +188,8 @@ if (typeof HTMLElement !== "undefined") {
 			this.addEventListener("htmx:beforeSwap", this);
 			this.addEventListener("htmx:afterSwap", this);
 			this.addEventListener("htmx:responseError", this);
+			this.addEventListener("htmx:unexpectedResponse", this);
+			this.addEventListener("htmx:beforeRequest", this);
 			this.addEventListener("htmx:sendError", this);
 			popup.addEventListener("pointerdown", (e) => e.preventDefault());
 			popup.addEventListener("click", (e) => {
@@ -212,40 +220,11 @@ if (typeof HTMLElement !== "undefined") {
 		}
 
 		disconnectedCallback() {
-			waiting.delete(this);
 			this.#resetAC?.abort();
 			this.#resetAC = null;
+			this.#seen?.disconnect();
 			this.#cancel();
 			if (this.#popup?.matches(":popover-open")) this.#popup.hidePopover();
-		}
-
-		static #watch() {
-			if (watching) return;
-			watching = true;
-			document.addEventListener("htmx:load", UICombobox.#tryWaiting);
-		}
-
-		// htmx fires htmx:load on the body once it has processed it (and on
-		// each element it swaps in later), so an element inside the event's
-		// target is one htmx now handles.
-		static #tryWaiting(event) {
-			if (!globalThis.htmx) return;
-			const root = event.target instanceof Node ? event.target : null;
-			for (const el of [...waiting]) {
-				if (!el.isConnected) {
-					waiting.delete(el);
-					continue;
-				}
-				if (!root?.contains(el)) continue;
-				waiting.delete(el);
-				if (el.#up || !el.dataset.uiSearch) continue;
-				const input = el.querySelector(":scope > input.ui-input");
-				if (input) el.#upgrade(input);
-			}
-			if (!waiting.size) {
-				document.removeEventListener("htmx:load", UICombobox.#tryWaiting);
-				watching = false;
-			}
 		}
 
 		get #open() {
@@ -304,12 +283,13 @@ if (typeof HTMLElement !== "undefined") {
 		// cancel stops a search waiting or in flight: a choice, a restore or
 		// leaving must not be reopened by an answer arriving later.
 		#cancel() {
-			clearTimeout(this.#timer);
-			this.#timer = 0;
-			const wasPending = this.#pending;
+			const wasPending = this.#pending || this.#paging;
 			this.#pending = false;
+			this.#paging = false;
 			this.#want = 0;
 			this.#refused = true;
+			// htmz: the abort also clears a pending delay:, so a typed search
+			// waiting there never starts.
 			if (wasPending) {
 				const ev = () =>
 					new CustomEvent("htmx:abort", { bubbles: true, cancelable: true, detail: { elt: this } });
@@ -324,6 +304,7 @@ if (typeof HTMLElement !== "undefined") {
 			const changed = value !== this.#hidden.value;
 			this.#cancel();
 			this.#list.replaceChildren(); // the next Down searches afresh
+			this.#setNext("");
 			this.#hidden.value = value;
 			this.#input.value = text;
 			this.#committed = { value, text };
@@ -348,18 +329,8 @@ if (typeof HTMLElement !== "undefined") {
 			this.#clear.hidden = this.#hidden.value === "";
 		}
 
-		#schedule() {
-			this.#cancel();
-			this.#pending = true;
-			this.#timer = setTimeout(() => {
-				this.#timer = 0;
-				this.#search();
-			}, 250);
-		}
-
 		#search() {
-			clearTimeout(this.#timer);
-			this.#timer = 0;
+			this.#cancel(); // a typed search waiting for its delay goes
 			this.#pending = true;
 			this.#refused = false;
 			this.dispatchEvent(new Event("ui-search"));
@@ -384,7 +355,11 @@ if (typeof HTMLElement !== "undefined") {
 					e.stopPropagation();
 					this.#dirty = true;
 					this.#activate(null);
-					this.#schedule();
+					// A next page in flight is replaced by this search (hx-sync
+					// this:replace), so it no longer counts.
+					this.#paging = false;
+					this.#pending = true; // htmz's delay: is running
+					this.#refused = false;
 					break;
 				case "change":
 					e.stopPropagation();
@@ -400,8 +375,14 @@ if (typeof HTMLElement !== "undefined") {
 				case "keydown":
 					this.#key(e);
 					break;
+				case "htmx:beforeRequest":
+					if (requester(e) !== this) return;
+					// A search starting while a next page is in flight replaces it.
+					if (!this.#paging) this.#pending = true;
+					break;
 				case "htmx:configRequest": {
 					if (requester(e) && requester(e) !== this) return;
+					if (this.#paging) break; // the next page's link has its own q
 					const url = new URL(e.detail.path, location.href);
 					url.searchParams.delete("q");
 					e.detail.path = url.pathname + url.search;
@@ -411,28 +392,19 @@ if (typeof HTMLElement !== "undefined") {
 				case "htmx:beforeSwap": {
 					if (requester(e) && requester(e) !== this) return;
 					e.stopPropagation();
-					if (!this.#pending || this.#timer) {
+					if (!this.#pending && !this.#paging) {
 						e.detail.shouldSwap = false;
 						this.#refused = true;
 						return;
 					}
-					const xhr = e.detail?.xhr;
-					const want = new URL(this.dataset.uiSearch, location.href);
-					let got = null;
-					try {
-						if (xhr?.responseURL) got = new URL(xhr.responseURL, location.href);
-					} catch {}
-					const body = String(e.detail?.serverResponse ?? xhr?.responseText ?? "");
-					const ok =
-						xhr?.status === 200 &&
-						got !== null &&
-						got.origin === want.origin &&
-						got.pathname === want.pathname &&
-						body.includes("data-ui-suggestions");
-					if (!ok) {
+					// hx-expect has checked the answer's content (htmz); a search
+					// answers 200, so a 422 that happens to hold suggestions, or
+					// an app's own responseHandling, never fills the list.
+					if (e.detail.xhr?.status !== 200) {
 						e.detail.shouldSwap = false;
 						this.#refused = true;
-						this.#fail();
+						if (this.#paging) this.#pageFailed();
+						else this.#fail();
 						return;
 					}
 					this.#refused = false;
@@ -441,9 +413,14 @@ if (typeof HTMLElement !== "undefined") {
 				case "htmx:afterSwap": {
 					if (requester(e) && requester(e) !== this) return;
 					if (this.#refused) return;
-					this.#activate(null);
+					const paged = this.#paging;
+					if (!paged) this.#activate(null);
+					const nexts = [...this.#list.querySelectorAll("li[data-ui-next]")];
+					const next = nexts.at(-1)?.dataset.uiNext ?? "";
+					nexts.forEach((n) => n.remove());
 					const more = this.#list.querySelector("li[data-ui-more]");
 					more?.remove();
+					const before = this.#active();
 					const items = this.#options();
 					items.forEach((li, i) => {
 						li.id = `${this.#input.id}-opt-${i}`;
@@ -453,22 +430,67 @@ if (typeof HTMLElement !== "undefined") {
 					this.#status.textContent = text;
 					this.#list.hidden = items.length === 0;
 					this.#pending = false;
+					this.#paging = false;
+					this.#setNext(next);
+					if (paged && before) this.#activate(before);
 					const want = this.#want;
 					this.#want = 0;
 					if (document.activeElement !== this.#input) return;
 					this.#show();
-					say(this.#live, this.#status.textContent);
+					// After Down loaded a page, the newly active option is what a
+					// screen reader says; the count updates silently (review 0030).
+					if (!(paged && want)) say(this.#live, this.#status.textContent);
 					if (want) this.#move(want);
 					break;
 				}
+				case "htmx:unexpectedResponse":
 				case "htmx:responseError":
 				case "htmx:sendError":
 					if (requester(e) && requester(e) !== this) return;
 					e.stopPropagation();
-					if (!this.#pending || this.#timer || this.#refused) return;
+					if ((!this.#pending && !this.#paging) || this.#refused) return;
+					if (this.#paging) return void this.#pageFailed();
 					this.#fail();
 					break;
 			}
+		}
+
+		// inFlight: a request is out (not just htmz's delay running).
+		#inFlight() {
+			return this.classList.contains("htmx-request");
+		}
+
+		#setNext(url) {
+			this.#next = url;
+			this.querySelector(".ui-combobox-more").hidden = !url;
+			if (url) this.#watchMore();
+		}
+
+		// watchMore observes the sentinel afresh: an observer reports only
+		// crossings, and observing again reports where it is now, so a
+		// sentinel still in view after a short page or a failure loads.
+		#watchMore() {
+			const more = this.querySelector(".ui-combobox-more");
+			if (!this.#seen || !more) return;
+			this.#seen.unobserve(more);
+			this.#seen.observe(more);
+		}
+
+		// A next page that failed keeps what is shown; the sentinel retries.
+		#pageFailed() {
+			this.#paging = false;
+			this.#want = 0;
+			this.#watchMore();
+		}
+
+		// more loads the next page into the listbox, on this element's sync
+		// queue, so a newer search replaces it (hx-sync this:replace).
+		#more() {
+			if (!this.#next || this.#paging || this.#pending || !this.#open) return;
+			this.#paging = true;
+			this.#refused = false;
+			say(this.#live, this.#t.loading ?? "");
+			htmx.ajax("GET", this.#next, { source: this, target: this.#list, swap: "beforeend", select: "[data-ui-suggestions] > li" });
 		}
 
 		#key(e) {
@@ -479,12 +501,16 @@ if (typeof HTMLElement !== "undefined") {
 			switch (e.key) {
 				case "ArrowDown":
 					stop();
-					if (this.#pending && !this.#timer) {
+					if (this.#inFlight()) {
 						this.#want = e.altKey ? 0 : 1;
 						return;
 					}
+					if (!e.altKey && this.#open && !this.#pending && !this.#paging && this.#active() === this.#options().at(-1) && this.#next) {
+						this.#want = 1;
+						return void this.#more();
+					}
 					if (e.altKey || !this.#open) {
-						if (this.#timer || !this.#options().length) {
+						if (this.#pending || !this.#options().length) {
 							this.#want = e.altKey ? 0 : 1;
 							return void this.#search();
 						}
@@ -496,12 +522,12 @@ if (typeof HTMLElement !== "undefined") {
 				case "ArrowUp":
 					stop();
 					if (e.altKey) return this.#hide();
-					if (this.#pending && !this.#timer) {
+					if (this.#inFlight()) {
 						this.#want = -1;
 						return;
 					}
 					if (!this.#open) {
-						if (this.#timer || !this.#options().length) {
+						if (this.#pending || !this.#options().length) {
 							this.#want = -1;
 							return void this.#search();
 						}

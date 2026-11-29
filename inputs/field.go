@@ -50,6 +50,7 @@ var (
 	comboboxNone    = i18n.Key("ui.inputs.combobox.none", "No matches")
 	comboboxFailed  = i18n.Key("ui.inputs.combobox.failed", "Couldn't search. Try again.")
 	comboboxMore    = i18n.Key("ui.inputs.combobox.more", "Keep typing to narrow these down")
+	comboboxLoading = i18n.Key("ui.inputs.combobox.loading", "Loading more")
 
 	uploadKeep         = i18n.Key("ui.inputs.upload.keep", "Keep %s")
 	uploadRemove       = i18n.Key("ui.inputs.upload.remove", "Remove %s")
@@ -439,6 +440,7 @@ func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 			"none":    comboboxNone.T(ctx),
 			"failed":  comboboxFailed.T(ctx),
 			"more":    comboboxMore.T(ctx),
+			"loading": comboboxLoading.T(ctx),
 		}),
 	}
 	search, _, _, _ := f.c.Remote()
@@ -447,12 +449,21 @@ func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 			s := string(u)
 			a["data-ui-search"] = s
 			a["hx-get"] = s
-			a["hx-trigger"] = "ui-search"
+			// htmz debounces typing; the script's htmx:abort clears that
+			// delay (A11 §4). No "changed": a restore sets the text without an
+			// input event, so htmx's remembered value would go stale and drop
+			// the next search.
+			a["hx-trigger"] = "ui-search, input delay:250ms from:find input[role=combobox]"
 			a["hx-params"] = "none"
 			a["hx-target"] = "find .ui-combobox-options"
 			a["hx-select"] = "[data-ui-suggestions] > li"
 			a["hx-swap"] = "innerHTML"
 			a["hx-sync"] = "this:replace"
+			// A sign-in page or an error page is never shown as results.
+			a["hx-expect"] = "[data-ui-suggestions]"
+			// Inside a table's state form, which pushes its address, a search
+			// must not inherit that.
+			a["hx-push-url"] = "false"
 		}
 	}
 	return a

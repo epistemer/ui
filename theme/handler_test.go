@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -65,6 +66,12 @@ func TestScriptBudget(t *testing.T) {
 	if gz.Len() > budget {
 		t.Errorf("theme/js gzipped size %d bytes exceeds budget %d bytes", gz.Len(), budget)
 	}
+	// htmz gets a line of its own (A11 §7), outside ui's budget.
+	var hz bytes.Buffer
+	hw, _ := gzip.NewWriterLevel(&hz, gzip.BestCompression)
+	hw.Write(htmzScript)
+	hw.Close()
+	t.Logf("htmz: %d bytes raw, %d bytes gzipped", len(htmzScript), hz.Len())
 }
 
 func TestBundle(t *testing.T) {
@@ -83,6 +90,9 @@ func TestBundle(t *testing.T) {
 	}
 	if _, ok := b.Files["ui.js"]; !ok {
 		t.Error("no ui.js")
+	}
+	if !bytes.Equal(b.Files["htmz.min.js"], htmzScript) || !bytes.Contains(htmzScript, []byte(`htmz`)) {
+		t.Error("the bundle's htmz.min.js isn't htmz's embedded build")
 	}
 	again, _ := newBundle()
 	if again.Hash != b.Hash {
@@ -131,10 +141,59 @@ func TestHandler(t *testing.T) {
 	if err := th.Head().Render(context.Background(), &head); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`href="/ui/` + hash + `/ui.css"`, `href="/ui/theme/` + h2 + `.css"`, `<script type="module" src="/ui/` + hash + `/ui.js">`} {
-		if !strings.Contains(head.String(), want) {
+	// In A11 §2's order: the config, the stylesheets, htmz, ui's script.
+	at := -1
+	for _, want := range []string{`<meta name="htmx-config" content="{&#34;includeIndicatorStyles&#34;:false,`, `href="/ui/` + hash + `/ui.css"`, `href="/ui/theme/` + h2 + `.css"`, `<script src="/ui/` + hash + `/htmz.min.js" defer></script>`, `<script type="module" src="/ui/` + hash + `/ui.js">`} {
+		i := strings.Index(head.String(), want)
+		if i < 0 {
 			t.Errorf("head lacks %s:\n%s", want, head.String())
+			continue
 		}
+		if i < at {
+			t.Errorf("head has %s out of order:\n%s", want, head.String())
+		}
+		at = i
+	}
+	if w := get(t, th, "/ui/"+hash+"/htmz.min.js"); w.Code != 200 || w.Header().Get("Cache-Control") != immutable || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") || !bytes.Equal(w.Body.Bytes(), htmzScript) {
+		t.Errorf("htmz.min.js: %d %q %q", w.Code, w.Header().Get("Cache-Control"), w.Header().Get("Content-Type"))
+	}
+}
+
+// ui's config is JSON htmz can read, with the 422 rule ahead of the other
+// 4xx (A11 §2, W14).
+func TestHTMXConfig(t *testing.T) {
+	var c struct {
+		IncludeIndicatorStyles  *bool    `json:"includeIndicatorStyles"`
+		AllowEval               *bool    `json:"allowEval"`
+		HistoryCacheSize        *int     `json:"historyCacheSize"`
+		Observe                 *bool    `json:"observe"`
+		BoostDocumentAttributes []string `json:"boostDocumentAttributes"`
+		ResponseHandling        []struct {
+			Code  string `json:"code"`
+			Swap  bool   `json:"swap"`
+			Error *bool  `json:"error"`
+		} `json:"responseHandling"`
+	}
+	dec := json.NewDecoder(strings.NewReader(htmxConfig))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&c); err != nil {
+		t.Fatal(err)
+	}
+	if c.IncludeIndicatorStyles == nil || *c.IncludeIndicatorStyles || c.AllowEval == nil || *c.AllowEval || c.HistoryCacheSize == nil || *c.HistoryCacheSize != 0 || c.Observe == nil || !*c.Observe {
+		t.Errorf("config: %s", htmxConfig)
+	}
+	if strings.Join(c.BoostDocumentAttributes, " ") != "lang dir" {
+		t.Errorf("boostDocumentAttributes: %v", c.BoostDocumentAttributes)
+	}
+	var codes []string
+	for _, r := range c.ResponseHandling {
+		codes = append(codes, r.Code)
+		if r.Code == "422" && (!r.Swap || r.Error == nil || *r.Error) {
+			t.Errorf("422 must swap without error: %+v", r)
+		}
+	}
+	if strings.Join(codes, " ") != "204 [23].. 422 [45].. ..." {
+		t.Errorf("responseHandling order: %v", codes)
 	}
 }
 

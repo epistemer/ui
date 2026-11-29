@@ -131,7 +131,7 @@ func TestRemoteLabelOfFoundMissErrorAndUnconverted(t *testing.T) {
 	for _, attr := range []string{
 		`data-ui-search="/customers/search"`,
 		`hx-get="/customers/search"`,
-		`hx-trigger="ui-search"`,
+		`hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]"`, `hx-expect="[data-ui-suggestions]"`, `hx-push-url="false"`,
 		`hx-params="none"`,
 		`hx-target="find .ui-combobox-options"`,
 		`hx-select="[data-ui-suggestions] &gt; li"`,

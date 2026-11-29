@@ -38,6 +38,7 @@ order:
 ```html
 <meta name="htmx-config" content='{…ui's config…}'>
 <link rel="stylesheet" href="/<prefix>/<hash>/ui.css">
+<link rel="stylesheet" href="/<prefix>/theme/<hash>.css">
 <script src="/<prefix>/<hash>/htmz.min.js" defer></script>
 <script type="module" src="/<prefix>/<hash>/ui.js"></script>
 ```
@@ -196,13 +197,19 @@ func SuggestionPage(next ui.Link, s ...Suggestion) templ.Component
 - **The combobox's markup** changes only in its htmz attributes on
   `<ui-combobox>`:
   ```html
-  hx-get="…" hx-trigger="ui-search, input changed delay:250ms from:find input[role=combobox]"
+  hx-get="…" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]"
   hx-params="none" hx-target="find .ui-combobox-options"
   hx-select="[data-ui-suggestions] > li" hx-swap="innerHTML"
   hx-sync="this:replace" hx-expect="[data-ui-suggestions]"
+  hx-push-url="false"
   ```
-  - The `delay:` replaces the script's own debounce. htmx's `changed`
-    compares the event's target, the visible input.
+  - The `delay:` replaces the script's own debounce. There is no
+    `changed`: a restore or a choice sets the text without an input
+    event, so htmx's remembered value would go stale and drop the next
+    search that types the same text (W1's review). An `input` event
+    always means the text changed.
+  - A search answers 200. The script refuses any other status, even one
+    whose body holds suggestions.
   - **The script still aborts.** On a commit, a restore, leaving, Esc,
     and just before `ui-search` (Down, Alt+Down), it dispatches
     `htmx:abort` on itself. With htmz that also clears the pending
