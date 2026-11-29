@@ -12,6 +12,49 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W1: theme serves htmz
+
+- `theme.Head` renders ui's htmx-config meta, ui.css, the theme
+  stylesheet, htmz (`github.com/epistemer/htmz/embed` v0.1.0, deferred)
+  and ui.js, under one hash (A11 §2). The config is tested as JSON, with
+  422 ahead of the other 4xx. htmz gets its own line in the size test
+  (17.6 kB gzipped); ui's scripts are 30.3 kB of their 32 kB.
+- The scripts drop their workarounds:
+  - layout.js loses the lang/dir and history code (about 100 lines), and
+    its goja tests go with it; htmz's `boostDocumentAttributes` covers it;
+  - actions.js no longer forces 422 to swap; repeat.js no longer calls
+    `htmx.process`; palette and table assume htmz.
+- `<ui-combobox>` is the spike's, on htmz: the `delay:` trigger, the abort
+  that clears it, `hx-expect`, and paging, which stays inactive until a
+  search answers `data-ui-next` (W2's `SuggestionPage`). Until then the
+  `more` key and `data-ui-more` stay.
+- **Found in the pane:** a combobox inside a table's state form inherited
+  its `hx-push-url`, so a search pushed `/customers/search?q=…` into the
+  address bar. The markup was the same before W1, so this bug predates
+  it. The combobox now sets `hx-push-url="false"`, and A11 §4 lists it.
+- **Review** (Gemini 4 Argon, Medium, about 237k tokens): 7 findings, 6
+  fixed, 1 wrong.
+  - Fixed:
+    - `changed` in the trigger could leave the combobox stuck after a
+      restore, so the trigger drops it (A11 §4 says why);
+    - the sentinel is observed again after each page and failure;
+    - the observer is disconnected when the combobox is removed;
+    - a stale `want` is cleared;
+    - a search answers 200 or is refused;
+    - §2's diagram lists the theme stylesheet.
+  - Wrong: that htmz covers fewer lang/dir cases than layout.js did.
+- **Checked in the pane:**
+  - htmz and its config load from theme;
+  - two keys send one search, and Esc in the delay sends none;
+  - type, Esc and the same letter again searches;
+  - a 422 swaps without an error;
+  - a boosted page sets `dir` and Back restores it;
+  - no new CSP report in the catalogue's frames.
+- The catalogue's own htmx copy, the toy shop's `Scripts` and the W0.2
+  spike are gone. The spike's findings live in A11 §10.
+- **Next.** W2: `ui/remote`, `SuggestionPage`, the toy shop's one-line
+  searches.
+
 ## 2026-11-29 — W0.3: A11 locked
 
 - epistemer locked A11 ([w-interface.md](w-interface.md)) after review

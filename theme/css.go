@@ -58,6 +58,9 @@ func newBundle() (*bundle, error) {
 		}
 		files[path.Base(p)] = b
 	}
+	// htmz (ADR 0016): its bytes join the hash, so a release of either
+	// changes every address.
+	files[htmzFile] = htmzScript
 	return &bundle{Hash: hashFiles(files), Files: files}, nil
 }
 

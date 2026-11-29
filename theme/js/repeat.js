@@ -127,8 +127,8 @@ if (typeof HTMLElement !== "undefined") {
 			rewrite(frag, `${path}[__i__]`, `${path}[${n}]`, `r${++seq}`);
 			this.dataset.uiNext = String(n + 1);
 			const li = frag.firstElementChild;
+			// htmz's observe processes the clone's hx-* (A11 §7).
 			ol.append(frag);
-			if (li) globalThis.htmx?.process(li);
 			const own = li?.querySelector(":scope > fieldset > [data-ui-remove]");
 			if (own) own.hidden = false;
 			this.#renumber();

@@ -134,6 +134,6 @@ document.addEventListener("htmx:configRequest", (e) => {
 document.addEventListener("ui-table-refresh", (e) => {
 	const id = e.detail?.id;
 	const results = id && document.getElementById(id + "-results");
-	if (!results?.dataset.uiUrl || !window.htmx) return;
-	window.htmx.ajax("GET", results.dataset.uiUrl, { target: "#" + results.id, select: "#" + results.id, swap: "outerHTML" });
+	if (!results?.dataset.uiUrl) return;
+	htmx.ajax("GET", results.dataset.uiUrl, { target: "#" + results.id, select: "#" + results.id, swap: "outerHTML" });
 });

@@ -40,10 +40,7 @@ func init() {
 // App serves the shop.
 type App struct {
 	Store *Store
-	Theme *theme.Theme
-	// Scripts are what a page loads beside the theme: htmx, with the
-	// config tables want (historyCacheSize 0). Nil serves pages without.
-	Scripts templ.Component
+	Theme *theme.Theme // its Head loads htmz and ui's config (A11 §2)
 }
 
 // Mount registers the shop's routes on mux, under Prefix.
@@ -92,7 +89,7 @@ func (a *App) gate(next http.Handler) http.Handler {
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, status int, title i18n.Ter, body templ.Component) error {
 	var b bytes.Buffer
-	if err := pageTmpl(a.Theme, a.Scripts, title, body).Render(r.Context(), &b); err != nil {
+	if err := pageTmpl(a.Theme, title, body).Render(r.Context(), &b); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -15,8 +15,8 @@ import (
 	"github.com/epistemer/ui/theme"
 )
 
-templ pageTmpl(th *theme.Theme, scripts templ.Component, title i18n.Ter, body templ.Component) {
-	@layout.Document(title).Head(th.Head(), orNothing(scripts)) {
+templ pageTmpl(th *theme.Theme, title i18n.Ter, body templ.Component) {
+	@layout.Document(title).Head(th.Head()) {
 		@layout.App() {
 			@layout.AppBrand {
 				Bricks & Co

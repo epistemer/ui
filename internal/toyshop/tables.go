@@ -128,11 +128,3 @@ var (
 	OrdersView = components.TableOf(Orders).Cell(oc.Status, statusCell)
 	ToysView   = components.TableOf(Toys)
 )
-
-// orNothing is c, or nothing for nil.
-func orNothing(c templ.Component) templ.Component {
-	if c == nil {
-		return templ.NopComponent
-	}
-	return c
-}
