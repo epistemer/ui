@@ -12,6 +12,16 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — A12: `palette.Page` takes the request (F36)
+
+- epistemer decided F36 on the default (2026-11-29): the shell is
+  `func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component`.
+  It breaks A10's locked signature, so it ships in the next `palette` tag.
+- Built: `palette.Page`, its test (the shell reads `r.URL.Path`),
+  docs/palette-interface.md, the CHANGELOG and the `ui` skill.
+- Next: Confab drops its request-in-context workaround (F36 closes when it
+  does), once `palette` is tagged.
+
 ## 2026-11-29 — W5: the release
 
 - **W4's CI caught a templ failure** that my local runs hid, because I sent

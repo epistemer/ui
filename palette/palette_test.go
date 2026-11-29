@@ -275,9 +275,9 @@ func TestGo(t *testing.T) {
 }
 
 func TestPageWrapsWithoutHTMX(t *testing.T) {
-	shell := func(title i18n.Ter, body templ.Component) templ.Component {
+	shell := func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component {
 		return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-			_, _ = w.Write([]byte("<main data-title=\"" + title.T(ctx) + "\">"))
+			_, _ = w.Write([]byte("<main data-path=\"" + r.URL.Path + "\" data-title=\"" + title.T(ctx) + "\">"))
 			if err := body.Render(ctx, w); err != nil {
 				return err
 			}
@@ -288,7 +288,7 @@ func TestPageWrapsWithoutHTMX(t *testing.T) {
 	p, tr := newPalette(t, palette.Page(shell))
 	w := httptest.NewRecorder()
 	_ = p.Form(w, request(t, tr, "/admin/palette/pt.talks.show/form", false), "pt.talks.show")
-	if !strings.HasPrefix(w.Body.String(), `<main data-title="Show a talk">`) {
+	if !strings.HasPrefix(w.Body.String(), `<main data-path="/admin/palette/pt.talks.show/form" data-title="Show a talk">`) {
 		t.Errorf("page:\n%s", w.Body.String())
 	}
 	w = httptest.NewRecorder()
