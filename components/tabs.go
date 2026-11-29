@@ -58,7 +58,8 @@ func Tab(to ui.Link) TabSpec { return TabSpec{href: links.Href(to)} }
 func (t TabSpec) Current(c bool) TabSpec { t.current = c; return t }
 
 // Disabled shows the tab without a link (aria-disabled), with why as its
-// tooltip (A11 §6.1). It stays focusable, so the tooltip shows.
+// tooltip (A11 §6.1). It stays focusable, so the tooltip shows. A blank why
+// panics at render, as does a tab both Current and Disabled.
 func (t TabSpec) Disabled(why i18n.Ter) TabSpec { t.why = why; return t }
 
 // Attrs adds attributes to the <a>, merged as elements.Merge does; the tab

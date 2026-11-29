@@ -5,6 +5,88 @@ All notable changes to this module. The format follows
 [Semantic Versioning](https://semver.org/).
 
 
+## [v0.7.0] - 2026-11-29
+
+htmz, remote sources, tables as zp, and zp's other gaps: amendment A11
+([w-interface.md](docs/w-interface.md), ADRs 0016 and 0017), locked by
+epistemer on 2026-11-29 after review 0030, with W1, W4, W7, W8, W13 and W15
+answered and the rest on their defaults. ui now requires
+`github.com/epistemer/htmz/embed` v0.1.0. `theme/themeschema` (v0.2.0) and
+`palette` (v0.6.0) are unchanged.
+
+### Added
+- `ui/theme`: `Head` serves htmz (neozp's fork of htmx 2) from the same
+  hashed directory as ui's assets, with ui's `<meta name="htmx-config">`:
+  no indicator styles, no eval, no history cache, htmz's `observe` and
+  `boostDocumentAttributes` (`lang`, `dir`), and a `responseHandling` that
+  swaps 422 (ADR 0016).
+- `ui/remote` (ADR 0017): a source per record type, `New(list, key, label)`
+  with `Search`, `Sort`, `Scope`, `LabelOf` and `Serve`, and `ErrScope`. It
+  is the type's `listing.Labeler` and its whole search handler, which pages
+  20 at a time.
+- `ui/components`: `SuggestionPage`; `Next` and `Page` for any list;
+  `EmptyState`; `RowForm` with `Buttons`; `Tab.Disabled`;
+  `Pagination.Form`.
+- `ui/elements`: `ID`, `ImageOf` with `Zoom`, `Card.Href`, `Button.Busy`.
+- `ui/layout`: `LocaleMenu` (a POST form; a GET never changes a locale,
+  neozp D9), the `AppLocale` and `AuthLocale` slots, and
+  `NavSection.Collapsible`.
+- `ui/forms`: `Field[T].SameAs` and `ErrSame`, checked live by the script.
+- `ui/tables`: `Column.Zoom` and `Cell.Zoom`; `Pager.PageParam` and
+  `SizeParam` (`Pagination` falls back on `page` and `size` when a hand-built
+  Pager names none).
+- The script: the combobox loads the next page as its list scrolls or
+  Down passes its last option; the filter dialog; Clear all on list
+  fields; an avatar's fallback to its initials; the zoom dialog; dirty
+  rows; Busy buttons; the confirmation check. `listbox.js` is shared by
+  the combobox and the palette.
+- Keys: `ui.inputs.combobox.loading`, `ui.components.table.filters`,
+  `filters_n`, `filters_of` and `cancel`, `ui.components.next.more`,
+  `ui.components.row.save` and `undo`, `ui.elements.image.zoom` and
+  `download`, `ui.inputs.list.clear` and `cleared`,
+  `ui.layout.locale.label`; the errors `errors.forms.same` and
+  `errors.remote.scope`.
+
+### Changed
+- Tables work as zp's did (A11 §5):
+  - filters sit in a modal dialog, applied with Apply, and Cancel or Esc
+    restores what was submitted;
+  - search runs on Enter or its button;
+  - the pager's pages are buttons of the state form;
+  - the size is a number input from 1 to the largest of `Sizes`, which
+    `Bind` clamps, with a hidden `size.was` that sends a changed size to
+    page 1;
+  - chips and Clear swap the whole table;
+  - the address is cleaned after a swap;
+  - TableOf's empty states are `EmptyState`.
+- `Pager.Sizes` always lists a paged table's sizes, with a size bound
+  between them as the current one.
+- `<ui-combobox>` runs on htmz: a `delay:` trigger, an abort that clears
+  it, `hx-expect`, and a 200-only answer. It no longer inherits a table's
+  `hx-push-url`.
+- An avatar with `Src` is a `<span role="img">` holding the picture over
+  its initials, so `Attrs` land on the `<span>`.
+- `Suggestions` renders the first `SuggestionLimit` with no more item: a
+  handler that passed `SuggestionLimit+1` rows to show "keep typing" now
+  shows one page; to page, answer `SuggestionPage(next, …)` or move to
+  `ui/remote`.
+- `Bind` accepts any page size from 1 to the largest of `Sizes`, where it
+  took only the sizes on offer.
+- `theme.Head` renders a `<meta name="htmx-config">` first: an app that
+  sets its own `responseHandling` after it replaces the list and must keep
+  the 422 rule.
+
+### Removed
+- The key `ui.inputs.combobox.more` and `Suggestions`' `data-ui-more`
+  item: a handler that pages answers `SuggestionPage`.
+- The script's htmx workarounds:
+  - layout.js's `lang`/`dir` and history code;
+  - actions.js's forced 422 swap;
+  - repeat.js's `htmx.process`;
+  - the combobox's htmx watcher, timer and answer checks.
+- The catalogue's own copy of htmx. An app that loads htmx itself must
+  stop.
+
 ## [v0.6.0] - 2026-11-28
 
 The command palette (neozp H5, neozp ADR 0002): amendment A10

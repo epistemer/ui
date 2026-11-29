@@ -121,8 +121,9 @@ func (c CardSpec) Attrs(a templ.Attributes) CardSpec { c.attrs = Merge(c.attrs, 
 
 // Href makes the whole card one link, a tile (A11 §6.2): its header holds
 // the link, stretched over the card by CSS, and the rest of the card is
-// its description. It needs a CardHeader, which names the link, and must
-// hold no other link or button: a templ.Component can't be inspected, so
+// its description, by aria-describedby. It needs a CardHeader, which names
+// the link (none panics at render; no address renders a plain card), and
+// must hold no other link or button: a templ.Component can't be inspected, so
 // this is documented, and the catalogue's checks flag it in stories.
 func (c CardSpec) Href(to ui.Link) CardSpec { c.href = links.Href(to); return c }
 

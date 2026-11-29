@@ -21,7 +21,8 @@ type ImageSpec struct {
 	zoom bool
 }
 
-// ImageOf starts an image: <img class="ui-image">, alt="" for a nil alt.
+// ImageOf starts an image: <img class="ui-image">, alt="" for a nil alt,
+// and the empty value's dash for no address.
 func ImageOf(src ui.Link, alt i18n.Ter) ImageSpec { return ImageSpec{src: links.Href(src), alt: alt} }
 
 // Zoom wraps the thumbnail in a link to the full image, which works

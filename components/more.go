@@ -27,8 +27,9 @@ var (
 // container; a sign-in page or an error is refused, and the link stays.
 // The next link's address answers a whole page, Page inside the app's
 // shell, so without script it is a new page. A nil link renders nothing.
+// The page a Next loads holds one Page: its select takes the first.
 //
-//	@components.Page(items..., components.Next(nextLink))
+//	@components.Page(append(items, components.Next(nextLink))...)
 func Next(next ui.Link) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		u := links.Href(next)

@@ -35,8 +35,9 @@ type PaginationSpec struct {
 // previous, a window of numbered pages, next and last, and the sizes on
 // offer. Its links swap the pager's Target when it has one. With Form, its
 // pages are submit buttons of that form and the size a number input
-// (A11 §5, W9); TableOf renders it so. Building a pager without a table
-// isn't offered yet.
+// (A11 §5, W9); TableOf renders it so, and an app that renders its table
+// itself calls it with its state form's id. A Pager comes from a table's
+// View: building one without a table isn't offered yet.
 func Pagination(p tables.Pager) PaginationSpec { return PaginationSpec{p: p} }
 
 // Attrs adds attributes to the <nav>, merged as elements.Merge does; it
@@ -56,6 +57,13 @@ func (s PaginationSpec) Form(id string) PaginationSpec {
 }
 
 func (s PaginationSpec) Render(ctx context.Context, w io.Writer) error {
+	// A Pager built by hand may name no parameters: the table's own.
+	if s.p.PageParam == "" {
+		s.p.PageParam = "page"
+	}
+	if s.p.SizeParam == "" {
+		s.p.SizeParam = "size"
+	}
 	return paginationTmpl(s.p, s.attrs, s.form).Render(ctx, w)
 }
 

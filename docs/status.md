@@ -12,6 +12,26 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W5: the release, waiting on W20
+
+- **W4's CI caught a templ failure** that my local runs hid, because I sent
+  templ's output to /dev/null. A comment inside a `switch` in table.templ
+  stopped generation, so TableOf's EmptyState was never generated and the
+  goldens matched old code. It is fixed on W4 (ui#64, merged), and I now
+  read templ's exit status.
+- **The API review** (Gemini 4 Argon, High, about 50k tokens,
+  [0031](reviews/0031-v070-api.md)): 11 findings; 8 fixed (doc comments,
+  `Pagination`'s fallback parameters, the CHANGELOG's callouts), 2 out of
+  scope or kept, and 1 question.
+- **W20, for epistemer.** W10 locks `DetailRow(…).Zoom()`. A row can't wrap
+  its own children, so it could only be the script's: mouse only, with no
+  keyboard or no-script path. `ImageOf(…).Zoom()` as the row's value has
+  both. Default: drop `DetailRow.Zoom` and amend W10.
+- **Ready:** the CHANGELOG for v0.7.0 and the `ui` skill. `theme/themeschema`
+  (v0.2.0) and `palette` (v0.6.0) need no new tag.
+- **Next.** On W20's answer: amend W10 (or build `DetailRow.Zoom`), tag
+  `v0.7.0`, check the proxy.
+
 ## 2026-11-29 — W4: zp's other gaps
 
 - **elements:**

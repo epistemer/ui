@@ -29,8 +29,8 @@ func Suggestions(s ...Suggestion) templ.Component {
 // SuggestionPage is Suggestions for a handler that pages (amendment A11
 // §4, W17): when next isn't nil, the list ends with a hidden item, <li
 // hidden data-ui-next="<link>">, which the combobox reads and removes, and
-// loads when its list scrolls to the end. With a nil next it is
-// Suggestions.
+// loads when its list scrolls to the end. Like Suggestions it renders the
+// first SuggestionLimit. With a nil next it is Suggestions.
 func SuggestionPage(next ui.Link, s ...Suggestion) templ.Component {
 	return suggestions(s, string(links.Href(next)))
 }
