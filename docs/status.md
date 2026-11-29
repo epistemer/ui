@@ -12,6 +12,21 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W0.3: Argon's review of A11
+
+- epistemer locked A11, then withdrew the lock the same day so that the
+  review runs first. The lock commit is reverted on the branch.
+- Gemini 4 Argon (High), about 151k tokens, reviewed A11 after the spike
+  ([0030](reviews/0030-a11-argon.md)). Of 14 findings, 12 changed the
+  draft; two parts were wrong (models searches every column as text, and
+  `Link.With` already scopes a link). Review 0029's fix of `Next`
+  rendering per context was wrong; `SuggestionPage` replaces it.
+- New questions: W17 (`SuggestionPage`) and W18 (the new keys), both with
+  defaults.
+- **Next.** epistemer's lock of A11, then W1.
+- **Waiting on epistemer.** The lock (W17, W18 and the rest on defaults);
+  the D9 audit's A1, A2, H1 and U1.
+
 ## 2026-11-28 — W0.2: the spike of A11 on htmz
 
 - htmz `embed/v0.1.0` is out (Z0–Z2, in htmz). ui requires it now, for
