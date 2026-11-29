@@ -6,7 +6,7 @@
         *
       </span>
     </legend>
-    <ui-repeat data-ui-max="5" data-ui-min="1" data-ui-next="1" data-ui-path="lines" data-ui-texts="{&#34;added&#34;:&#34;Item %d added&#34;,&#34;atLeast&#34;:&#34;Minimum: %d&#34;,&#34;atMost&#34;:&#34;Maximum: %d&#34;,&#34;item&#34;:&#34;Item %d&#34;,&#34;remove&#34;:&#34;Remove item %d&#34;,&#34;removed&#34;:&#34;Item %d removed&#34;}">
+    <ui-repeat data-ui-max="5" data-ui-min="1" data-ui-next="1" data-ui-path="lines" data-ui-texts="{&#34;added&#34;:&#34;Item %d added&#34;,&#34;atLeast&#34;:&#34;Minimum: %d&#34;,&#34;atMost&#34;:&#34;Maximum: %d&#34;,&#34;cleared&#34;:&#34;All items removed&#34;,&#34;item&#34;:&#34;Item %d&#34;,&#34;remove&#34;:&#34;Remove item %d&#34;,&#34;removed&#34;:&#34;Item %d removed&#34;}">
       <ol class="ui-list-items">
         <li class="ui-list-item">
           <fieldset class="ui-group">
@@ -48,7 +48,7 @@
               <legend class="ui-group-legend">
                 Extras
               </legend>
-              <ui-repeat data-ui-max="3" data-ui-min="0" data-ui-next="1" data-ui-path="lines[0].extras" data-ui-texts="{&#34;added&#34;:&#34;Item %d added&#34;,&#34;atLeast&#34;:&#34;Minimum: %d&#34;,&#34;atMost&#34;:&#34;Maximum: %d&#34;,&#34;item&#34;:&#34;Item %d&#34;,&#34;remove&#34;:&#34;Remove item %d&#34;,&#34;removed&#34;:&#34;Item %d removed&#34;}">
+              <ui-repeat data-ui-max="3" data-ui-min="0" data-ui-next="1" data-ui-path="lines[0].extras" data-ui-texts="{&#34;added&#34;:&#34;Item %d added&#34;,&#34;atLeast&#34;:&#34;Minimum: %d&#34;,&#34;atMost&#34;:&#34;Maximum: %d&#34;,&#34;cleared&#34;:&#34;All items removed&#34;,&#34;item&#34;:&#34;Item %d&#34;,&#34;remove&#34;:&#34;Remove item %d&#34;,&#34;removed&#34;:&#34;Item %d removed&#34;}">
                 <ol class="ui-list-items">
                   <li class="ui-list-item">
                     <fieldset class="ui-group">
@@ -93,6 +93,9 @@
                 </template>
                 <button class="ui-button ui-list-add" data-ui-add="" hidden="" type="button">
                   Add to Extras
+                </button>
+                <button class="ui-button ui-list-clear" data-ui-clear="" hidden="" type="button">
+                  Clear all
                 </button>
                 <p class="ui-visually-hidden" role="status"></p>
               </ui-repeat>
@@ -142,7 +145,7 @@
               <legend class="ui-group-legend">
                 Extras
               </legend>
-              <ui-repeat data-ui-max="3" data-ui-min="0" data-ui-next="0" data-ui-path="lines[__i__].extras" data-ui-texts="{&#34;added&#34;:&#34;Item %d added&#34;,&#34;atLeast&#34;:&#34;Minimum: %d&#34;,&#34;atMost&#34;:&#34;Maximum: %d&#34;,&#34;item&#34;:&#34;Item %d&#34;,&#34;remove&#34;:&#34;Remove item %d&#34;,&#34;removed&#34;:&#34;Item %d removed&#34;}">
+              <ui-repeat data-ui-max="3" data-ui-min="0" data-ui-next="0" data-ui-path="lines[__i__].extras" data-ui-texts="{&#34;added&#34;:&#34;Item %d added&#34;,&#34;atLeast&#34;:&#34;Minimum: %d&#34;,&#34;atMost&#34;:&#34;Maximum: %d&#34;,&#34;cleared&#34;:&#34;All items removed&#34;,&#34;item&#34;:&#34;Item %d&#34;,&#34;remove&#34;:&#34;Remove item %d&#34;,&#34;removed&#34;:&#34;Item %d removed&#34;}">
                 <ol class="ui-list-items"></ol>
                 <template>
                   <li class="ui-list-item">
@@ -167,6 +170,9 @@
                 </template>
                 <button class="ui-button ui-list-add" data-ui-add="" hidden="" type="button">
                   Add to Extras
+                </button>
+                <button class="ui-button ui-list-clear" data-ui-clear="" hidden="" type="button">
+                  Clear all
                 </button>
                 <p class="ui-visually-hidden" role="status"></p>
               </ui-repeat>

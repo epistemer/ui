@@ -11,6 +11,7 @@ import (
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/icons"
+	"github.com/epistemer/ui/internal/links"
 )
 
 // BadgeSpec is a badge being described: a short label in its tone's
@@ -107,7 +108,10 @@ var (
 //		@elements.CardHeader { <h2>Orders</h2> }
 //		@elements.CardBody { … }
 //	}
-type CardSpec struct{ attrs templ.Attributes }
+type CardSpec struct {
+	attrs templ.Attributes
+	href  templ.SafeURL
+}
 
 // Card starts a card.
 func Card() CardSpec { return CardSpec{} }
@@ -115,6 +119,35 @@ func Card() CardSpec { return CardSpec{} }
 // Attrs adds attributes to the <section>, merged as Merge does.
 func (c CardSpec) Attrs(a templ.Attributes) CardSpec { c.attrs = Merge(c.attrs, nil, a); return c }
 
+// Href makes the whole card one link, a tile (A11 §6.2): its header holds
+// the link, stretched over the card by CSS, and the rest of the card is
+// its description. It needs a CardHeader, which names the link, and must
+// hold no other link or button: a templ.Component can't be inspected, so
+// this is documented, and the catalogue's checks flag it in stories.
+func (c CardSpec) Href(to ui.Link) CardSpec { c.href = links.Href(to); return c }
+
 func (c CardSpec) Render(ctx context.Context, w io.Writer) error {
-	return ui.Slotted(card(Merge(templ.Attributes{"class": "ui-card"}, nil, c.attrs)), CardHeader, CardBody, CardFooter).Render(ctx, w)
+	own := templ.Attributes{"class": "ui-card"}
+	if c.href != "" {
+		own["data-ui-tile"] = ""
+	}
+	return ui.Slotted(card(Merge(own, []string{"data-ui-tile"}, c.attrs), c.href), CardHeader, CardBody, CardFooter).Render(ctx, w)
+}
+
+// cardNeedsHeader panics on a tile without a header to name its link.
+func cardNeedsHeader(ctx context.Context, href templ.SafeURL) error {
+	if href != "" && !CardHeader.Filled(ctx) {
+		panic("elements: Card().Href with no CardHeader: the header names the card's link")
+	}
+	return nil
+}
+
+var cardID = ui.NewID("card")
+
+// tileDescribed points a tile's link at its body.
+func tileDescribed(ctx context.Context) templ.Attributes {
+	if !CardBody.Filled(ctx) {
+		return nil
+	}
+	return templ.Attributes{"aria-describedby": cardID.Part(ctx, "body")}
 }

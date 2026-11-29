@@ -55,7 +55,7 @@ function* elementsIn(root, deep) {
 function rewrite(root, from, to, suffix) {
 	const ids = new Map();
 	for (const [el, deep] of elementsIn(root, false)) {
-		for (const a of ["name", "data-ui-path"]) {
+		for (const a of ["name", "data-ui-path", "data-ui-same"]) {
 			const v = el.getAttribute(a);
 			if (v && v.startsWith(from)) el.setAttribute(a, rewritePath(v, from, to));
 		}
@@ -93,7 +93,7 @@ if (typeof HTMLElement !== "undefined") {
 			this.#up = true;
 			this.#t = textsOf(this);
 			this.addEventListener("click", this);
-			for (const b of this.#own("[data-ui-add], [data-ui-remove]")) b.hidden = false;
+			for (const b of this.#own("[data-ui-add], [data-ui-remove], [data-ui-clear]")) b.hidden = false;
 			this.#sync();
 		}
 
@@ -115,6 +115,7 @@ if (typeof HTMLElement !== "undefined") {
 			if (!b || b.closest("ui-repeat") !== this || b.getAttribute("aria-disabled") === "true") return;
 			if (b.hasAttribute("data-ui-add")) this.add();
 			else if (b.hasAttribute("data-ui-remove")) this.remove(b.closest("li"));
+			else if (b.hasAttribute("data-ui-clear")) this.clear();
 		}
 
 		add() {
@@ -157,6 +158,16 @@ if (typeof HTMLElement !== "undefined") {
 			say(this.#status(), fmt(this.#t.removed, i + 1));
 		}
 
+		// clear removes every item (A11 §6.3), for a list whose minimum is 0.
+		clear() {
+			if (!this.#items().length) return;
+			for (const li of this.#items()) li.remove();
+			this.dispatchEvent(new Event("change", { bubbles: true }));
+			this.#sync();
+			this.#own("[data-ui-add]")[0]?.focus();
+			say(this.#status(), this.#t.cleared ?? "");
+		}
+
 		#renumber() {
 			this.#items().forEach((li, i) => {
 				const legend = li.querySelector(":scope > fieldset > legend");
@@ -190,6 +201,7 @@ if (typeof HTMLElement !== "undefined") {
 				}
 			};
 			for (const b of this.#own("[data-ui-add]")) set(b, n >= max, fmt(this.#t.atMost, max));
+			for (const b of this.#own("[data-ui-clear]")) b.hidden = n === 0;
 			for (const li of this.#items()) {
 				const rm = li.querySelector(":scope > fieldset > [data-ui-remove]");
 				if (rm) set(rm, n <= min, fmt(this.#t.atLeast, min));

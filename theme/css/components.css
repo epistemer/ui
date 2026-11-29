@@ -858,3 +858,62 @@ button.ui-pagination-end {
 .ui-upload-progress {
 	inline-size: 100%;
 }
+
+/* zp's other gaps (A11 §6.1–§6.4). */
+
+.ui-tab[aria-disabled="true"] {
+	color: var(--ui-color-text-muted);
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+/* An empty state: an icon, a title, a hint, an action. */
+.ui-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--ui-space-2);
+	padding-block: var(--ui-space-6);
+	text-align: center;
+	color: var(--ui-color-text-muted);
+}
+
+.ui-empty-state-icon {
+	font-size: var(--ui-text-xl);
+}
+
+.ui-empty-state-title {
+	margin: 0;
+	font-weight: 600;
+	color: var(--ui-color-text);
+}
+
+.ui-empty-state-hint {
+	margin: 0;
+}
+
+.ui-empty-state-action {
+	margin-block-start: var(--ui-space-2);
+}
+
+/* More of a plain list. */
+.ui-next {
+	display: block;
+	padding-block: var(--ui-space-3);
+	text-align: center;
+}
+
+/* A row's Save and Undo: hidden while nothing changed, once the script
+   has set up; without it they always show. */
+.ui-row-form {
+	display: none;
+}
+
+.ui-row-form-buttons {
+	display: inline-flex;
+	gap: var(--ui-space-1);
+
+	&[data-ui-dirty="ready"]:not([data-ui-changed]) {
+		visibility: hidden;
+	}
+}

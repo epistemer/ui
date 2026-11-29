@@ -91,14 +91,15 @@ templ resultsTmpl(d tableData) {
 		if (d.rejected || d.empty != tables.NotEmpty) && d.size[1] != "" {
 			<input type="hidden" name={ d.size[0] } value={ d.size[1] } form={ d.ids.state }/>
 		}
+		// TableOf's empty states are EmptyState (A11 §6.2).
 		if !d.rejected {
 			switch d.empty {
 				case tables.NoRows:
-					<p class="ui-table-empty">{ tableEmpty.T(ctx) }</p>
+					@EmptyState(tableEmpty).Icon(icons.Inbox()).Attrs(templ.Attributes{"class": "ui-table-empty"})
 				case tables.NoMatch:
-					<p class="ui-table-empty">{ tableNoMatch.T(ctx) } <a id={ d.ids.table + "-empty-link" } href={ d.emptyLink } { d.whole(d.emptyLink)... }>{ tableClear.T(ctx) }</a></p>
+					@EmptyState(tableNoMatch).Icon(icons.SearchX()).Attrs(templ.Attributes{"class": "ui-table-empty"}).Action(emptyLink(d.ids.table+"-empty-link", d.emptyLink, d.whole(d.emptyLink), tableClear))
 				case tables.PastEnd:
-					<p class="ui-table-empty">{ tablePastEnd.T(ctx) } <a id={ d.ids.table + "-empty-link" } href={ d.emptyLink } { d.link(d.emptyLink)... }>{ tableGoLast.T(ctx) }</a></p>
+					@EmptyState(tablePastEnd).Attrs(templ.Attributes{"class": "ui-table-empty"}).Action(emptyLink(d.ids.table+"-empty-link", d.emptyLink, d.link(d.emptyLink), tableGoLast))
 				default:
 					@gridTmpl(d)
 					if len(d.bulk) > 0 && d.selectable {
@@ -189,6 +190,8 @@ templ cellTmpl(c cellData) {
 			@elements.Text(i18n.Static(v.Text))
 		case c.c.Link != "":
 			@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
+		case c.c.Src != "" && c.c.Zoom:
+			@elements.ImageOf(imageLink(c.c.Src), c.c.Alt).Zoom()
 		case c.c.Src != "":
 			@elements.Image(imageLink(c.c.Src), c.c.Alt)
 		case c.c.Amount != nil:
@@ -216,4 +219,8 @@ templ cellTmpl(c cellData) {
 		default:
 			@elements.Text(i18n.Static(v.Text))
 	}
+}
+
+templ emptyLink(id string, href templ.SafeURL, attrs templ.Attributes, text i18n.Ter) {
+	<a id={ id } href={ href } { attrs... }>{ text.T(ctx) }</a>
 }

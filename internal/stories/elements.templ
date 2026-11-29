@@ -257,3 +257,53 @@ templ headings() {
 		Small, level 3
 	}
 }
+
+// zp's other gaps (A11 §6.2, §6.3).
+
+templ idBadges() {
+	<p class="catalog-row">
+		Order
+		@elements.ID("1042")
+	</p>
+}
+
+templ zoomImages() {
+	<div class="catalog-row">
+		@elements.ImageOf(ui.URL("/shop/files/box-png"), i18n.Static("The gift box")).Zoom()
+		@elements.ImageOf(ui.URL("/shop/files/box-png"), i18n.Static("The gift box, small"))
+	</div>
+}
+
+templ tileCards() {
+	<div class="catalog-row">
+		@elements.Card().Href(ui.URL("/shop/orders")) {
+			@elements.CardHeader {
+				@elements.Heading(2).Size(elements.Small) {
+					Orders
+				}
+			}
+			@elements.CardBody {
+				<p>Twelve are waiting to ship.</p>
+			}
+		}
+		@elements.Card().Href(ui.URL("/stores")) {
+			@elements.CardHeader {
+				@elements.Heading(2).Size(elements.Small) {
+					Stores
+				}
+			}
+			@elements.CardBody {
+				<p>Three open today.</p>
+			}
+		}
+	</div>
+}
+
+templ busyButtons() {
+	<form class="catalog-row" method="post" action="/demo/locale">
+		<input type="hidden" name="locale" value="en"/>
+		@elements.Button().Submit().Busy() {
+			Save the store
+		}
+	</form>
+}

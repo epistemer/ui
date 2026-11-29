@@ -1,0 +1,41 @@
+package layout
+
+import (
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/icons"
+)
+
+templ localeMenu(set templ.SafeURL, codes []i18n.Locale, current string) {
+	<form class="ui-locale-menu" method="post" action={ set } data-ui-locale-menu>
+		<input type="hidden" name="back" value=""/>
+		if len(codes) == 2 {
+			{{ o := other(codes, current) }}
+			@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Submit().Attrs(templ.Attributes{"name": "locale", "value": o.Code}) {
+				@icons.Languages()
+				<span class="ui-visually-hidden">{ localeLabel.T(ctx) }:</span>
+				<span lang={ o.Code } dir={ localeDir(o) }>{ o.NativeName }</span>
+			}
+		} else {
+			@components.Menu(localeLabel) {
+				@components.MenuTrigger {
+					@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(localeLabel).Attrs(components.MenuTrigger.Value(ctx)) {
+						@icons.Languages()
+					}
+				}
+				@components.MenuItems {
+					for _, c := range codes {
+						<button { localeItemAttrs(c, current)... }>
+							<span class="ui-scheme-check">
+								@icons.Check()
+							</span>
+							<span lang={ c.Code } dir={ localeDir(c) }>{ c.NativeName }</span>
+						</button>
+					}
+				}
+			}
+		}
+	</form>
+}

@@ -1,0 +1,52 @@
+package components
+
+import (
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/icons"
+)
+
+templ nextLink(u templ.SafeURL) {
+	<a class="ui-next" href={ u } hx-get={ string(u) } hx-trigger="intersect once, click" hx-target="this" hx-select="[data-ui-page] > *" hx-swap="outerHTML ignoreTitle:true" hx-expect="[data-ui-page]" hx-push-url="false">{ nextMore.T(ctx) }</a>
+}
+
+templ pageItems(items []templ.Component) {
+	<div data-ui-page>
+		for _, it := range items {
+			@it
+		}
+	</div>
+}
+
+templ emptyState(attrs templ.Attributes, e EmptyStateSpec) {
+	<div { attrs... }>
+		if e.icon != nil {
+			<span class="ui-empty-state-icon" aria-hidden="true">
+				@e.icon
+			</span>
+		}
+		<p class="ui-empty-state-title">{ e.title.T(ctx) }</p>
+		if e.hint != nil {
+			<p class="ui-empty-state-hint">{ e.hint.T(ctx) }</p>
+		}
+		if e.action != nil {
+			<div class="ui-empty-state-action">
+				@e.action
+			</div>
+		}
+	</div>
+}
+
+templ rowForm(id string, action templ.SafeURL) {
+	<form id={ id } class="ui-row-form" method="post" action={ action } hx-post={ string(action) } hx-swap="none" data-ui-dirty></form>
+}
+
+templ rowFormButtons(id string) {
+	<span class="ui-row-form-buttons" data-ui-row-form={ id }>
+		@elements.Button().Submit().Size(elements.Small).Busy().Attrs(templ.Attributes{"form": id, "id": id + "-save"}) {
+			@icons.Check()
+			{ rowSave.T(ctx) }
+		}
+		// A reset, which Button doesn't render: the same look by its classes.
+		<button type="reset" class="ui-button" data-variant="ghost" data-tone="neutral" data-size="s" form={ id } id={ id + "-undo" }>{ rowUndo.T(ctx) }</button>
+	</span>
+}

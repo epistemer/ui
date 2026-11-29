@@ -360,3 +360,25 @@
 	flex-wrap: wrap;
 	gap: var(--ui-space-2);
 }
+
+/* A collapsible navigation section (A11 §6.1). */
+details.ui-nav-section > summary.ui-nav-section-label {
+	cursor: pointer;
+	list-style-position: inside;
+}
+
+/* The locale menu (A11 §6.1). */
+.ui-locale-menu {
+	display: inline-flex;
+	margin: 0;
+}
+
+.ui-locale-item {
+	text-align: start;
+}
+
+.ui-auth-locale {
+	display: flex;
+	justify-content: flex-end;
+	padding: var(--ui-space-3);
+}

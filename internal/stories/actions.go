@@ -74,6 +74,8 @@ func reassignForm() (*forms.Form, *forms.Field[string]) {
 // form (an Open action, failing once with a 422), a refund (a request
 // answered with a toast), and a refusal (Reply.Fail).
 func Demo(mux *http.ServeMux) {
+	mux.HandleFunc("POST /demo/locale", demoLocale)
+	mux.HandleFunc("GET /demo/toys", demoToys)
 	mux.HandleFunc("GET /demo/reassign", func(w http.ResponseWriter, r *http.Request) {
 		f, _ := reassignForm()
 		reassignPage(f, components.InActionDialog(r)).Render(r.Context(), w)

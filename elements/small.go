@@ -81,19 +81,16 @@ func (a AvatarSpec) Render(ctx context.Context, w io.Writer) error {
 	if a.size != Medium {
 		own["data-size"] = string(a.size)
 	}
-	if a.src != "" {
-		own["src"] = a.src
-		own["alt"] = name
-		if a.decorative {
-			own["alt"] = ""
-		}
-		return imgTag(Merge(own, avatarOwned, a.attrs)).Render(ctx, w)
-	}
 	if a.decorative {
 		own["aria-hidden"] = "true"
 	} else {
 		own["role"] = "img"
 		own["aria-label"] = name
+	}
+	if a.src != "" {
+		// The picture over its initials, which CSS hides while it is there;
+		// ui.js removes a picture that fails to load (A11 §6.2).
+		return avatarPicture(Merge(own, avatarOwned, a.attrs), a.src, initials(name)).Render(ctx, w)
 	}
 	return textSpan(Merge(own, avatarOwned, a.attrs), initials(name)).Render(ctx, w)
 }

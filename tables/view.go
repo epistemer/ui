@@ -73,6 +73,7 @@ type Cell struct {
 	Amount i18n.Ter
 	Src    templ.SafeURL // an Image column's address
 	Alt    i18n.Ter      // its alternative text
+	Zoom   bool          // its thumbnail links to the full image (A11 §6.2)
 	Mark   string        // the search text, in a searchable text cell
 	Label  bool          // the row's label cell
 }
@@ -472,7 +473,7 @@ func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 			cell.Amount = c.amount(r)
 		}
 		if c.src != nil {
-			cell.Src, cell.Alt = links.Href(c.src(r)), c.alt(r)
+			cell.Src, cell.Alt, cell.Zoom = links.Href(c.src(r)), c.alt(r), c.zoom
 		}
 		if c.searchable {
 			cell.Mark = search

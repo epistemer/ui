@@ -13,4 +13,7 @@ var (
 	boolNo         = i18n.Key("ui.elements.bool.no", "No")
 	emptyNone      = i18n.Key("ui.elements.empty.none", "None")
 	spinnerLoading = i18n.Key("ui.elements.spinner.loading", "Loading")
+	imageZoom      = i18n.Key("ui.elements.image.zoom", "Enlarge %s")
+	imageDownload  = i18n.Key("ui.elements.image.download", "Download")
+	dialogClose    = i18n.Key("ui.components.dialog.close", "Close") // the zoom dialog's, as components' dialogs
 )

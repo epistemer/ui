@@ -12,6 +12,100 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 
 
+## 2026-11-29 — W4: zp's other gaps
+
+- **elements:**
+  - `ID`;
+  - `ImageOf` with `Zoom`, a link to the full image that the script opens
+    in a dialog with a download link;
+  - `Card().Href`, a tile whose header holds the stretched link;
+  - an avatar's picture over its initials, removed by the script when it
+    fails to load;
+  - `Button().Busy()`, with `hx-disabled-elt="this"`, and disabled a task
+    after a submit that htmz didn't take.
+- **components:**
+  - `EmptyState`, which TableOf's empty states now render;
+  - `Next` and `Page` for any list;
+  - `RowForm` with `Buttons` (Save and Undo, shown only while the row has
+    changed);
+  - `Tab().Disabled(why)`;
+  - `tables.Col(…).Image(…).Zoom()`.
+- **layout:**
+  - `LocaleMenu`, a POST form: one button for two locales, else a menu of
+    radios;
+  - the `AppLocale` and `AuthLocale` slots;
+  - `NavSection(…).Collapsible()`, a `<details>` that is open when it
+    holds the current item.
+- **forms and inputs:**
+  - `Field[T].SameAs` with `ErrSame`, checked after every field has its
+    value, and skipped when either field is inactive;
+  - `data-ui-same` for the live check, which `<ui-repeat>` rewrites in
+    clones;
+  - Clear all on a list whose minimum is 0.
+- **Scripts:** a new `extras.js` and Clear all in repeat.js; 32.6 of
+  32.8 kB gzipped, which leaves W5 almost no room.
+- **Stories:**
+  - new: `elements/id`, `elements/image`, `elements/card` tiles,
+    `elements/button` busy, `inputs/field` same-as, `components/tabs`
+    disabled, `components/empty-state`, `components/next`,
+    `components/row-form`, `layout/app` gaps (collapsible sections, the
+    locale menu, an account menu), `layout/auth` locale;
+  - the stories have their own Translator with three locales;
+  - demo routes: `POST /demo/locale` and `GET /demo/toys`.
+- **Found in the pane:**
+  - Next outside its `Page` was dropped by the select, so page 3 never
+    loaded. Next is now `Page`'s last item, and the swap ignores the
+    answer's title;
+  - Undo hid itself with focus on it, so focus now moves to the row's
+    first control.
+- **Clarifications in A11 §6:**
+  - without script, the locale menu's `back` is empty and the handler
+    uses the Referer, since ui has no request at render;
+  - DetailRow's zoom is an `ImageOf(…).Zoom()` value;
+  - the avatar's markup;
+  - Next inside Page.
+- **Checked in the pane:**
+  - Next pages 1 to 3 by click (the hidden pane runs no
+    IntersectionObserver), keeping the title and the address;
+  - zoom by keyboard: Enter opens it, Esc removes it, and focus returns;
+  - a broken avatar picture shows its initials;
+  - SameAs mismatch, match and re-check;
+  - Clear all removes, announces and focuses Add;
+  - a dirty row's buttons show, then hide on Undo;
+  - the collapsible sections are open as expected;
+  - the locale menu by keyboard sets the cookie and goes back with a 303;
+  - `//evil` goes to `/`, and a GET changes nothing.
+- **Review** (Gemini 4 Argon, Medium, about 50k tokens): 15 findings,
+  11 fixed, 4 wrong or left as they are.
+  - Fixed:
+    - the locale menu's `back` is set in the capture phase, before htmz
+      reads a boosted form;
+    - after Save swaps a row, its new buttons are marked;
+    - Busy checks again whether the submit was prevented, and its spinner
+      also shows while htmz disables it;
+    - the live SameAs check is strict, as the server is, and re-checks on
+      reset;
+    - SameAs compares with `Equal` first;
+    - a tile's link is described by its body, and its focus ring shows
+      only for keyboard focus;
+    - a collapsible section's `open` belongs to the caller unless it holds
+      the current item;
+    - the avatar's picture is `aria-hidden`, and a picture that failed
+      early is found by `decode()` (an SVG without a size has no
+      `naturalWidth`);
+    - `Tab` both Current and Disabled panics;
+    - a zoomed image without alternative text isn't zoomed (a row's data
+      mustn't panic);
+    - Clear all does nothing on an empty list and tells the form.
+  - Wrong or kept:
+    - SameAs inside a list item works (new test);
+    - the zoom dialog's MutationObserver stays: its `close` event waits
+      for rendering;
+    - `<details>` is the disclosure pattern, so it has no group role;
+    - bbolt is a direct requirement of `internal/stories`.
+  - ui's scripts are at 32.7 of 32.8 kB.
+- **Next.** W5: release v0.7.0.
+
 ## 2026-11-29 — W3: tables as zp
 
 - **`tables`:**

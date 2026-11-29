@@ -23,6 +23,8 @@ var (
 	AppNav   = ui.NewSlot()
 	AppBar   = ui.NewSlot()
 	AppMain  = ui.NewSlot()
+	// AppLocale holds a LocaleMenu, at the start of the bar's end (A11 §6.1).
+	AppLocale = ui.NewSlot()
 )
 
 // AppSpec is the app shell being described: a bar with the brand, the
@@ -51,7 +53,7 @@ func (a AppSpec) Attrs(at templ.Attributes) AppSpec {
 }
 
 func (a AppSpec) Render(ctx context.Context, w io.Writer) error {
-	return ui.Slotted(app(a), AppBrand, AppNav, AppBar, AppMain).Render(ctx, w)
+	return ui.Slotted(app(a), AppBrand, AppNav, AppBar, AppLocale, AppMain).Render(ctx, w)
 }
 
 func requireMain(ctx context.Context) error {
@@ -105,12 +107,17 @@ var navSectionID = ui.NewID("nav-section")
 // NavSectionSpec is a named group of navigation items. Children are the
 // items.
 type NavSectionSpec struct {
-	label i18n.Ter
-	attrs templ.Attributes
+	label       i18n.Ter
+	collapsible bool
+	attrs       templ.Attributes
 }
 
 // NavSection starts a group named label.
 func NavSection(label i18n.Ter) NavSectionSpec { return NavSectionSpec{label: label} }
+
+// Collapsible makes the section a disclosure (<details>) that is open when
+// one of its items is Current (A11 §6.1).
+func (n NavSectionSpec) Collapsible() NavSectionSpec { n.collapsible = true; return n }
 
 // Attrs adds attributes to the group's <div>, merged as elements.Merge
 // does; the group keeps role and aria-labelledby.
@@ -132,6 +139,17 @@ func (n NavSectionSpec) Render(ctx context.Context, w io.Writer) error {
 	}
 	if len(bytes.TrimSpace(buf.Bytes())) == 0 {
 		return nil
+	}
+	if n.collapsible {
+		open := bytes.Contains(buf.Bytes(), []byte(`aria-current="page"`))
+		// Open with the current item; otherwise a caller may open it by Attrs.
+		own := templ.Attributes{"class": "ui-nav-section", "data-ui-collapsible": ""}
+		owned := []string{"role", "aria-labelledby"}
+		if open {
+			own["open"] = true
+			owned = append(owned, "open")
+		}
+		return navDisclosure(elements.Merge(own, owned, n.attrs), n.label, templ.Raw(buf.String())).Render(ctx, w)
 	}
 	return navSection(n, templ.Raw(buf.String())).Render(ctx, w)
 }

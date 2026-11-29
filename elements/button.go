@@ -32,6 +32,7 @@ type ButtonSpec struct {
 	disabled bool
 	label    i18n.Ter
 	reason   i18n.Ter // Unavailable's
+	busy     bool
 	attrs    templ.Attributes
 }
 
@@ -54,6 +55,11 @@ func (b ButtonSpec) Href(l ui.Link) ButtonSpec { b.href = links.Href(l); return 
 
 // Submit makes it submit its form. A link can't submit; Render panics.
 func (b ButtonSpec) Submit() ButtonSpec { b.submit = true; return b }
+
+// Busy marks a submit button to disable itself, with a spinner, while its
+// form submits without htmz (A11 §6.3); an htmz request disables it with
+// hx-disabled-elt="this".
+func (b ButtonSpec) Busy() ButtonSpec { b.busy = true; return b }
 
 // Disabled disables it when d is true.
 func (b ButtonSpec) Disabled(d bool) ButtonSpec { b.disabled = d; return b }
@@ -99,6 +105,10 @@ func (b ButtonSpec) attributes(ctx context.Context) templ.Attributes {
 	case b.submit:
 		own["type"] = "submit"
 		own["disabled"] = b.disabled
+		if b.busy {
+			own["data-ui-busy"] = ""
+			own["hx-disabled-elt"] = "this"
+		}
 	default:
 		own["type"] = "button"
 		own["disabled"] = b.disabled
@@ -115,6 +125,9 @@ func (b ButtonSpec) attributes(ctx context.Context) templ.Attributes {
 func (b ButtonSpec) Render(ctx context.Context, w io.Writer) error {
 	if b.href != "" && b.submit && b.reason == nil {
 		panic(fmt.Sprintf("elements: Button with href %q can't submit", b.href))
+	}
+	if b.busy && !b.submit {
+		panic("elements: Button().Busy() without Submit: only a submit button waits for its form")
 	}
 	checkVariant("Button", b.variant)
 	checkSize("Button", b.size)

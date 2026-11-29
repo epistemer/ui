@@ -12,4 +12,5 @@ var (
 	schemeSystem  = i18n.Key("ui.layout.scheme.system", "System")
 	schemeLight   = i18n.Key("ui.layout.scheme.light", "Light")
 	schemeDark    = i18n.Key("ui.layout.scheme.dark", "Dark")
+	localeLabel   = i18n.Key("ui.layout.locale.label", "Language")
 )

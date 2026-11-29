@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"github.com/epistemer/i18n"
+
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
@@ -22,8 +24,9 @@ templ app(a AppSpec) {
 					@AppBrand.Place()
 				</div>
 			}
-			if AppBar.Filled(ctx) {
+			if AppBar.Filled(ctx) || AppLocale.Filled(ctx) {
 				<div class="ui-app-bar-end">
+					@AppLocale.Place()
 					@AppBar.Place()
 				</div>
 			}
@@ -56,4 +59,11 @@ templ navSection(n NavSectionSpec, content templ.Component) {
 			@content
 		</div>
 	}
+}
+
+templ navDisclosure(attrs templ.Attributes, label i18n.Ter, content templ.Component) {
+	<details { attrs... }>
+		<summary class="ui-nav-section-label">{ label.T(ctx) }</summary>
+		@content
+	</details>
 }

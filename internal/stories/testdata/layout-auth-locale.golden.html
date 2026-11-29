@@ -1,0 +1,92 @@
+<div class="ui-auth">
+  <div class="ui-auth-locale">
+    <form action="/demo/locale" class="ui-locale-menu" data-ui-locale-menu="" method="post">
+      <input name="back" type="hidden" value="">
+      <ui-menu class="ui-menu">
+        <button aria-controls="menu--t-1" aria-haspopup="menu" aria-label="Language" class="ui-button" data-tone="neutral" data-variant="ghost" id="menu--t-1-trigger" popovertarget="menu--t-1" type="button">
+          <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <path d="m5 8 6 6"></path>
+            <path d="m4 14 6-6 2-3"></path>
+            <path d="M2 5h12"></path>
+            <path d="M7 2h1"></path>
+            <path d="m22 22-5-10-5 10"></path>
+            <path d="M14 18h6"></path>
+          </svg>
+        </button>
+        <div aria-labelledby="menu--t-1-trigger" class="ui-menu-popover" id="menu--t-1" popover="" role="menu">
+          <button aria-checked="false" class="ui-menu-item ui-locale-item" name="locale" role="menuitemradio" tabindex="-1" type="submit" value="ar-EG">
+            <span class="ui-scheme-check">
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            <span dir="rtl" lang="ar-EG">
+              العربية
+            </span>
+          </button>
+          <button aria-checked="true" class="ui-menu-item ui-locale-item" name="locale" role="menuitemradio" tabindex="-1" type="submit" value="en">
+            <span class="ui-scheme-check">
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            <span dir="ltr" lang="en">
+              English
+            </span>
+          </button>
+          <button aria-checked="false" class="ui-menu-item ui-locale-item" name="locale" role="menuitemradio" tabindex="-1" type="submit" value="fr">
+            <span class="ui-scheme-check">
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            <span dir="ltr" lang="fr">
+              Français
+            </span>
+          </button>
+        </div>
+      </ui-menu>
+    </form>
+  </div>
+  <main class="ui-auth-card" id="ui-main" tabindex="-1">
+    <h1 class="ui-auth-title">
+      Sign in
+    </h1>
+    <div class="ui-auth-body">
+      <p>
+        Sign in with your email.
+      </p>
+    </div>
+  </main>
+  <ui-toasts aria-live="polite" class="ui-toasts" id="ui-toasts" popover="manual"></ui-toasts>
+  <dialog aria-describedby="ui-confirm-question" aria-labelledby="ui-confirm-title" class="ui-dialog" data-ui-confirm-dialog="" id="ui-confirm">
+    <header class="ui-dialog-header">
+      <h2 class="ui-dialog-title" id="ui-confirm-title">
+        Are you sure?
+      </h2>
+    </header>
+    <div class="ui-dialog-body">
+      <p id="ui-confirm-question"></p>
+    </div>
+    <footer class="ui-dialog-actions">
+      <button autofocus="" class="ui-button" command="close" commandfor="ui-confirm" data-tone="neutral" data-variant="ghost" type="button" value="cancel">
+        Cancel
+      </button>
+      <button class="ui-button" command="close" commandfor="ui-confirm" data-tone="danger" type="button" value="confirm">
+        Confirm
+      </button>
+    </footer>
+  </dialog>
+  <form hidden="" id="ui-action-form" method="post"></form>
+  <dialog aria-label="Action" class="ui-dialog ui-action-dialog" id="ui-action-dialog">
+    <div class="ui-action-dialog-close">
+      <button aria-label="Close" class="ui-button" command="close" commandfor="ui-action-dialog" data-size="s" data-tone="neutral" data-variant="ghost" type="button" value="">
+        <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="ui-action-dialog-body" id="ui-action-dialog-body"></div>
+  </dialog>
+</div>

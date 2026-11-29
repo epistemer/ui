@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"mime/multipart"
+	"reflect"
 	"strings"
 
 	"github.com/epistemer/errors"
@@ -43,6 +44,7 @@ type field struct {
 	set                      bool // Set was called: As would lose the value
 	search                   interface{ URL() string }
 	labeler                  listing.Labeler
+	same                     *field // SameAs's other field
 	stored                   []files.Stored
 	keep                     map[string]bool // posted keep keys after Bind; nil before
 
@@ -198,6 +200,44 @@ func (h *Field[T]) Is(rules ...rule.Rule[T]) *Field[T] {
 			st.attrs = append(st.attrs, [2]string{k, v})
 		}
 	}
+	return h
+}
+
+// SameAs requires the value to equal other's, a confirmation (A11 §6.3),
+// with the declared error ErrSame. forms checks it on the server, after
+// every field has its value; an empty confirmation of a filled field
+// fails too. Its Attrs give data-ui-same, other's name (Control.Path),
+// which ui's script finds in the same form to check it live. It panics on
+// a nil other, on the field itself, on another form's field and after
+// Bind.
+func (h *Field[T]) SameAs(other *Field[T]) *Field[T] {
+	fd := h.builder("SameAs")
+	if other == nil {
+		panic(fmt.Sprintf("forms: SameAs(nil) on field %q", fd.name))
+	}
+	od := other.use("SameAs")
+	switch {
+	case od == fd:
+		panic(fmt.Sprintf("forms: SameAs on field %q with itself", fd.name))
+	case od.form != fd.form:
+		panic(fmt.Sprintf("forms: SameAs on field %q with %q, a field of another form or group", fd.name, od.name))
+	case fd.same != nil:
+		panic(fmt.Sprintf("forms: SameAs twice on field %q", fd.name))
+	}
+	fd.same = od
+	fd.form.Check(func(context.Context) error {
+		// An inactive field is neither checked nor compared with.
+		memo := map[any]bool{}
+		if fd.err != nil || od.err != nil || !fd.active(memo) || !od.active(memo) {
+			return nil
+		}
+		mine, ok := h.Get()
+		theirs, theirsOK := other.Get()
+		if ok != theirsOK || ok && !same(mine, theirs) {
+			fd.err = ErrSame
+		}
+		return nil
+	})
 	return h
 }
 
@@ -523,4 +563,13 @@ func (fd *field) conversionError() error {
 		return d.Wrap(fd.convErr)
 	}
 	return fmt.Errorf("%w: %w", fd.invalidErr, fd.convErr)
+}
+
+// same compares two values of a field: by their Equal method when they
+// have one (time.Time, a decimal), else deeply.
+func same[T any](a, b T) bool {
+	if e, ok := any(a).(interface{ Equal(T) bool }); ok {
+		return e.Equal(b)
+	}
+	return reflect.DeepEqual(a, b)
 }

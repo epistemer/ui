@@ -95,11 +95,15 @@
     </dialog>
   </form>
   <div class="ui-table-results" data-ui-status="No results" data-ui-url="/shop/orders?page=9" id="orders-results">
-    <p class="ui-table-empty">
-      This page is past the last one.
-      <a href="/shop/orders?page=6" hx-get="/shop/orders?page=6" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-empty-link">
-        Go to the last page
-      </a>
-    </p>
+    <div class="ui-empty-state ui-table-empty">
+      <p class="ui-empty-state-title">
+        This page is past the last one.
+      </p>
+      <div class="ui-empty-state-action">
+        <a href="/shop/orders?page=6" hx-get="/shop/orders?page=6" hx-push-url="true" hx-select="#orders-results" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders-results" id="orders-empty-link">
+          Go to the last page
+        </a>
+      </div>
+    </div>
   </div>
 </ui-table>

@@ -45,3 +45,14 @@ templ enumValue(label string) {
 		{ label }
 	}
 }
+
+// A zoomable thumbnail: a link to the full image (A11 §6.2).
+templ zoomValue(src templ.SafeURL, alt, label, texts string) {
+	<a class="ui-image-zoom" href={ src } data-ui-zoom data-ui-texts={ texts } aria-label={ label }>
+		<img class="ui-image" src={ src } alt={ alt }/>
+	</a>
+}
+
+templ idValue(text string) {
+	<span class="ui-id" dir="ltr">{ text }</span>
+}

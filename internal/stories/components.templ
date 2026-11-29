@@ -184,3 +184,65 @@ templ detailStory() {
 		}
 	}
 }
+
+// zp's other gaps (A11 §6.1–§6.4).
+
+templ tabsDisabled() {
+	@components.Tabs(i18n.Static("Store sections")) {
+		@components.Tab(ui.URL("/stores/1")).Current(true) {
+			Details
+		}
+		@components.Tab(ui.URL("/stores/1/payouts")).Disabled(i18n.Static("Payouts open once the store is verified")) {
+			Payouts
+		}
+	}
+}
+
+templ emptyStates() {
+	@components.EmptyState(i18n.Static("No stores yet")).Icon(icons.Store()).Hint(i18n.Static("A store holds its own stock and orders.")).Action(newStoreButton())
+}
+
+templ newStoreButton() {
+	@elements.Button().Href(ui.URL("/stores/new")) {
+		New store
+	}
+}
+
+templ moreList() {
+	@components.Page(toyItem("Bear"), toyItem("Train"), toyItem("Kite"), components.Next(ui.URL("/demo/toys?page=2")))
+}
+
+templ toyItem(name string) {
+	<p class="catalog-row">{ name }</p>
+}
+
+templ rowFormStory() {
+	@components.RowForm("toy-7", ui.URL("/demo/toys/7"))
+	<table class="catalog-table">
+		<tbody>
+			<tr>
+				<td>
+					<label class="ui-visually-hidden" for="toy-7-name">Name</label>
+					<input class="ui-input" id="toy-7-name" name="name" value="Bear" form="toy-7"/>
+				</td>
+				<td>
+					<label class="ui-visually-hidden" for="toy-7-stock">Stock</label>
+					<input class="ui-input" id="toy-7-stock" name="stock" type="number" value="12" form="toy-7"/>
+				</td>
+				<td>
+					@components.RowForm("toy-7", ui.URL("/demo/toys/7")).Buttons()
+				</td>
+			</tr>
+		</tbody>
+	</table>
+}
+
+templ toysPage(items []templ.Component, next ui.Link) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head><meta charset="utf-8"/><title>Toys</title></head>
+		<body>
+			@components.Page(append(items, components.Next(next))...)
+		</body>
+	</html>
+}
