@@ -23,8 +23,10 @@ The designs are [brief.md](brief.md) (kernel) and
   change to what a component author, a form author or a caller writes is an
   amendment.
 - **Versions.** The first usable release is v0.1.0. v1.0.0 is epistemer's
-  call; it is gated on neozp alone (ui/inputs and ui/components built on the
-  kernel and forms without a breaking amendment), never on moving zp.
+  call, never gated on moving zp. It waits until Confab uses ui's whole
+  surface with no open bug or contradiction finding against it
+  ([neozp D2](https://github.com/epistemer/neozp/blob/main/docs/decisions.md)),
+  which replaced the earlier gate on a breaking amendment.
 - **Agents.** Claude owns the core (M1.1, M2.1, M4.1–M4.4, F2, F4, F5) and
   reviews Gemini's work. Gemini, through agy, takes leaf items with a crisp
   done-when (M2.3, M3.2, M3.3, M4.5, M4.6, F1.2, F6.1). Each delegated item
