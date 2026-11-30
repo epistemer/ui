@@ -283,5 +283,7 @@ W1 and W2 wait for htmz's `embed/v0.1.0`. W3 and W4 wait only for the lock.
   packages need it; until then it lives in ui/elements.
 - **Condition operators** gt, lt, gte, lte, when a real form needs one.
 - **A time zone for Date and Time**, when neozp carries one per request.
+- **Per-user table state** (saved filters, columns, sort), as zp keeps it.
+  Gate: an app asks (neozp D12, R3, 2026-11-30).
 - **A recovering wrapper in handlers** so a render panic becomes a 500 page
   (brief §8). handlers' API, so epistemer's decision.
