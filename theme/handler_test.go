@@ -6,10 +6,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -37,7 +39,7 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 }
 
 func TestScriptBudget(t *testing.T) {
-	const budget = 32 * 1024
+	const budget = 36 * 1024 // neozp D12 (R2), 2026-11-30
 	files, err := fs.Glob(assetFS, "js/*.js")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no script modules: %v", err)
@@ -305,3 +307,89 @@ func (c *lockedCfg) ThemeInfoColor() string    { return c.cfg.ThemeInfoColor() }
 func (c *lockedCfg) ThemeFontSans() string     { return c.cfg.ThemeFontSans() }
 func (c *lockedCfg) ThemeFontMono() string     { return c.cfg.ThemeFontMono() }
 func (c *lockedCfg) ThemeRadius() string       { return c.cfg.ThemeRadius() }
+
+// The bundle is served gzipped when the client accepts it, with Vary and
+// an ETag per encoding (neozp D12, R2).
+func TestBundleEncoding(t *testing.T) {
+	th, err := New("/ui", Defaults{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/ui/" + th.bundle.Hash + "/ui.js"
+	serve := func(h map[string]string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		for k, v := range h {
+			r.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		th.ServeHTTP(w, r)
+		return w
+	}
+	want := th.bundle.Files["ui.js"]
+
+	plain := serve(nil)
+	if plain.Header().Get("Content-Encoding") != "" || !bytes.Equal(plain.Body.Bytes(), want) {
+		t.Fatalf("without Accept-Encoding: encoding %q, %d bytes", plain.Header().Get("Content-Encoding"), plain.Body.Len())
+	}
+	if plain.Header().Get("Vary") != "Accept-Encoding" {
+		t.Errorf("Vary = %q", plain.Header().Get("Vary"))
+	}
+
+	gz := serve(map[string]string{"Accept-Encoding": "br, gzip;q=0.8"})
+	if gz.Header().Get("Content-Encoding") != "gzip" || gz.Header().Get("Vary") != "Accept-Encoding" {
+		t.Fatalf("gzip: encoding %q, vary %q", gz.Header().Get("Content-Encoding"), gz.Header().Get("Vary"))
+	}
+	if gz.Header().Get("Content-Length") != strconv.Itoa(gz.Body.Len()) {
+		t.Errorf("Content-Length %q for %d bytes", gz.Header().Get("Content-Length"), gz.Body.Len())
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(gz.Body.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := io.ReadAll(zr)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("gzipped body doesn't decompress to ui.js: %v", err)
+	}
+	if gz.Header().Get("ETag") == plain.Header().Get("ETag") || gz.Header().Get("ETag") == "" {
+		t.Errorf("ETags %q and %q: want one per encoding", gz.Header().Get("ETag"), plain.Header().Get("ETag"))
+	}
+
+	for _, ae := range []string{"gzip;q=0", "identity", "*;q=0", "gzip;q=0, *", "gzip;q=-1, *", "gzip;q=NaN, *", "gzip;q=2"} {
+		if w := serve(map[string]string{"Accept-Encoding": ae}); w.Header().Get("Content-Encoding") != "" {
+			t.Errorf("Accept-Encoding %q: got gzip", ae)
+		}
+	}
+	if w := serve(map[string]string{"Accept-Encoding": "*"}); w.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf(`Accept-Encoding "*": want gzip`)
+	}
+
+	nm := serve(map[string]string{"Accept-Encoding": "gzip", "If-None-Match": gz.Header().Get("ETag")})
+	if nm.Code != http.StatusNotModified || nm.Body.Len() != 0 {
+		t.Errorf("If-None-Match: %d, %d bytes", nm.Code, nm.Body.Len())
+	}
+	if w := serve(map[string]string{"If-None-Match": gz.Header().Get("ETag")}); w.Code != 200 {
+		t.Errorf("the gzip tag matched the plain body: %d", w.Code)
+	}
+	if nm.Header().Get("Content-Encoding") != "" || nm.Header().Get("ETag") == "" {
+		t.Errorf("304 headers: %v", nm.Header())
+	}
+	for _, inm := range []string{`"other", W/` + gz.Header().Get("ETag"), "*"} {
+		if w := serve(map[string]string{"Accept-Encoding": "gzip", "If-None-Match": inm}); w.Code != http.StatusNotModified {
+			t.Errorf("If-None-Match %s: %d", inm, w.Code)
+		}
+	}
+	if w := serve(map[string]string{"If-None-Match": "W/*"}); w.Code != 200 {
+		t.Errorf("If-None-Match W/*: %d", w.Code)
+	}
+	if plain.Header().Get("Content-Length") != strconv.Itoa(len(want)) {
+		t.Errorf("plain Content-Length %q", plain.Header().Get("Content-Length"))
+	}
+
+	r := httptest.NewRequest("HEAD", path, nil)
+	r.Header.Set("Accept-Encoding", "gzip")
+	hw := httptest.NewRecorder()
+	th.ServeHTTP(hw, r)
+	if hw.Code != 200 || hw.Body.Len() != 0 || hw.Header().Get("Content-Length") != gz.Header().Get("Content-Length") || hw.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("HEAD: %d, %d bytes, %v", hw.Code, hw.Body.Len(), hw.Header())
+	}
+}

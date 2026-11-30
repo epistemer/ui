@@ -4,6 +4,24 @@ All notable changes to this module. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [v0.9.0] - 2026-11-30
+
+Amendment A13, from neozp decisions D10–D12 (epistemer, 2026-11-30).
+`palette` is tagged `palette/v0.9.0`; `theme/themeschema` stays at v0.2.0.
+
+### Changed
+- `actions.Resolve` (**breaking**, D9 U1): a `Danger` or `Confirm` action
+  bound to a GET link panics, naming it. Make the route POST (or another
+  unsafe method), or make the action a `Dialog`, which keeps its GET.
+- `theme`: release files are gzipped once at start-up and served gzipped
+  when the client accepts it, with `Vary: Accept-Encoding`, `Content-Length`
+  and an `ETag` per encoding; `If-None-Match` gets 304. A first visit now
+  downloads about 50 kB of script instead of 168 kB.
+- The script's budget is 36 KiB gzipped (was 32 KiB).
+
+### Documented
+- A DELETE, PATCH or PUT action needs script; an action that must work
+  without it takes a POST route (neozp D11, Confab F18).
 
 ## [v0.8.0] - 2026-11-29
 

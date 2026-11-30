@@ -3,6 +3,20 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+
+## 2026-11-30 — A13: neozp D10–D12
+
+- epistemer answered the progress report's questions on 2026-11-30 (neozp
+  decisions D10–D12), taking the recommendations on every item.
+- Built: `actions.Resolve` panics for a `Danger` or `Confirm` action, other
+  than a `Dialog`, bound to a GET link (D9 U1); theme gzips its release
+  files once and serves them with `Vary` and an `ETag` per encoding; the
+  script's budget is 36 KiB; server-state-interface §2 says a non-POST
+  action needs script (H6 dropped, F18).
+- Measured: a first visit's script went from 168 kB raw to about 50 kB
+  gzipped (ui's modules 32.7 kB, htmz 17.6 kB).
+- Next: v0.9.0 with `palette/v0.9.0`; Confab moves to it and closes F18.
+
 ## 2026-11-29 — v0.8.0 released
 
 - **Tags:** `v0.8.0` and `palette/v0.8.0`, for amendment A12 alone (F36);

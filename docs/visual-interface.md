@@ -345,6 +345,13 @@ func (t *Theme) Head() templ.Component
     under an old release would mix modules of two releases: a cached old
     `ui.js` importing a new `cond.js`. Review 0005 turned down the draft's
     first answer here. Anything else is a 404 too.
+  - *(A13)* A release's files are gzipped once, when the bundle is built,
+    and served gzipped to a request whose `Accept-Encoding` admits gzip
+    (by name or `*`, with a quality above zero). Every release file carries
+    `Vary: Accept-Encoding`, `Content-Length` and a strong `ETag` per
+    encoding (`"<release>"`, `"<release>-gzip"`); a matching
+    `If-None-Match` gets 304. So the script's budget (§10) is what a client
+    receives (neozp D12).
 - The theme reads `Config` on every `Head` render and every theme request,
   and rebuilds the stylesheet only when one of the eight values differs
   from the last ones seen. It needs no change callback from cfgx. Safe for
@@ -1215,8 +1222,8 @@ rendering with an RTL locale in its context. [V14]
 
 ## 10. The ui script contract
 
-`ui.js` (ES2022 modules, served by `theme`, budget 32 kB gzipped for all
-modules, measured in CI *(A9, Q8)*) reads the attributes and elements below. They are
+`ui.js` (ES2022 modules, served by `theme`, budget 36 KiB gzipped for all
+modules, measured in CI *(A9, Q8; A13, neozp D12)*) reads the attributes and elements below. They are
 public API: an app may write them without ui's Go helpers, and changing
 their meaning is an amendment.
 

@@ -105,6 +105,15 @@ func Resolve(ctx context.Context, bound ...Bound) []Item
   `Request`. A `Dialog` action bound to a link that isn't a GET panics in
   `Resolve`, naming the action: it would send a GET to a route that
   changes something.
+- *(A13, neozp D10)* **A `Danger` or `Confirm` action bound to a GET link
+  panics** in `Resolve`, naming the action, unless it is a `Dialog`: a GET
+  changes nothing (neozp D9), so a link that seems to need a warning hides
+  a change. A `Dialog` keeps its GET, because it only loads a form.
+- *(A13, neozp D11)* **A `Request` item whose method isn't POST needs
+  script.** Without it, the browser can send only GET and POST, and
+  handlers honours no `_method`. Tables still list, filter and page
+  without script. An app that wants an action to work without script
+  declares its route POST.
 - **A `Request` or `Open` item needs a local address**, as `Reply`'s
   `Else` does (§4.4): with another, it is absent. Only a `Navigate` item may
   go to another site, as a plain link.

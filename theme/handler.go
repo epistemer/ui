@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -67,14 +68,85 @@ func (t *Theme) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	h := w.Header()
 	switch {
 	case strings.HasSuffix(file, ".css"):
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		h.Set("Content-Type", "text/css; charset=utf-8")
 	case strings.HasSuffix(file, ".js"):
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		h.Set("Content-Type", "text/javascript; charset=utf-8")
 	}
-	w.Header().Set("Cache-Control", immutable)
+	h.Set("Cache-Control", immutable)
+	h.Set("Vary", "Accept-Encoding")
+	// The release hash names the bytes; each encoding gets its own tag.
+	etag := `"` + t.bundle.Hash + `"`
+	if gz, ok := t.bundle.Gzip[file]; ok && acceptsGzip(r.Header.Values("Accept-Encoding")) {
+		b, etag = gz, `"`+t.bundle.Hash+`-gzip"`
+		h.Set("Content-Encoding", "gzip")
+	}
+	h.Set("ETag", etag)
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && matchesETag(r.Header.Values("If-None-Match"), etag) {
+		// A 304 carries the validators and caching headers only.
+		h.Del("Content-Type")
+		h.Del("Content-Encoding")
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	h.Set("Content-Length", strconv.Itoa(len(b)))
+	if r.Method == http.MethodHead {
+		return
+	}
 	w.Write(b)
+}
+
+// acceptsGzip reports whether Accept-Encoding admits gzip: named, or
+// through "*", with a quality above zero (RFC 9110 §12.5.3). A quality
+// outside 0–1, or one that doesn't parse, counts as zero.
+func acceptsGzip(values []string) bool {
+	var gzip, star float64
+	var gzipSeen, starSeen bool
+	for _, v := range values {
+		for _, part := range strings.Split(v, ",") {
+			name, params, _ := strings.Cut(strings.TrimSpace(part), ";")
+			q := 1.0
+			for _, p := range strings.Split(params, ";") {
+				k, val, ok := strings.Cut(strings.TrimSpace(p), "=")
+				if ok && strings.EqualFold(strings.TrimSpace(k), "q") {
+					f, err := strconv.ParseFloat(strings.TrimSpace(val), 64)
+					if err != nil || !(f >= 0 && f <= 1) {
+						f = 0
+					}
+					q = f
+				}
+			}
+			switch strings.ToLower(strings.TrimSpace(name)) {
+			case "gzip", "x-gzip":
+				gzip, gzipSeen = q, true
+			case "*":
+				star, starSeen = q, true
+			}
+		}
+	}
+	if gzipSeen {
+		return gzip > 0
+	}
+	return starSeen && star > 0
+}
+
+// matchesETag reports whether If-None-Match is "*" or names etag, by
+// RFC 9110 §13.1.2's weak comparison. ui's tags hold no commas, so a
+// list splits on them.
+func matchesETag(values []string, etag string) bool {
+	for _, v := range values {
+		if strings.TrimSpace(v) == "*" {
+			return true
+		}
+		for _, tag := range strings.Split(v, ",") {
+			if strings.TrimPrefix(strings.TrimSpace(tag), "W/") == etag {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Head renders ui's htmx config, the stylesheet, the theme stylesheet,

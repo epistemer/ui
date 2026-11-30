@@ -90,6 +90,15 @@ func TestIdentity(t *testing.T) {
 	}
 }
 
+// A Dialog only loads a form, so it keeps its GET even when Danger.
+func TestDangerDialog(t *testing.T) {
+	d := actions.New(i18n.Static("Delete")).Danger().Dialog()
+	items := actions.Resolve(actionstest.Context(t), d.To(route{"/x/delete", "GET"}))
+	if len(items) != 1 || items[0].Kind != actions.Open || !items[0].Danger {
+		t.Errorf("a Danger Dialog on a GET: %+v", items)
+	}
+}
+
 func TestPanics(t *testing.T) {
 	for name, f := range map[string]func(){
 		"a blank label":        func() { actions.New(i18n.Static(" ")) },
@@ -103,6 +112,12 @@ func TestPanics(t *testing.T) {
 		"Allowed with no gate": func() { actions.Allowed(context.Background(), ui.URL("/x")) },
 		"a Dialog on a POST": func() {
 			actions.Resolve(actionstest.Context(t), reassign.To(route{"/x", "POST"}))
+		},
+		"Danger on a GET link": func() {
+			actions.Resolve(actionstest.Context(t), actions.New(i18n.Static("Wipe")).Danger().To(route{"/x", "GET"}))
+		},
+		"Confirm on a link without a method": func() {
+			actions.Resolve(actionstest.Context(t), actions.New(i18n.Static("Wipe")).Confirm(i18n.Static("q")).To(ui.URL("/x")))
 		},
 	} {
 		func() {
