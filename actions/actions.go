@@ -196,7 +196,8 @@ func local(u string) bool {
 // order. An empty result is an empty, non-nil slice. An action with no
 // address, If(false), or a Request or Open item whose address isn't
 // local, is absent. A Dialog action bound to a link that isn't a GET
-// panics, naming it.
+// panics, naming it; so does a Danger or Confirm action, other than a
+// Dialog, bound to a GET link (neozp D10).
 func Resolve(ctx context.Context, bound ...Bound) []Item {
 	if Gate.Value(ctx) == nil {
 		panic("actions: no actions.Gate in the context: set it in a middleware, or to actions.AllowAll")
@@ -219,6 +220,10 @@ func Resolve(ctx context.Context, bound ...Bound) []Item {
 			kind = Open
 		case m != "GET":
 			kind = Request
+		case b.action.danger || b.action.question != nil:
+			// neozp D10 (D9 U1): a GET changes nothing, so a link needs
+			// no warning; one that seems to need it hides a change.
+			panic("actions: the Danger or Confirm action " + b.action.label.T(ctx) + " is bound to a GET link; a change takes POST or another unsafe method, or make it a Dialog")
 		}
 		if kind != Navigate && !local(string(u)) {
 			continue

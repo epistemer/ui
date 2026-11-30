@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -24,6 +26,7 @@ var assetFS embed.FS
 type bundle struct {
 	Hash  string            // of every file, so relative module imports stay in one release
 	Files map[string][]byte // "ui.css", "ui.js", other modules
+	Gzip  map[string][]byte // each file gzipped once, where that makes it smaller
 }
 
 // defaultBundle is built once: it depends only on what's embedded.
@@ -61,7 +64,34 @@ func newBundle() (*bundle, error) {
 	// htmz (ADR 0016): its bytes join the hash, so a release of either
 	// changes every address.
 	files[htmzFile] = htmzScript
-	return &bundle{Hash: hashFiles(files), Files: files}, nil
+	gz, err := gzipFiles(files)
+	if err != nil {
+		return nil, err
+	}
+	return &bundle{Hash: hashFiles(files), Files: files, Gzip: gz}, nil
+}
+
+// gzipFiles compresses each file once, at the best level: the files are
+// immutable for a release, so the cost is paid at start-up, not per request.
+func gzipFiles(files map[string][]byte) (map[string][]byte, error) {
+	out := make(map[string][]byte, len(files))
+	for name, b := range files {
+		var buf bytes.Buffer
+		w, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := w.Write(b); err != nil {
+			return nil, err
+		}
+		if err := w.Close(); err != nil {
+			return nil, err
+		}
+		if buf.Len() < len(b) {
+			out[name] = buf.Bytes()
+		}
+	}
+	return out, nil
 }
 
 func layerList() string {
