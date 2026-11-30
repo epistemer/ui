@@ -84,7 +84,10 @@ func (t *Theme) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Encoding", "gzip")
 	}
 	h.Set("ETag", etag)
-	if matchesETag(r.Header.Values("If-None-Match"), etag) {
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && matchesETag(r.Header.Values("If-None-Match"), etag) {
+		// A 304 carries the validators and caching headers only.
+		h.Del("Content-Type")
+		h.Del("Content-Encoding")
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -96,9 +99,11 @@ func (t *Theme) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // acceptsGzip reports whether Accept-Encoding admits gzip: named, or
-// through "*", with a quality above zero (RFC 9110 §12.5.3).
+// through "*", with a quality above zero (RFC 9110 §12.5.3). A quality
+// outside 0–1, or one that doesn't parse, counts as zero.
 func acceptsGzip(values []string) bool {
-	gzip, star := -1.0, -1.0
+	var gzip, star float64
+	var gzipSeen, starSeen bool
 	for _, v := range values {
 		for _, part := range strings.Split(v, ",") {
 			name, params, _ := strings.Cut(strings.TrimSpace(part), ";")
@@ -107,7 +112,7 @@ func acceptsGzip(values []string) bool {
 				k, val, ok := strings.Cut(strings.TrimSpace(p), "=")
 				if ok && strings.EqualFold(strings.TrimSpace(k), "q") {
 					f, err := strconv.ParseFloat(strings.TrimSpace(val), 64)
-					if err != nil {
+					if err != nil || !(f >= 0 && f <= 1) {
 						f = 0
 					}
 					q = f
@@ -115,25 +120,28 @@ func acceptsGzip(values []string) bool {
 			}
 			switch strings.ToLower(strings.TrimSpace(name)) {
 			case "gzip", "x-gzip":
-				gzip = q
+				gzip, gzipSeen = q, true
 			case "*":
-				star = q
+				star, starSeen = q, true
 			}
 		}
 	}
-	if gzip >= 0 {
+	if gzipSeen {
 		return gzip > 0
 	}
-	return star > 0
+	return starSeen && star > 0
 }
 
-// matchesETag reports whether If-None-Match names etag, or is "*".
-// A weak tag matches its strong form (RFC 9110 §13.1.2's weak comparison).
+// matchesETag reports whether If-None-Match is "*" or names etag, by
+// RFC 9110 §13.1.2's weak comparison. ui's tags hold no commas, so a
+// list splits on them.
 func matchesETag(values []string, etag string) bool {
 	for _, v := range values {
+		if strings.TrimSpace(v) == "*" {
+			return true
+		}
 		for _, tag := range strings.Split(v, ",") {
-			tag = strings.TrimPrefix(strings.TrimSpace(tag), "W/")
-			if tag == "*" || tag == etag {
+			if strings.TrimPrefix(strings.TrimSpace(tag), "W/") == etag {
 				return true
 			}
 		}

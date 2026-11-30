@@ -354,7 +354,7 @@ func TestBundleEncoding(t *testing.T) {
 		t.Errorf("ETags %q and %q: want one per encoding", gz.Header().Get("ETag"), plain.Header().Get("ETag"))
 	}
 
-	for _, ae := range []string{"gzip;q=0", "identity", "*;q=0", "gzip;q=0, *"} {
+	for _, ae := range []string{"gzip;q=0", "identity", "*;q=0", "gzip;q=0, *", "gzip;q=-1, *", "gzip;q=NaN, *", "gzip;q=2"} {
 		if w := serve(map[string]string{"Accept-Encoding": ae}); w.Header().Get("Content-Encoding") != "" {
 			t.Errorf("Accept-Encoding %q: got gzip", ae)
 		}
@@ -369,5 +369,27 @@ func TestBundleEncoding(t *testing.T) {
 	}
 	if w := serve(map[string]string{"If-None-Match": gz.Header().Get("ETag")}); w.Code != 200 {
 		t.Errorf("the gzip tag matched the plain body: %d", w.Code)
+	}
+	if nm.Header().Get("Content-Encoding") != "" || nm.Header().Get("ETag") == "" {
+		t.Errorf("304 headers: %v", nm.Header())
+	}
+	for _, inm := range []string{`"other", W/` + gz.Header().Get("ETag"), "*"} {
+		if w := serve(map[string]string{"Accept-Encoding": "gzip", "If-None-Match": inm}); w.Code != http.StatusNotModified {
+			t.Errorf("If-None-Match %s: %d", inm, w.Code)
+		}
+	}
+	if w := serve(map[string]string{"If-None-Match": "W/*"}); w.Code != 200 {
+		t.Errorf("If-None-Match W/*: %d", w.Code)
+	}
+	if plain.Header().Get("Content-Length") != strconv.Itoa(len(want)) {
+		t.Errorf("plain Content-Length %q", plain.Header().Get("Content-Length"))
+	}
+
+	r := httptest.NewRequest("HEAD", path, nil)
+	r.Header.Set("Accept-Encoding", "gzip")
+	hw := httptest.NewRecorder()
+	th.ServeHTTP(hw, r)
+	if hw.Code != 200 || hw.Body.Len() != 0 || hw.Header().Get("Content-Length") != gz.Header().Get("Content-Length") || hw.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("HEAD: %d, %d bytes, %v", hw.Code, hw.Body.Len(), hw.Header())
 	}
 }
