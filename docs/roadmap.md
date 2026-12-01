@@ -285,5 +285,6 @@ W1 and W2 wait for htmz's `embed/v0.1.0`. W3 and W4 wait only for the lock.
 - **A time zone for Date and Time**, when neozp carries one per request.
 - **Per-user table state** (saved filters, columns, sort), as zp keeps it.
   Gate: an app asks (neozp D12, R3, 2026-11-30).
-- **A recovering wrapper in handlers** so a render panic becomes a 500 page
-  (brief §8). handlers' API, so epistemer's decision.
+- ~~**A recovering wrapper in handlers** so a render panic becomes a 500 page
+  (brief §8).~~ Done: handlers v0.4.0's `middleware.Recover`, on by default in
+  `Register` and `Mount` (neozp D4, 2026-11-24).
