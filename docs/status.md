@@ -4,6 +4,22 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-02 — A14: neozp D13
+
+- epistemer decided the 19 Ready Decisions on 2026-12-02 (neozp D13); four
+  are ui's, and all are additive.
+- Built ([d13-interface.md](d13-interface.md)): `Reply.Success`/`Warning`/
+  `Error` (F34); `catalog.Variant.Context` and `Locales`, with `catalogtest`
+  rendering each (F46); `remote.Source.Label` (F78); `components.QR` with
+  `rsc.io/qr` ([ADR 0018](adr/0018-qr-code-encoder.md), F54).
+- `ui/remote` sets models' `NoTotal` on both queries (X5), and ui requires
+  models v0.6.0, which released it.
+- Review [0033](reviews/0033-a14.md) (Gemini 4 Carbon High): six findings, four
+  fixed (QR under forced colours, `catalogtest`'s locale checks and its single
+  `Context` call, the frame's `lang`), two answered.
+- Next: v0.10.0 with `palette/v0.10.0`; Confab moves to it (F34, F46, F78,
+  F54's QR).
+
 ## 2026-11-30 — A13: neozp D10–D12
 
 - epistemer answered the progress report's questions on 2026-11-30 (neozp

@@ -28,9 +28,41 @@ import (
 )
 
 // Variant is one state of a story.
+//
+// Render gets a bare context unless Context says otherwise: a component
+// that reads the translator, the locale, the actions gate or the flash
+// shows its empty case in it. Context (A14, neozp D13, Confab F46) gives the
+// context a variant renders in: it is called with a background context and
+// the locale being shown, and returns it with the app's providers set
+// (i18n's translator and locale, actions.Gate, components.Flash).
+//
+// Locales are the locale codes to show the variant in. Empty, the variant
+// is shown once with locale "". With several, the catalogue shows a block of
+// frames for each, catalogtest renders each and keeps a golden for each,
+// and Context is called with each code. Locales need a Context.
 type Variant struct {
-	Name   string
-	Render func(ctx context.Context) templ.Component
+	Name    string
+	Render  func(ctx context.Context) templ.Component
+	Context func(ctx context.Context, locale string) context.Context
+	Locales []string
+}
+
+// Shown is the locale codes the variant is rendered in: Locales, or one
+// empty code.
+func (v Variant) Shown() []string {
+	if len(v.Locales) == 0 {
+		return []string{""}
+	}
+	return v.Locales
+}
+
+// Rendered is the variant's component and the context to render it in, for
+// locale (one of Shown).
+func (v Variant) Rendered(ctx context.Context, locale string) (context.Context, templ.Component) {
+	if v.Context != nil {
+		ctx = v.Context(ctx, locale)
+	}
+	return ctx, v.Render(ctx)
 }
 
 // Story is a component shown in its variants. Name is "<package>/<name>".
@@ -49,12 +81,20 @@ type Catalog struct {
 //go:embed assets/*
 var assets embed.FS
 
-var segment = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+$`)
+var (
+	segment = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+$`)
+	// LocaleCode is what a locale of Variant.Locales looks like: letters,
+	// digits and hyphens, starting with one, so a tag such as "pt-BR" is
+	// fine and a golden file's name stays a safe one.
+	LocaleCode = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
+)
 
 // New returns a catalogue of stories whose frames link t's stylesheet and
 // script; the app mounts t too. It panics on a story name that isn't
 // "<segment>/<segment>" of [a-z0-9-], a duplicate story, a story without
-// variants, or two variants of one story with the same name.
+// variants, two variants of one story with the same name, Locales without a
+// Context, or a locale that isn't a code of letters, digits and - (LocaleCode)
+// or is repeated (without regard to case).
 func New(t *theme.Theme, stories ...Story) *Catalog {
 	if t == nil {
 		panic("catalog: New with a nil theme")
@@ -76,9 +116,28 @@ func New(t *theme.Theme, stories ...Story) *Catalog {
 				panic(fmt.Sprintf("catalog: story %q: variant %q is empty, has no Render, or appears twice", s.Name, v.Name))
 			}
 			names[v.Name] = true
+			if len(v.Locales) > 0 && v.Context == nil {
+				panic(fmt.Sprintf("catalog: story %q: variant %q has Locales and no Context to give them to", s.Name, v.Name))
+			}
+			codes := map[string]bool{}
+			for _, l := range v.Locales {
+				if !LocaleCode.MatchString(l) || codes[strings.ToLower(l)] {
+					panic(fmt.Sprintf("catalog: story %q: variant %q: locale %q is not a code of letters, digits and - or appears twice", s.Name, v.Name, l))
+				}
+				codes[strings.ToLower(l)] = true
+			}
 		}
 	}
-	c := &Catalog{theme: t, stories: slices.Clone(stories), mux: http.NewServeMux()}
+	// A copy all the way down, so a caller's later change to a slice can't
+	// bypass what was checked above.
+	own := slices.Clone(stories)
+	for i := range own {
+		own[i].Variants = slices.Clone(own[i].Variants)
+		for j := range own[i].Variants {
+			own[i].Variants[j].Locales = slices.Clone(own[i].Variants[j].Locales)
+		}
+	}
+	c := &Catalog{theme: t, stories: own, mux: http.NewServeMux()}
 	c.mux.Handle("GET /assets/", http.FileServerFS(assets))
 	c.mux.HandleFunc("GET /{$}", c.index)
 	c.mux.HandleFunc("GET /story", c.story)
@@ -157,9 +216,17 @@ func (c *Catalog) frame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := s.Variants[i]
+	locale := q.Get("locale")
+	if !slices.Contains(v.Shown(), locale) {
+		http.NotFound(w, r)
+		return
+	}
 	// anchor=off forces the script's placement of popovers, as in a
 	// browser without anchor positioning.
-	render(w, r, frame(c.theme.Head(), s.Name+" — "+v.Name, dir, scheme, q.Get("anchor") == "off", v.Render(r.Context())))
+	ctx, comp := v.Rendered(r.Context(), locale)
+	// The request's context carries the frame's own providers; the variant's
+	// Context adds the app's. The page renders in the variant's.
+	render(w, r.WithContext(ctx), frame(c.theme.Head(), s.Name+" — "+v.Name, locale, dir, scheme, q.Get("anchor") == "off", comp))
 }
 
 // tokens answers the token panel: the run-time tokens for the values in
@@ -197,6 +264,10 @@ func storyURL(name string) string {
 	return "story?" + url.Values{"name": {name}}.Encode()
 }
 
-func frameURL(story, variant, dir, scheme string) string {
-	return "frame?" + url.Values{"story": {story}, "variant": {variant}, "dir": {dir}, "scheme": {scheme}}.Encode()
+func frameURL(story, variant, locale, dir, scheme string) string {
+	q := url.Values{"story": {story}, "variant": {variant}, "dir": {dir}, "scheme": {scheme}}
+	if locale != "" {
+		q.Set("locale", locale)
+	}
+	return "frame?" + q.Encode()
 }

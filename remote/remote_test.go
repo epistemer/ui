@@ -292,6 +292,46 @@ func TestLabelOf(t *testing.T) {
 	}
 }
 
+// Label names a row by a function of it (A14, F78): what Serve shows and
+// LabelOf answers, while the search still reads the label column.
+func TestLabelFunction(t *testing.T) {
+	f := &fake{rows: toys(3)}
+	s := remote.New(f.list, cID, cName).Label(func(t toy) string { return fmt.Sprintf("%s <shop %d>", t.Name, t.Shop) })
+	if name, ok, err := s.LabelOf(context.Background(), "2"); name != "Toy 02 <shop 2>" || !ok || err != nil {
+		t.Errorf("LabelOf: %q %v %v", name, ok, err)
+	}
+	w, err := serve(t, s, "/s?q=toy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(w.Body.String(), "Toy 01 &lt;shop 1&gt;") {
+		t.Errorf("Serve doesn't show the function's text (escaped):\n%s", w.Body.String())
+	}
+	if q := f.queries[len(f.queries)-1]; q.Search != "toy" || len(q.SearchIn) != 1 || q.SearchIn[0] != "name" {
+		t.Errorf("the search still reads the label column: %+v", q)
+	}
+}
+
+// Neither Serve nor LabelOf reads the total, so neither asks for it (A14).
+func TestNoTotal(t *testing.T) {
+	f := &fake{rows: toys(3)}
+	s := remote.New(f.list, cID, cName)
+	if _, err := serve(t, s, "/s?q=toy"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.LabelOf(context.Background(), "1"); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.queries) != 2 {
+		t.Fatalf("%d queries", len(f.queries))
+	}
+	for i, q := range f.queries {
+		if !q.NoTotal {
+			t.Errorf("query %d asks for the total: %+v", i, q)
+		}
+	}
+}
+
 func TestEnumLabel(t *testing.T) {
 	f := &fake{rows: []toy{{ID: 1, Color: "blue"}}}
 	s := remote.New(f.list, cID, cColor)
@@ -311,6 +351,12 @@ func TestDeclarationPanics(t *testing.T) {
 		"bool sort":   func() { remote.New(f.list, cID, cName).Sort(cBool, false) },
 		"scope q": func() {
 			remote.New(f.list, cID, cName).Scope(column.Column[toy]{Name: "q", Kind: column.Text, Get: cName.Get})
+		},
+		"nil label func": func() { remote.New(f.list, cID, cName).Label(nil) },
+		"label after use": func() {
+			s := remote.New(f.list, cID, cName)
+			serve(t, s, "/s")
+			s.Label(func(toy) string { return "" })
 		},
 		"after Serve":      func() { s := remote.New(f.list, cID, cName); serve(t, s, "/s"); s.Search(cName) },
 		"after LabelOf":    func() { s := remote.New(f.list, cID, cName); s.LabelOf(context.Background(), "1"); s.Sort(cName, true) },

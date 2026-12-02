@@ -11,6 +11,7 @@ import (
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/elements"
+	"rsc.io/qr"
 )
 
 func render(t *testing.T, c templ.Component) string {
@@ -138,5 +139,67 @@ func TestSuggestions(t *testing.T) {
 	}
 	if last := render(t, SuggestionPage(nil, makeOpts(2)...)); last != render(t, Suggestions(makeOpts(2)...)) {
 		t.Errorf("SuggestionPage(nil) should be Suggestions: %s", last)
+	}
+}
+
+// QR is one SVG drawn from the encoder's own grid, named for a screen
+// reader, with the key beside it as text (A14, Confab F54).
+func TestQR(t *testing.T) {
+	const uri = "otpauth://totp/Bricks:ada@example.org?secret=JBSWY3DPEHPK3PXP&issuer=Bricks"
+	html := render(t, QR(uri).Label(i18n.Static("QR code for your authenticator app")).Secret(i18n.Static("Or enter this key"), "JBSWY3DPEHPK3PXP"))
+	for _, want := range []string{
+		`<figure class="ui-qr-figure">`, `role="img"`, `aria-label="QR code for your authenticator app"`,
+		`class="ui-qr-secret"`, "JBSW Y3DP EHPK 3PXP", "Or enter this key", "<code",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("no %q:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "<script") {
+		t.Error("QR needs no script")
+	}
+	// The path draws exactly the encoder's dark modules, inside a quiet zone.
+	code, err := qr.Encode(uri, qr.M)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size := code.Size + 8
+	if !strings.Contains(html, fmt.Sprintf(`viewBox="0 0 %d %d"`, size, size)) {
+		t.Errorf("viewBox is the grid and a quiet zone of 4 (%d):\n%s", size, html)
+	}
+	d := html[strings.Index(html, ` d="`)+4:]
+	d = d[:strings.Index(d, `"`)]
+	got := map[[2]int]bool{}
+	for _, seg := range strings.Split(strings.TrimSuffix(d, "z"), "z") {
+		var x, y, w int
+		if _, err := fmt.Sscanf(seg, "M%d %dh%dv1h-%d", &x, &y, &w, new(int)); err != nil {
+			t.Fatalf("segment %q: %v", seg, err)
+		}
+		for i := 0; i < w; i++ {
+			got[[2]int{x + i - 4, y - 4}] = true
+		}
+	}
+	for y := 0; y < code.Size; y++ {
+		for x := 0; x < code.Size; x++ {
+			if got[[2]int{x, y}] != code.Black(x, y) {
+				t.Fatalf("module (%d,%d): drawn %v, encoded %v", x, y, got[[2]int{x, y}], code.Black(x, y))
+			}
+		}
+	}
+	if got := render(t, QR(uri).Label(i18n.Static("QR"))); strings.Contains(got, "figcaption") {
+		t.Errorf("no secret, no caption:\n%s", got)
+	}
+	if got := render(t, QR("<&>").Label(i18n.Static(`a "name"`))); !strings.Contains(got, `aria-label="a &#34;name&#34;"`) {
+		t.Errorf("the label is escaped:\n%s", got)
+	}
+}
+
+func TestQRRefusals(t *testing.T) {
+	panics(t, "a QR with no label", QR("x"))
+	panics(t, "a QR of no text", QR("").Label(i18n.Static("QR")))
+	panics(t, "a secret with no label", QR("x").Label(i18n.Static("QR")).Secret(nil, "ABCD"))
+	var b strings.Builder
+	if err := QR(strings.Repeat("x", 5000)).Label(i18n.Static("QR")).Render(context.Background(), &b); err != ErrQRTooLong {
+		t.Errorf("a text too long for the largest code: %v", err)
 	}
 }

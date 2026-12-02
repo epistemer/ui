@@ -52,13 +52,18 @@ templ shell(head templ.Component, stories []Story, current Story) {
 				for i, v := range current.Variants {
 					<section class="catalog-variant" aria-labelledby={ fmt.Sprintf("variant-%d", i) }>
 						<h2 id={ fmt.Sprintf("variant-%d", i) }>{ v.Name }</h2>
-						<div class="catalog-grid">
-							for _, dir := range dirs {
-								for _, scheme := range schemes {
-									<iframe src={ frameURL(current.Name, v.Name, dir, scheme) } title={ v.Name + ", " + strings.ToUpper(dir) + ", " + scheme } loading="lazy"></iframe>
-								}
+						for _, locale := range v.Shown() {
+							if locale != "" {
+								<h3 class="catalog-locale" lang={ locale }>{ locale }</h3>
 							}
-						</div>
+							<div class="catalog-grid">
+								for _, dir := range dirs {
+									for _, scheme := range schemes {
+										<iframe src={ frameURL(current.Name, v.Name, locale, dir, scheme) } title={ frameTitle(v.Name, locale, dir, scheme) } loading="lazy"></iframe>
+									}
+								}
+							</div>
+						}
 					</section>
 				}
 			</main>
@@ -66,9 +71,9 @@ templ shell(head templ.Component, stories []Story, current Story) {
 	</html>
 }
 
-templ frame(head templ.Component, title, dir, scheme string, noAnchor bool, story templ.Component) {
+templ frame(head templ.Component, title, locale, dir, scheme string, noAnchor bool, story templ.Component) {
 	<!DOCTYPE html>
-	<html lang="en" dir={ dir } data-color-scheme={ scheme } data-ui-no-anchor?={ noAnchor }>
+	<html lang={ frameLang(locale) } dir={ dir } data-color-scheme={ scheme } data-ui-no-anchor?={ noAnchor }>
 		<head>
 			<meta charset="utf-8"/>
 			<title>{ title }</title>
@@ -79,4 +84,20 @@ templ frame(head templ.Component, title, dir, scheme string, noAnchor bool, stor
 			@story
 		</body>
 	</html>
+}
+
+func frameTitle(variant, locale, dir, scheme string) string {
+	t := variant
+	if locale != "" {
+		t += ", " + locale
+	}
+	return t + ", " + strings.ToUpper(dir) + ", " + scheme
+}
+
+// frameLang is the frame's language: the variant's locale, else English.
+func frameLang(locale string) string {
+	if locale == "" {
+		return "en"
+	}
+	return locale
 }
