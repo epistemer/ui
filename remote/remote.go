@@ -54,6 +54,7 @@ type Source[R any] struct {
 	list   func(context.Context, listing.Source) ([]R, int64, error)
 	key    column.Column[R]
 	label  column.Column[R]
+	text   func(R) string // Label's function, or nil: the label column names a row
 	search []column.Column[R]
 	sort   column.Column[R]
 	desc   bool
@@ -69,8 +70,8 @@ type Source[R any] struct {
 // with its signature. It panics on a nil list, a key that isn't an integer
 // column, and a label that isn't text, an integer or an enum.
 //
-// A page of 21 rows makes models count the total, which neither Serve nor
-// LabelOf reads; a list function may skip it.
+// Serve and LabelOf set listing.Query.NoTotal, so models skips the count of
+// the matching rows (and returns a total of -1) that neither reads.
 func New[R any](list func(context.Context, listing.Source) ([]R, int64, error), key, label column.Column[R]) *Source[R] {
 	if list == nil {
 		panic("remote: New: a nil list function")
@@ -98,6 +99,21 @@ func (s *Source[R]) builder(what string) {
 	if s.sealed.Load() {
 		panic(fmt.Sprintf("remote: %s after the source's first use: declare a source once, in the app's constructor", what))
 	}
+}
+
+// Label names a row by a function of it, in place of the label column's
+// value: "Name <email>" so two people of one name can be told apart (A14,
+// neozp D13, Confab F78). The text is data, not a translation key. The label
+// column still names the default Search and Sort columns. It is what Serve
+// shows and LabelOf answers. Like Search, it panics after the source's first
+// use and on a nil function.
+func (s *Source[R]) Label(f func(R) string) *Source[R] {
+	s.builder("Label")
+	if f == nil {
+		panic("remote: Label: a nil function")
+	}
+	s.text = f
+	return s
 }
 
 // Search names the columns the typed text is looked for in; default: the
@@ -165,6 +181,7 @@ func (s *Source[R]) LabelOf(ctx context.Context, id string) (string, bool, error
 	rows, _, err := s.list(ctx, listing.Query{
 		Filters: []listing.Filter{{Column: s.key.Name, Op: listing.Eq, Value: n}},
 		Limit:   1,
+		NoTotal: true,
 	})
 	if err != nil || len(rows) == 0 {
 		return "", false, err
@@ -190,6 +207,9 @@ func (s *Source[R]) Serve(w http.ResponseWriter, r *http.Request) error {
 		Sort:   []listing.Sort{{Column: s.sort.Name, Desc: s.desc}},
 		Limit:  components.SuggestionLimit + 1,
 		Offset: offset,
+		// Neither Serve nor LabelOf reads the total: skip its COUNT(*) (A14,
+		// models v0.6.0's A6).
+		NoTotal: true,
 	}
 	if s.sort.Name != s.key.Name {
 		query.Sort = append(query.Sort, listing.Sort{Column: s.key.Name})
@@ -278,6 +298,9 @@ func parse[R any](c column.Column[R], raw string) (any, bool) {
 // name is a row's name by its label column's kind: an enum's own label,
 // else the text or the number, which are data (i18n.Static).
 func (s *Source[R]) name(row R) i18n.Ter {
+	if s.text != nil {
+		return i18n.Static(s.text(row))
+	}
 	v := s.label.Get(row)
 	if v.Null {
 		return i18n.Static("")

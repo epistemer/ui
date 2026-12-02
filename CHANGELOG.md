@@ -4,6 +4,26 @@ All notable changes to this module. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [v0.10.0] - 2026-12-02
+
+Amendment A14 ([d13-interface.md](docs/d13-interface.md)), from neozp D13
+(epistemer, 2026-12-02). All additive. `palette` is tagged `palette/v0.10.0`;
+`theme/themeschema` stays at v0.2.0.
+
+### Added
+- `components.ReplySpec.Success`, `Warning` and `Error`: a toast with a tone,
+  and its level in the flash across a redirect (Confab F34).
+- `catalog.Variant.Context` and `Locales`; `catalogtest.Check` renders and
+  keeps a golden for each locale (Confab F46).
+- `remote.Source.Label(func(R) string)` (Confab F78).
+- `components.QR`: a server-drawn SVG QR code with its key as text, encoded
+  by `rsc.io/qr` ([ADR 0018](docs/adr/0018-qr-code-encoder.md), Confab F54).
+
+### Changed
+- `ui/remote` sets models' `listing.Query.NoTotal`, so a search keystroke
+  costs no `COUNT(*)`; ui requires models v0.6.0.
+- `catalog.New` copies its stories' `Variants` and `Locales`.
+
 ## [v0.9.0] - 2026-11-30
 
 Amendment A13, from neozp decisions D10–D12 (epistemer, 2026-11-30).

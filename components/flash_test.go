@@ -70,6 +70,14 @@ func TestReplyFlash(t *testing.T) {
 			[]flashMsg{{"error", "the refund window has closed"}}, "/orders/1"},
 		{"private errors read generic", false, func(a *ReplySpec) error { return a.Fail(errors.New("db: deadlock")).Else(ui.URL("/orders/1")) },
 			nil, "/orders/1"},
+		{"success crosses as success", false, func(a *ReplySpec) error { return a.Success(saved).Go(ui.URL("/orders")) },
+			[]flashMsg{{"success", "Saved"}}, "/orders"},
+		{"warning crosses as warning", true, func(a *ReplySpec) error { return a.Warning(saved).Go(ui.URL("/orders")) },
+			[]flashMsg{{"warning", "Saved"}}, "/orders"},
+		{"error crosses as error", false, func(a *ReplySpec) error { return a.Error(saved).Remove("order-1").Else(ui.URL("/orders")) },
+			[]flashMsg{{"error", "Saved"}}, "/orders"},
+		{"the last toast call wins", false, func(a *ReplySpec) error { return a.Success(saved).Toast(saved).Go(ui.URL("/orders")) },
+			[]flashMsg{{"info", "Saved"}}, "/orders"},
 		{"htmx: in place, nothing flashed", true, func(a *ReplySpec) error { return a.Toast(saved).Remove("order-1").Else(ui.URL("/orders")) },
 			nil, ""},
 	}
@@ -95,6 +103,38 @@ func TestReplyFlash(t *testing.T) {
 			}
 			if loc != c.header {
 				t.Errorf("redirect %q, want %q (%v)", loc, c.header, w.Header())
+			}
+		})
+	}
+}
+
+// In place (htmx, Else), the toast carries its level's tone.
+func TestReplyToneInPlace(t *testing.T) {
+	saved := i18n.Static("Saved")
+	for _, c := range []struct {
+		name string
+		do   func(*ReplySpec) *ReplySpec
+		tone string
+	}{
+		{"toast", func(a *ReplySpec) *ReplySpec { return a.Toast(saved) }, ""},
+		{"success", func(a *ReplySpec) *ReplySpec { return a.Success(saved) }, `data-tone="success"`},
+		{"warning", func(a *ReplySpec) *ReplySpec { return a.Warning(saved) }, `data-tone="warning"`},
+		{"error", func(a *ReplySpec) *ReplySpec { return a.Error(saved) }, `data-tone="danger"`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w, r := req(true, "")
+			if err := c.do(Reply(w, r)).Remove("order-1").Else(ui.URL("/orders")); err != nil {
+				t.Fatal(err)
+			}
+			body := w.Body.String()
+			if !strings.Contains(body, "Saved") {
+				t.Fatalf("no toast:\n%s", body)
+			}
+			if c.tone == "" && strings.Contains(body, "data-tone=") {
+				t.Errorf("a plain toast has no tone:\n%s", body)
+			}
+			if c.tone != "" && !strings.Contains(body, c.tone) {
+				t.Errorf("want %s:\n%s", c.tone, body)
 			}
 		})
 	}

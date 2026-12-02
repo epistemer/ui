@@ -100,6 +100,13 @@ func All() []catalog.Story {
 			variant("rejected", ordersTable("placed_at.from=2026-11-15&placed_at.to=2026-11-02")),
 		}},
 		{Name: "components/pagination", Variants: []catalog.Variant{variant("middle", pager("page=3"))}},
+		{Name: "components/qr", Variants: []catalog.Variant{
+			variant("with-key", components.QR("otpauth://totp/Bricks:ada@example.org?secret=JBSWY3DPEHPK3PXP&issuer=Bricks").
+				Label(i18n.Static("QR code for your authenticator app")).
+				Secret(i18n.Static("Or enter this key"), "JBSWY3DPEHPK3PXP")),
+			variant("code-only", components.QR("otpauth://totp/Bricks:ada@example.org?secret=JBSWY3DPEHPK3PXP&issuer=Bricks").
+				Label(i18n.Static("QR code for your authenticator app"))),
+		}},
 		{Name: "components/detail-list", Variants: []catalog.Variant{variant("in-a-card", detailStory())}},
 		{Name: "layout/app", Variants: []catalog.Variant{
 			variant("shell", withGate(appShell(layout.SystemScheme, true))),
