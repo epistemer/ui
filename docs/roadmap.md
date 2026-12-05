@@ -281,7 +281,11 @@ W1 and W2 wait for htmz's `embed/v0.1.0`. W3 and W4 wait only for the lock.
 | ☑ | X3 | `catalog.Variant.Context` and `Locales` (F46) | a variant renders in each locale in the catalogue and in `catalogtest`, with a golden each |
 | ☑ | X4 | `remote.Source.Label` (F78) | `Serve` and `LabelOf` show the function's text; the search columns are unchanged |
 | ☑ | X5 | `ui/remote` sets models' `NoTotal` | a test sees it on both queries; models v0.6.0 is required |
-| ☐ | X6 | Release v0.10.0 | As V7 (review [0033](reviews/0033-a14.md) handled) |
+| ☑ | X6 | Release v0.10.0 | As V7 (review [0033](reviews/0033-a14.md) handled) |
+
+Patch v0.10.1 (2026-12-05): three stylesheet bugs from Confab, no amendment
+(changelog, status log): the palette's chip inside the bar, the select's
+chevron inset, the table scroller isolating its sticky headers.
 
 ## Backlog
 
