@@ -69,6 +69,13 @@
 		&:dir(rtl) {
 			background-position: var(--ui-space-3) 50%, calc(var(--ui-space-3) + 0.4em) 50%;
 		}
+
+		/* Forced colours drop background images, and with them the chevron:
+		   the browser's own control comes back. */
+		@media (forced-colors: active) {
+			appearance: auto;
+			padding-inline-end: var(--ui-space-3);
+		}
 	}
 
 	&:disabled {

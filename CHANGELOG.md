@@ -17,6 +17,8 @@ Three bugs epistemer found using Confab; no amendment, no API change.
 - A one-line `<select class="ui-input">` drew the browser's chevron on the
   control's very edge. It now draws its own, one spacing unit in from the end
   edge in the text colour, with the text stopping short of it; mirrored in RTL.
+  Under forced colours, which drop background images, the browser's own
+  control comes back.
 - A table's sticky headers painted over the app's navigation drawer when the
   table scrolled under it. `.ui-table-scroll` now isolates its stacking
   context (`isolation: isolate`), so the drawer is on top. Checked in a

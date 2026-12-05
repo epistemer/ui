@@ -113,7 +113,7 @@ if (typeof HTMLElement !== "undefined") {
 			input.setAttribute("aria-controls", this.#list.id);
 			// The popup hangs from the bar (the form, which holds the chip
 			// and the input), not from the input inside it.
-			const bar = input.form ?? input;
+			const bar = input.closest(".ui-palette-form") ?? input;
 			if (anchors()) {
 				bar.style.anchorName = `--${id}`;
 				this.#popup.style.positionAnchor = `--${id}`;
@@ -152,7 +152,7 @@ if (typeof HTMLElement !== "undefined") {
 			if (this.#open) return;
 			this.#popup.showPopover();
 			if (!anchors()) {
-				const r = (this.#input.form ?? this.#input).getBoundingClientRect();
+				const r = (this.#input.closest(".ui-palette-form") ?? this.#input).getBoundingClientRect();
 				Object.assign(this.#popup.style, {
 					position: "fixed",
 					margin: "0",

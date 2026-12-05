@@ -63,7 +63,7 @@ func TestSelectChevronIsInset(t *testing.T) {
 	}
 	sel := css[i:]
 	sel = sel[:strings.Index(sel, "\n\t}\n")+4]
-	for _, want := range []string{"appearance: none", "padding-inline-end:", "var(--ui-space-3)", "background-position:", "&:dir(rtl)"} {
+	for _, want := range []string{"appearance: none", "padding-inline-end:", "var(--ui-space-3)", "background-position:", "&:dir(rtl)", "@media (forced-colors: active)", "appearance: auto"} {
 		if !strings.Contains(sel, want) {
 			t.Errorf("the select rule lacks %q:\n%s", want, sel)
 		}
