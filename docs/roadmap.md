@@ -272,6 +272,17 @@ milestones (its repository's roadmap) run beside it:
 
 W1 and W2 wait for htmz's `embed/v0.1.0`. W3 and W4 wait only for the lock.
 
+## X — v0.10.0: neozp D13 (A14)
+
+| ✓ | # | Item | Done when |
+|---|---|---|---|
+| ☑ | X1 | `Reply.Success`/`Warning`/`Error` (F34) | the flash gets the level and the in-place toast the tone, in tests |
+| ☑ | X2 | `components.QR` (F54; [ADR 0018](adr/0018-qr-code-encoder.md)) | the drawn path is the encoder's grid, module for module; a story and goldens |
+| ☑ | X3 | `catalog.Variant.Context` and `Locales` (F46) | a variant renders in each locale in the catalogue and in `catalogtest`, with a golden each |
+| ☑ | X4 | `remote.Source.Label` (F78) | `Serve` and `LabelOf` show the function's text; the search columns are unchanged |
+| ☑ | X5 | `ui/remote` sets models' `NoTotal` | a test sees it on both queries; models v0.6.0 is required |
+| ☐ | X6 | Release v0.10.0 | As V7 (review [0033](reviews/0033-a14.md) handled) |
+
 ## Backlog
 
 - **A default slot for loose content** (brief §8, decision 6). Gate:

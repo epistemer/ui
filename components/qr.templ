@@ -1,0 +1,15 @@
+package components
+
+import "github.com/epistemer/i18n"
+
+templ qrFigure(attrs templ.Attributes, picture templ.Component, secretLabel i18n.Ter, secret string) {
+	<figure { attrs... }>
+		@picture
+		if secret != "" {
+			<figcaption class="ui-qr-caption">
+				<span>{ secretLabel.T(ctx) }</span>
+				<code class="ui-qr-secret">{ secret }</code>
+			</figcaption>
+		}
+	</figure>
+}

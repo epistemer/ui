@@ -36,6 +36,7 @@ type ReplySpec struct {
 	w       http.ResponseWriter
 	r       *http.Request
 	toast   i18n.Ter
+	level   string // the toast's level: info (the default), success, warning or error
 	change  change
 	id      string
 	content templ.Component
@@ -45,8 +46,20 @@ type ReplySpec struct {
 // Reply starts the answer to the request r on w.
 func Reply(w http.ResponseWriter, r *http.Request) *ReplySpec { return &ReplySpec{w: w, r: r} }
 
-// Toast shows text with the answer, through ToastSwap.
-func (a *ReplySpec) Toast(t i18n.Ter) *ReplySpec { a.toast = t; return a }
+// Toast shows text with the answer, through ToastSwap, as information. Across
+// a redirect it goes to the request's Flash at level "info".
+func (a *ReplySpec) Toast(t i18n.Ter) *ReplySpec { a.toast, a.level = t, levelInfo; return a }
+
+// Success is Toast with the success tone, and level "success" in the Flash:
+// "The event was saved" (A14, neozp D13, Confab F34).
+func (a *ReplySpec) Success(t i18n.Ter) *ReplySpec { a.toast, a.level = t, levelSuccess; return a }
+
+// Warning is Toast with the warning tone, and level "warning" in the Flash.
+func (a *ReplySpec) Warning(t i18n.Ter) *ReplySpec { a.toast, a.level = t, levelWarning; return a }
+
+// Error is Toast with the danger tone, and level "error" in the Flash. It
+// is a message beside a change that did happen; Fail refuses the change.
+func (a *ReplySpec) Error(t i18n.Ter) *ReplySpec { a.toast, a.level = t, levelError; return a }
 
 func (a *ReplySpec) set(c change, id string) *ReplySpec {
 	if a.change != noChange {
@@ -116,7 +129,7 @@ func (a *ReplySpec) carry() {
 	case a.change == failChange:
 		f.Add(ctx, levelError, reasonTer{a.err})
 	case a.toast != nil:
-		f.Add(ctx, levelInfo, a.toast)
+		f.Add(ctx, a.level, a.toast)
 	}
 }
 
@@ -165,7 +178,7 @@ func (a *ReplySpec) Else(l ui.Link) error {
 		events["ui-action-done"] = true
 	}
 	if a.toast != nil && a.change != failChange {
-		if err := ToastSwap(Toast(a.toast)).Render(ctx, &body); err != nil {
+		if err := ToastSwap(Toast(a.toast).Tone(toneOf(a.level))).Render(ctx, &body); err != nil {
 			return err
 		}
 	}

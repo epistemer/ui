@@ -269,6 +269,37 @@
 	min-inline-size: 0;
 }
 
+/* QR code (A14): server-drawn SVG. The key beside it is text, for a person
+   who can't scan. */
+.ui-qr-figure {
+	display: grid;
+	gap: var(--ui-space-2);
+	justify-items: start;
+	margin: 0;
+}
+
+.ui-qr {
+	inline-size: min(100%, 14em);
+	block-size: auto;
+	/* The picture draws its own white ground and black modules, which a
+	   scanner needs in either colour scheme and under forced colours. */
+	forced-color-adjust: none;
+	border-radius: var(--ui-radius-s);
+}
+
+.ui-qr-caption {
+	display: grid;
+	gap: var(--ui-space-1);
+	color: var(--ui-color-text-muted);
+}
+
+.ui-qr-secret {
+	font-family: var(--ui-font-mono);
+	color: var(--ui-color-text);
+	overflow-wrap: anywhere;
+	user-select: all;
+}
+
 /* Actions (server-state-interface.md §4.2, §4.3). */
 .ui-action-buttons {
 	display: flex;
