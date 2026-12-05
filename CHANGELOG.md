@@ -4,6 +4,25 @@ All notable changes to this module. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [v0.10.1] - 2026-12-05
+
+Three bugs epistemer found using Confab; no amendment, no API change.
+`palette` is tagged `palette/v0.10.1`; `theme/themeschema` stays at v0.2.0.
+
+### Fixed
+- The command palette's chip sat outside the search bar. The form is now the
+  one bordered box, holding the chip and then the input (which draws no box of
+  its own), with the focus ring around both and the popup hanging from the
+  form's width. Checked in LTR and RTL.
+- A one-line `<select class="ui-input">` drew the browser's chevron on the
+  control's very edge. It now draws its own, one spacing unit in from the end
+  edge in the text colour, with the text stopping short of it; mirrored in RTL.
+- A table's sticky headers painted over the app's navigation drawer when the
+  table scrolled under it. `.ui-table-scroll` now isolates its stacking
+  context (`isolation: isolate`), so the drawer is on top. Checked in a
+  browser at 500 px with the drawer open: without the rule the headers are the
+  element at a point over the drawer, with it the drawer is.
+
 ## [v0.10.0] - 2026-12-02
 
 Amendment A14 ([d13-interface.md](docs/d13-interface.md)), from neozp D13

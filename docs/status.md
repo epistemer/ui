@@ -4,6 +4,18 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-05 — v0.10.1: three bugs from Confab
+
+- Fixed in the stylesheet, each checked in headless Chrome (the catalogue
+  and the toy shop; LTR and RTL; the drawer at 500 px) and pinned by a test
+  of the rule: the palette's chip inside the bar (the form is the box; the
+  script anchors the popup to the form); the select's chevron inset one
+  spacing unit; the table scroller isolating its stacking context so sticky
+  headers stay under the navigation drawer.
+- No amendment: nothing in the contracts changes. The script grew by a few
+  bytes (the popup's anchor); the budget test passes.
+- Next: v0.10.1 with `palette/v0.10.1`; Confab moves to it.
+
 ## 2026-12-02 — A14: neozp D13
 
 - epistemer decided the 19 Ready Decisions on 2026-12-02 (neozp D13); four

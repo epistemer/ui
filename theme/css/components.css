@@ -451,6 +451,10 @@
 .ui-table-scroll {
 	/* Contains visually hidden cell labels so they don't widen the page. */
 	position: relative;
+	/* A stacking context of its own, so the sticky headers' z-index orders
+	   them inside the table only, and the app's navigation drawer (z-index 1
+	   in the root) paints over a table that scrolls under it. */
+	isolation: isolate;
 	max-block-size: 70dvb;
 	overflow: auto;
 	border: 1px solid var(--ui-color-border);
@@ -697,14 +701,36 @@ button.ui-pagination-end {
 	flex: 1;
 }
 
+/* The bar is the form: one bordered box holding the chip, then the input,
+   which draws no box of its own. The popup hangs from the form. */
 .ui-palette-form {
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--ui-space-1);
+	min-block-size: 2.5em;
+	padding-inline: var(--ui-space-2);
+	border: 1px solid var(--ui-color-border-strong);
+	border-radius: var(--ui-radius-m);
+	background-color: var(--ui-color-surface-raised);
+
+	&:focus-within {
+		border-color: var(--ui-color-focus);
+		outline: var(--ui-focus-width) solid var(--ui-color-focus);
+		outline-offset: var(--ui-focus-offset);
+	}
 
 	& > .ui-input {
 		flex: 1;
+		min-block-size: 0;
+		padding-inline: var(--ui-space-1);
+		border: 0;
+		background-color: transparent;
+
+		/* The form shows the focus, around the chip and the input. */
+		&:focus-visible {
+			outline: 0;
+		}
 	}
 }
 
