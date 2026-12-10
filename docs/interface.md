@@ -895,7 +895,7 @@ entry in status.md.
 | A12 | 2026-11-29 | [palette-interface.md](palette-interface.md) | `palette.Page`'s shell takes the request first (Confab F36). Decided by epistemer; breaking for `ui/palette` |
 | A13 | 2026-11-30 | visual-interface.md §3.3, §10; server-state-interface.md §2 | neozp D10–D12, decided by epistemer: `Resolve` panics for a `Danger` or `Confirm` action, other than a `Dialog`, bound to a GET link (D9 U1); a non-POST `Request` needs script, with no method override (H6 dropped, F18); theme serves its release files gzipped with `Vary` and an `ETag` per encoding, and the script's budget is 36 KiB gzipped (R2) |
 | A14 | 2026-12-02 | visual-interface.md §7, §10; server-state-interface.md §4.4; rich-inputs-interface.md §6; [d13-interface.md](d13-interface.md) | neozp D13, decided by epistemer; all additive: `Reply.Success`/`Warning`/`Error` (F34); `catalog.Variant.Context` and `Locales`, with `catalogtest` rendering each (F46); `remote.Source.Label` (F78); `components.QR` ([ADR 0018](adr/0018-qr-code-encoder.md), F54); `ui/remote` sets models' `NoTotal` |
-| A15 | 2026-12-11 | §5 (forms: `TimeIn`), §9.4 | Forms Q7 (forms-design.md §14), decided by epistemer on 2026-12-10: "UTC for `Date`; a location for `Time`, given when the form is declared, UTC if none". Additive. **Draft by Claude, waiting on epistemer's lock** |
+| A15 | 2026-12-11 | §5 (forms: `TimeIn`), §9.4 | Forms Q7 (forms-design.md §14), decided by epistemer on 2026-12-10: "UTC for `Date`; a location for `Time`, given when the form is declared, UTC if none". Additive. Locked by epistemer on 2026-12-11 (neozp D18) |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

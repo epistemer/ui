@@ -10,7 +10,7 @@ All notable changes to this module. The format follows
 - `forms.TimeIn(name, layout, loc)`: a time field whose text is a wall time in
   `loc`, parsed and shown there; its `NotBefore` and `NotAfter` attributes and
   messages show the bound in `loc` too. `Time` is `TimeIn` with UTC. Amendment
-  A15, forms Q7; a draft waiting on epistemer's lock.
+  A15, forms Q7, locked by epistemer on 2026-12-11.
 
 ## [v0.10.1] - 2026-12-05
 
