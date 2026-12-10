@@ -100,26 +100,47 @@ func (f *Form) Checkbox(name string) *Field[bool] {
 	return h
 }
 
-// Time declares a time field parsed with layout, in UTC.
+// Time declares a time field parsed with layout, in UTC. It is TimeIn
+// with time.UTC.
 func (f *Form) Time(name, layout string) *Field[time.Time] {
 	if layout == "" {
 		panic(fmt.Sprintf("forms: Time(%q, \"\"): a layout is needed", name))
 	}
-	return newField[time.Time](f, name, KindDateTime, timeCodec(layout))
+	return newField[time.Time](f, name, KindDateTime, timeCodec(layout, time.UTC))
+}
+
+// TimeIn declares a time field whose text is a wall time in loc: it is
+// parsed in loc and shown in loc, and its time rules' attributes and
+// messages use loc too (amendment A15). A datetime-local input carries no
+// zone, so a form for people in one zone declares it here. A wall time
+// that a clock change skips or repeats resolves as time.ParseInLocation
+// resolves it. A nil loc panics.
+func (f *Form) TimeIn(name, layout string, loc *time.Location) *Field[time.Time] {
+	if layout == "" {
+		panic(fmt.Sprintf("forms: TimeIn(%q, \"\", …): a layout is needed", name))
+	}
+	if loc == nil {
+		panic(fmt.Sprintf("forms: TimeIn(%q, %q, nil): a location is needed", name, layout))
+	}
+	h := newField[time.Time](f, name, KindDateTime, timeCodec(layout, loc))
+	if loc != time.UTC {
+		h.f.loc = loc
+	}
+	return h
 }
 
 // Date declares a date field, layout 2006-01-02, in UTC. Its time rules
 // (rule.NotBefore, rule.NotAfter) compare calendar dates.
 func (f *Form) Date(name string) *Field[time.Time] {
-	h := newField[time.Time](f, name, KindDate, timeCodec(time.DateOnly))
+	h := newField[time.Time](f, name, KindDate, timeCodec(time.DateOnly, time.UTC))
 	h.f.dateOnly = true
 	return h
 }
 
-func timeCodec(layout string) codec {
+func timeCodec(layout string, loc *time.Location) codec {
 	return codec{
-		parse:  func(in input) (any, error) { return time.ParseInLocation(layout, in.texts[0], time.UTC) },
-		format: func(v any) []string { return []string{v.(time.Time).UTC().Format(layout)} },
+		parse:  func(in input) (any, error) { return time.ParseInLocation(layout, in.texts[0], loc) },
+		format: func(v any) []string { return []string{v.(time.Time).In(loc).Format(layout)} },
 	}
 }
 
