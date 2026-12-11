@@ -60,6 +60,7 @@ type Column[R any] struct {
 	zoom       bool
 	search     ui.Link
 	labeler    listing.Labeler
+	csv        func(R) string
 }
 
 // Col starts a table column from a generated one.
@@ -123,6 +124,7 @@ type Table[R any] struct {
 	prefixed bool
 	actions  func(context.Context, R) []actions.Item
 	bulk     func(context.Context) []actions.Item
+	export   bool
 	sealed   atomic.Bool
 }
 
@@ -265,7 +267,8 @@ func (t *Table[R]) labelColumn() string {
 // Check reports what needs the whole declaration: no Label, a column
 // without a label, Remote on a column without Filter() or of a kind other
 // than Text or Integer, or a table with actions or bulk actions and no row
-// label, which names a row's controls.
+// label, which names a row's controls; and an Exportable table whose
+// integer Amount column has no CSV (A16).
 func (t *Table[R]) Check() error {
 	if t.label == nil {
 		return fmt.Errorf("tables: %s has no Label: its caption names it", t.name)
@@ -286,7 +289,7 @@ func (t *Table[R]) Check() error {
 	if (t.actions != nil || t.bulk != nil) && t.labelColumn() == "" {
 		return fmt.Errorf("tables: %s has actions and no row label: RowLabel a shown text column, or show one", t.name)
 	}
-	return nil
+	return t.checkExport()
 }
 
 // use seals the table and panics on what Check reports.

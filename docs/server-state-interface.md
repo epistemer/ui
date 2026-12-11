@@ -399,6 +399,12 @@ type SizeLink struct {
 The row label is the `RowLabel` column, else the first shown text column
 (§3.1).
 
+### 3.5A Export *(A16)*
+
+An `Exportable` table answers `export.as=csv` from the page's own handler
+with `State.WriteCSV`, and `View.Export` links to it. The identifiers,
+behaviour and file format are in [export-interface.md](export-interface.md).
+
 ### 3.6 `tablestest` (spiked)
 
 ```go

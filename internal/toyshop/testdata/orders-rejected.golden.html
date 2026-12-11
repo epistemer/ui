@@ -1,4 +1,4 @@
-<ui-table class="ui-table" data-ui-own="q sort page size size.was customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
+<ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
   <p class="ui-table-status ui-visually-hidden" id="orders-status" role="status"></p>
   <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get" novalidate="">
     <div class="ui-table-search">

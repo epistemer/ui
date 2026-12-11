@@ -4,6 +4,25 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-11 — A16: a table as a CSV file (neozp#28)
+
+- Built as an additive amendment, ui's call under neozp D19
+  ([export-interface.md](export-interface.md), [ADR 0019](adr/0019-csv-export.md)):
+  `Exportable`, `Column.CSV`, `State.Exporting` and `WriteCSV`,
+  `View.Export`, rendered as a link under the pager; `CSVWriter` and
+  `SafeCell` for lists that aren't ui tables.
+- The export answers from the page's own handler (`export.as=csv`), so it
+  passes the page's permission check; it pages `List<Type>` a thousand
+  rows at a time with `NoTotal`; a failure after the first bytes aborts the
+  response.
+- Decided for epistemer, each overturnable: UTF-8 with a byte-order mark
+  and CRLF; header, enum and boolean words in the reader's language,
+  numbers, dates and times in fixed formats; an integer `Amount` needs
+  `CSV`.
+- The toy shop's orders table exports, tested end to end.
+- Next: release in the next minor version; ZaynPay's reports move to
+  `CSVWriter`.
+
 ## 2026-12-11 — A15: `forms.TimeIn` (forms Q7)
 
 - epistemer revised forms Q7 on 2026-12-10: `Date` stays UTC; `Time` takes a

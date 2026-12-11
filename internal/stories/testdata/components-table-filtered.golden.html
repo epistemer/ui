@@ -1,4 +1,4 @@
-<ui-table class="ui-table" data-ui-own="q sort page size size.was customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
+<ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
   <p class="ui-table-status ui-visually-hidden" id="orders-status" role="status"></p>
   <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get" novalidate="">
     <div class="ui-table-search">
@@ -494,6 +494,16 @@
         <input form="orders-state" name="size.was" type="hidden" value="25">
       </p>
     </nav>
+    <p class="ui-table-export">
+      <a download="" href="/shop/orders?export.as=csv&amp;q=layla&amp;size=25&amp;sort=-total&amp;status=paid" id="orders-export">
+        <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M12 15V3"></path>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <path d="m7 10 5 5 5-5"></path>
+        </svg>
+        Download as CSV
+      </a>
+    </p>
   </div>
 </ui-table>
 <form hidden="" id="ui-action-form" method="post"></form>

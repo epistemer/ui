@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -214,6 +215,48 @@ func TestOrdersPage(t *testing.T) {
 	uitest.CheckIDs(t, filtered)
 	uitest.CheckNames(t, filtered)
 	uitest.CheckSelectors(t, filtered, css(t))
+}
+
+func TestOrdersExport(t *testing.T) {
+	h, _ := server(t)
+	html := do(h, "GET", "/shop/orders?status=paid&sort=-total", "", nil).Body.String()
+	link := regexp.MustCompile(`id="orders-export" href="([^"]+)" download`).FindStringSubmatch(html)
+	if link == nil {
+		t.Fatalf("no export link:\n%s", html)
+	}
+	href := strings.ReplaceAll(link[1], "&amp;", "&")
+	if !strings.Contains(href, "export.as=csv") || !strings.Contains(href, "status=paid") {
+		t.Errorf("href %q", href)
+	}
+	w := do(h, "GET", href, "", nil)
+	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "text/csv; charset=utf-8" {
+		t.Fatalf("%d %v", w.Code, w.Header())
+	}
+	lines := strings.Split(strings.TrimSuffix(w.Body.String(), "\r\n"), "\r\n")
+	if lines[0] != "\uFEFFEmail,Customer,Status,Total,Placed,Assignee" {
+		t.Errorf("header %q", lines[0])
+	}
+	page := do(h, "GET", "/shop/orders?status=paid", "", nil).Body.String()
+	total := regexp.MustCompile(`(\d+)–(\d+) of (\d+)`).FindStringSubmatch(page)
+	if total == nil || strconv.Itoa(len(lines)-1) != total[3] {
+		t.Errorf("%d rows, the page says %v", len(lines)-1, total)
+	}
+	var last float64 = 1e18
+	for _, l := range lines[1:] {
+		f := strings.Split(l, ",")
+		if f[2] != "paid" {
+			t.Errorf("status %q in %q", f[2], l)
+		}
+		n, err := strconv.ParseFloat(f[3], 64)
+		if err != nil || n > last || !regexp.MustCompile(`^\d+\.\d\d$`).MatchString(f[3]) {
+			t.Errorf("total %q after %v", f[3], last)
+		}
+		last = n
+	}
+	// A filter that doesn't parse answers as the page does.
+	if w := do(h, "GET", "/shop/orders?placed_at.from=nope&export.as=csv", "", nil); w.Code != http.StatusUnprocessableEntity || strings.Contains(w.Header().Get("Content-Type"), "csv") {
+		t.Errorf("rejected export: %d %v", w.Code, w.Header())
+	}
 }
 
 func postMultipart(h http.Handler, target string, fields [][2]string, files []struct {

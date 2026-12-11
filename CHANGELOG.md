@@ -7,6 +7,12 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+- A table as a CSV file (amendment A16, neozp#28): `Table.Exportable`,
+  `Column.CSV`, `State.Exporting` and `State.WriteCSV`, `View.Export`, which
+  `components.TableOf` renders as a "Download as CSV" link under the pager;
+  `CSVWriter` and `SafeCell` for any list. The export answers from the page's
+  own handler, streams in pages of a thousand, and escapes cells a
+  spreadsheet would run as formulas. Format: [export-interface.md](docs/export-interface.md).
 - `forms.TimeIn(name, layout, loc)`: a time field whose text is a wall time in
   `loc`, parsed and shown there; its `NotBefore` and `NotAfter` attributes and
   messages show the bound in `loc` too. `Time` is `TimeIn` with UTC. Amendment

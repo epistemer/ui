@@ -539,6 +539,18 @@
 	display: flex;
 }
 
+/* The CSV export's link (A16), under the pager. */
+.ui-table-export {
+	margin: var(--ui-space-2) 0 0;
+	font-size: var(--ui-text-s);
+}
+
+.ui-table-export a {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ui-space-1);
+}
+
 /* Pagination (§4.1). */
 .ui-pagination {
 	display: flex;

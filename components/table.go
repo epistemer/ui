@@ -36,6 +36,7 @@ var (
 	tableFiltersN  = i18n.Key("ui.components.table.filters_n", "Filters, %d active")
 	tableFiltersOf = i18n.Key("ui.components.table.filters_of", "Filters of %s")
 	tableCancel    = i18n.Key("ui.components.table.cancel", "Cancel")
+	tableExport    = i18n.Key("ui.components.table.export", "Download as CSV")
 	actionsLabel   = i18n.Key("ui.components.actions.label", "Actions")
 )
 
@@ -104,6 +105,7 @@ type tableData struct {
 	bulk       []actions.Item
 	empty      tables.Empty
 	emptyLink  templ.SafeURL
+	export     templ.SafeURL
 	status     string
 	selectable bool
 	hasActions bool
@@ -137,7 +139,7 @@ func (tv *TableView[R]) data(v tables.View[R]) tableData {
 		url: v.URL, path: strings.SplitN(v.URL, "?", 2)[0], rejected: v.Rejected,
 		heads: v.Columns, search: v.Search, chips: v.Chips, clear: v.Clear, hidden: v.Hidden,
 		sort: v.Sort, size: v.Size, pager: v.Pager, bulk: v.Bulk, empty: v.Empty,
-		emptyLink: v.EmptyLink, status: v.Status,
+		emptyLink: v.EmptyLink, export: v.Export, status: v.Status,
 	}
 	d.filters = v.Filters
 	for _, r := range v.Rows {
