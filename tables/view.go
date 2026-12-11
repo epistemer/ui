@@ -38,7 +38,8 @@ type View[R any] struct {
 	Bulk      []actions.Item
 	Empty     Empty
 	EmptyLink templ.SafeURL
-	Status    string // the sentence said after a change
+	Status    string        // the sentence said after a change
+	Export    templ.SafeURL // the CSV file of these rows, every page; "" unless Exportable and the page has rows (A16)
 }
 
 // Head is a column's head.
@@ -179,6 +180,9 @@ func (st *State[R]) base(withChips bool) View[R] {
 		URL:    st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
 		Search: Search{Name: t.param("q"), Text: st.search},
 		Own:    []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
+	}
+	if t.export {
+		v.Own = append(v.Own, t.exportParam())
 	}
 	for _, f := range st.filters {
 		v.Own = append(v.Own, f.params(t)...)
@@ -382,6 +386,9 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 		if v.EmptyLink == "" {
 			v.EmptyLink = templ.SafeURL(st.with(map[string]string{}))
 		}
+	}
+	if v.Empty == NotEmpty && t.export {
+		v.Export = templ.SafeURL(st.with(map[string]string{t.exportParam(): "csv"}))
 	}
 	if v.Empty == NotEmpty {
 		v.Status = statusRange.T(st.ctx, v.Pager.From, v.Pager.To, v.Pager.Total)

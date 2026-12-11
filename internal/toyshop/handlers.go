@@ -129,6 +129,13 @@ var (
 
 func (a *App) orders(w http.ResponseWriter, r *http.Request) error {
 	st, ts := Orders.Bind(r), Toys.Bind(r)
+	// The CSV export answers from the page's own handler, so it passes
+	// the same permission check (A16).
+	if st.Exporting() {
+		if err := st.WriteCSV(w, a.Store.ListOrderListView); err != tables.ErrExportRejected {
+			return err
+		}
+	}
 	var ov tables.View[OrderListView]
 	if st.Valid() {
 		rows, total, err := a.Store.ListOrderListView(r.Context(), st)

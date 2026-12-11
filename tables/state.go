@@ -34,6 +34,7 @@ type State[R any] struct {
 	chipsDone bool
 	chips     []chip
 	chipErr   error
+	rawExport string // export.as as asked (A16)
 }
 
 // Bind reads r's query string (§3.3). Its first call seals the table and
@@ -70,6 +71,7 @@ func (t *Table[R]) Bind(r *http.Request) *State[R] {
 	st.form, st.filters = t.filterForm()
 	st.form.Bind(forms.FromValues(q))
 	st.valid = st.form.Validate(r.Context())
+	st.rawExport = strings.TrimSpace(q.Get(t.exportParam()))
 	st.query = st.normalised(q)
 	return st
 }
@@ -102,6 +104,7 @@ func (st *State[R]) normalised(q url.Values) url.Values {
 	if st.size != t.sizes[0] {
 		out.Set(t.param("size"), strconv.Itoa(st.size))
 	}
+	out.Del(t.exportParam())
 	out.Del(t.param("page"))
 	if st.page > 1 {
 		out.Set(t.param("page"), strconv.Itoa(st.page))

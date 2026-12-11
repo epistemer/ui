@@ -91,12 +91,15 @@ func money(o OrderListView) i18n.Ter {
 	return i18n.Static(fmt.Sprintf("EGP %d.%02d", o.Total/100, o.Total%100))
 }
 
+// exactTotal is the total's exact decimal, for the CSV export.
+func exactTotal(o OrderListView) string { return fmt.Sprintf("%d.%02d", o.Total/100, o.Total%100) }
+
 var Orders = tables.New("orders", oc.ID,
 	tables.Col(oc.Email).Searchable().Sortable(),
 	tables.Col(oc.Customer).Searchable().Link(func(o OrderListView) ui.Link { return CustomerRoute(o.CustomerID) }),
 	tables.Col(oc.CustomerID).Hidden().Filter().Remote(CustomerSearchRoute(), defaultStore.Customers()),
 	tables.Col(oc.Status).Filter(),
-	tables.Col(oc.Total).Sortable().Amount(money),
+	tables.Col(oc.Total).Sortable().Amount(money).CSV(exactTotal),
 	tables.Col(oc.PlacedAt).Sortable().Filter(),
 	tables.Col(oc.Assignee),
 ).
@@ -105,7 +108,8 @@ var Orders = tables.New("orders", oc.ID,
 	Sort(oc.PlacedAt, tables.Desc).
 	Sizes(10, 25, 50).
 	Actions(orderActions).
-	Bulk(bulkOrderActions)
+	Bulk(bulkOrderActions).
+	Exportable()
 
 var Toys = tables.New("toys", tc.ID,
 	tables.Col(tc.Name).Searchable().Sortable(),

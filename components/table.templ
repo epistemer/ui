@@ -112,6 +112,17 @@ templ resultsTmpl(d tableData) {
 						</div>
 					}
 					@paginationTmpl(d.pager, nil, d.ids.state)
+					// Every page's rows as a file (A16): a plain link, so the
+					// browser downloads it; it sits in the results, so a new
+					// sort or filter gives it the new address.
+					if d.export != "" {
+						<p class="ui-table-export">
+							<a id={ d.ids.table + "-export" } href={ d.export } download>
+								@icons.Download()
+								{ tableExport.T(ctx) }
+							</a>
+						</p>
+					}
 			}
 		}
 	</div>
