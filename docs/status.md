@@ -4,6 +4,18 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-11 — A15: `forms.TimeIn` (forms Q7)
+
+- epistemer revised forms Q7 on 2026-12-10: `Date` stays UTC; `Time` takes a
+  location when the form is declared, UTC if none. An app whose people all
+  work in one zone needs it, since a datetime-local input carries no zone.
+- Built as an additive constructor, `TimeIn(name, layout, loc)`: the codec
+  parses and formats in `loc`, and a hook gives the field's time rules the
+  location for their attribute and message. `Time` calls it with UTC, so
+  nothing existing changes. Tests use a fixed zone, not tzdata.
+- epistemer locked A15 on 2026-12-11 (neozp D18). Next: release it in
+  the next minor version.
+
 ## 2026-12-05 — v0.10.1: three bugs from Confab
 
 - Fixed in the stylesheet, each checked in headless Chrome (the catalogue

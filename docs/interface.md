@@ -258,6 +258,7 @@ func (f *Form) Float(name string) *Field[float64]
 func (f *Form) Bool(name string) *Field[bool]
 func (f *Form) Checkbox(name string) *Field[bool]
 func (f *Form) Time(name, layout string) *Field[time.Time]
+func (f *Form) TimeIn(name, layout string, loc *time.Location) *Field[time.Time] // amendment A15
 func (f *Form) Date(name string) *Field[time.Time]
 func (f *Form) File(name string) *Field[*multipart.FileHeader]
 func (f *Form) Files(name string) *Field[[]*multipart.FileHeader]
@@ -282,7 +283,10 @@ type EnumValue interface {
 ```
 
 - Names match `[a-z][a-z0-9_]*`. `Time` and `Date` parse in UTC; `Date`'s
-  layout is `2006-01-02`.
+  layout is `2006-01-02`. `TimeIn` parses its text as a wall time in `loc`
+  and shows its value in `loc`; `Time` is `TimeIn` with `time.UTC`. A wall
+  time that a clock change skips or repeats resolves as
+  `time.ParseInLocation` resolves it. A nil `loc` panics (amendment A15).
 - `Enum` accepts only a submitted text equal to some value's `Value()`, and
   supplies the field's options from `values`.
 - M0.3's spike (Go 1.27.4) confirmed every generic method here: explicit
@@ -848,7 +852,9 @@ above precise without changing its intent.
   Types in its message are joined with `, `.
 - `NotBefore` and `NotAfter` on a `Date` field compare calendar dates in
   UTC; the attributes are dates for `Date` and `datetime-local` values for
-  `Time`.
+  `Time`. On a `TimeIn` field the attribute and the message's date show the
+  bound in the field's location; the comparison is of instants, so it does
+  not change (amendment A15).
 - File sizes in messages use 1024 per unit.
 
 ### 9.5 uitest and formstest
@@ -889,6 +895,7 @@ entry in status.md.
 | A12 | 2026-11-29 | [palette-interface.md](palette-interface.md) | `palette.Page`'s shell takes the request first (Confab F36). Decided by epistemer; breaking for `ui/palette` |
 | A13 | 2026-11-30 | visual-interface.md §3.3, §10; server-state-interface.md §2 | neozp D10–D12, decided by epistemer: `Resolve` panics for a `Danger` or `Confirm` action, other than a `Dialog`, bound to a GET link (D9 U1); a non-POST `Request` needs script, with no method override (H6 dropped, F18); theme serves its release files gzipped with `Vary` and an `ETag` per encoding, and the script's budget is 36 KiB gzipped (R2) |
 | A14 | 2026-12-02 | visual-interface.md §7, §10; server-state-interface.md §4.4; rich-inputs-interface.md §6; [d13-interface.md](d13-interface.md) | neozp D13, decided by epistemer; all additive: `Reply.Success`/`Warning`/`Error` (F34); `catalog.Variant.Context` and `Locales`, with `catalogtest` rendering each (F46); `remote.Source.Label` (F78); `components.QR` ([ADR 0018](adr/0018-qr-code-encoder.md), F54); `ui/remote` sets models' `NoTotal` |
+| A15 | 2026-12-11 | §5 (forms: `TimeIn`), §9.4 | Forms Q7 (forms-design.md §14), decided by epistemer on 2026-12-10: "UTC for `Date`; a location for `Time`, given when the form is declared, UTC if none". Additive. Locked by epistemer on 2026-12-11 (neozp D18) |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

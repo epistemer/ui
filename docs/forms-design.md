@@ -883,7 +883,7 @@ The first draft listed nine choices made without epistemer's explicit decision. 
 | 4 | What does Int return? | Field[int], so rule.Min(0) infers (section 5.1). sqlc's integer columns are int32 and int64, so a field set from a model uses Number[int32] or Number[int64] | Field[int64] matches sqlc's ids but needs rule.Min[int64](0) everywhere |
 | 5 | One error per field, or all of them? | One: the first failure (section 9) | Err() on a field becomes a join and widgets print a list |
 | 6 | Do database rules run when another field has already failed? | Yes. Only the failing field short-circuits, as in zp | A two-pass Validate that runs context rules only when every cheap rule passed |
-| 7 | In which location are dates and times parsed? | UTC. Nothing in neozp carries a time zone yet | A location parameter on Time and Date, or one read from the context |
+| 7 | In which location are dates and times parsed? | UTC. Nothing in neozp carries a time zone yet. Revised by epistemer on 2026-12-10: `Date` stays UTC; `Time` takes a location when the form is declared, UTC if none (`TimeIn`, amendment A15) | A location parameter on Time and Date, or one read from the context |
 | 8 | Is rule a subpackage or its own module? | Subpackage ui/forms/rule (section 3) | A module of its own |
 | 9 | Do conditions need gt, lt, gte, lte? | Not in v0.1 (section 7.3) | Four more builders and four more operators in the client evaluator |
 

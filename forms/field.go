@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"reflect"
 	"strings"
+	"time"
 
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
@@ -34,8 +35,9 @@ type field struct {
 	labelSet                 bool
 	required                 bool
 	requiredErr, invalidErr  error
-	raw                      bool // Text only: keep white space
-	dateOnly                 bool // Date: time rules compare dates
+	raw                      bool           // Text only: keep white space
+	dateOnly                 bool           // Date: time rules compare dates
+	loc                      *time.Location // TimeIn other than UTC: time rules show their bound in it
 	options                  []option.SelectOption
 	optionsSet               bool // Options or Enum: the text must be one of options
 	optionsCalled            bool // Options was called explicitly
@@ -192,6 +194,9 @@ func (h *Field[T]) Is(rules ...rule.Rule[T]) *Field[T] {
 	for _, r := range rules {
 		if fd.dateOnly && h.stage == 0 {
 			r = hook.DateOnly(r).(rule.Rule[T])
+		}
+		if fd.loc != nil && h.stage == 0 {
+			r = hook.In(r, fd.loc).(rule.Rule[T])
 		}
 		st.rules = append(st.rules, func(ctx context.Context, v any) error {
 			return rule.Check(ctx, typed[T](v), r)

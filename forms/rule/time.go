@@ -22,8 +22,16 @@ func NotAfter(t time.Time) Rule[time.Time] {
 
 type timeBound struct {
 	t        time.Time
-	after    bool // NotAfter; else NotBefore
-	dateOnly bool // compare calendar dates in UTC: a Date field
+	after    bool           // NotAfter; else NotBefore
+	dateOnly bool           // compare calendar dates in UTC: a Date field
+	loc      *time.Location // show the bound in loc: a TimeIn field; nil is UTC
+}
+
+func (b *timeBound) zone() *time.Location {
+	if b.loc == nil {
+		return time.UTC
+	}
+	return b.loc
 }
 
 func (b *timeBound) rule() Rule[time.Time] {
@@ -41,7 +49,7 @@ func (b *timeBound) rule() Rule[time.Time] {
 // attr is the bound as an <input> value: a date for a Date field, else a
 // datetime-local value, with seconds only when the bound has them.
 func (b *timeBound) attr() string {
-	u := b.t.UTC()
+	u := b.t.In(b.zone())
 	switch {
 	case b.dateOnly:
 		return u.Format(time.DateOnly)
@@ -53,7 +61,7 @@ func (b *timeBound) attr() string {
 }
 
 func (b *timeBound) check(v time.Time) error {
-	bound := b.t.UTC()
+	bound := b.t.In(b.zone())
 	if b.dateOnly {
 		v, bound = date(v), date(bound)
 	}
@@ -84,6 +92,18 @@ func init() {
 		}
 		b := *tr.time
 		b.dateOnly = true
+		d := b.rule()
+		d.err = tr.err
+		return d
+	}
+	hook.In = func(r any, loc any) any {
+		tr, ok := r.(Rule[time.Time])
+		l, lok := loc.(*time.Location)
+		if !ok || !lok || tr.time == nil {
+			return r
+		}
+		b := *tr.time
+		b.loc = l
 		d := b.rule()
 		d.err = tr.err
 		return d
