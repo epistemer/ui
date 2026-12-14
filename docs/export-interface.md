@@ -68,8 +68,10 @@ gives it the new address.
   left out.
 - **Refusals**: not `Exportable`, a state that isn't valid, or a first
   `list` call that fails: nothing is written and the error is returned. A
-  failure after the first bytes panics with `http.ErrAbortHandler`, so the
-  download fails rather than ending short.
+  failure after the first bytes is logged with `slog` (level error, the
+  table's name, the rows written and the error; net/http logs nothing for
+  an abort) and then panics with `http.ErrAbortHandler`, so the download
+  fails rather than ending short.
 - **Response**: `200`, `text/csv; charset=utf-8`,
   `Content-Disposition: attachment; filename="<name>.csv"`,
   `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
@@ -93,3 +95,4 @@ gives it the new address.
 | Time | RFC 3339 with fractions as needed, in the time's own location, as the page shows it |
 | Null | an empty cell |
 | A cell starting `=`, `+`, `-`, `@`, tab, CR or LF | an apostrophe before it, unless it is a plain number such as `-12.50` |
+| A part after a `;` or a tab inside a cell, starting `=`, `+`, `-`, `@`, CR or LF | an apostrophe before that part (`a;=1` is written `a;'=1`), unless it is a plain number: a spreadsheet whose separator is `;`, or tab-separated text, reads it as a new cell |

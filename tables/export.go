@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -95,14 +96,18 @@ func (st *State[R]) WriteCSV(w http.ResponseWriter, list func(context.Context, l
 	for i, c := range cols {
 		head[i] = c.c.Label.T(st.ctx)
 	}
+	offset := 0
+	// abort ends a download that has started. net/http logs nothing for
+	// http.ErrAbortHandler, so the cause is logged here.
 	abort := func(err error) {
 		if err != nil {
+			slog.ErrorContext(st.ctx, "tables: the CSV export failed after it started", "table", t.name, "rows", offset, "err", err)
 			panic(http.ErrAbortHandler)
 		}
 	}
 	abort(out.Write(head...))
 	cells := make([]string, len(cols))
-	for offset := 0; ; {
+	for {
 		for _, r := range rows {
 			for i, c := range cols {
 				cells[i] = exportCell(st.ctx, c, r)
@@ -229,9 +234,32 @@ var plainNumber = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?
 // SafeCell is s as the export writes it: with an apostrophe before it
 // when it starts with =, +, -, @, a tab, a carriage return or a line
 // feed and isn't a plain number, so a spreadsheet shows it rather than
-// running it as a formula.
+// running it as a formula. A spreadsheet whose list separator is ';', or
+// one given tab-separated text, starts a new cell after a ';' or a tab, so
+// each part after one gets the same apostrophe: "a;=1" is written "a;'=1".
 func SafeCell(s string) string {
-	if s == "" || !strings.ContainsRune("=+-@\t\r\n", rune(s[0])) || plainNumber.MatchString(s) {
+	if !strings.ContainsAny(s, ";\t") {
+		return safePart(s)
+	}
+	var b strings.Builder
+	if s[0] == '\t' {
+		b.WriteByte('\'') // as a cell that starts with a tab always was
+	}
+	for {
+		i := strings.IndexAny(s, ";\t")
+		if i < 0 {
+			b.WriteString(safePart(s))
+			return b.String()
+		}
+		b.WriteString(safePart(s[:i]))
+		b.WriteByte(s[i])
+		s = s[i+1:]
+	}
+}
+
+// safePart is SafeCell for text with no ';' or tab, or the part before one.
+func safePart(s string) string {
+	if s == "" || !strings.ContainsRune("=+-@\r\n", rune(s[0])) || plainNumber.MatchString(s) {
 		return s
 	}
 	return "'" + s

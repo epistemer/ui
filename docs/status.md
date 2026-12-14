@@ -4,6 +4,21 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-14 — CSV export fixes from the cross-model review
+
+- Gemini's review of A16 (checked by Claude) found that `SafeCell` looked at
+  the first character only, so `a;=HYPERLINK(...)` became a formula cell
+  where the spreadsheet separates on `;`, and that a failure mid-export was
+  never logged. Both fixed before v0.11.0 is tagged, with tests written
+  first: each part after a `;` or a tab is escaped like a cell, and the
+  abort logs with `slog`.
+- Decided for epistemer, overturnable: the escape inserts an apostrophe after
+  the separator rather than refusing or rewriting the text; logging uses
+  `slog`'s default logger (no new option).
+- Not changed (minor, from reading): a leading `+` before digits still passes
+  as a number; `Column.CSV` runs before the Null check; HEAD runs the export.
+- Next: tag v0.11.0 on the merge commit.
+
 ## 2026-12-11 — A16: a table as a CSV file (neozp#28)
 
 - Built as an additive amendment, ui's call under neozp D19

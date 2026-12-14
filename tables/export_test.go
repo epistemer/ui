@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -68,7 +69,7 @@ func TestSafeCell(t *testing.T) {
 		"+cmd":           "'+cmd",
 		"-cmd|' /C calc": "'-cmd|' /C calc",
 		"@SUM(A1)":       "'@SUM(A1)",
-		"\t=1":           "'\t=1",
+		"\t=1":           "'\t'=1",
 		"\r=1":           "'\r=1",
 		"\n=1":           "'\n=1",
 		"-99.00":         "-99.00",
@@ -79,6 +80,16 @@ func TestSafeCell(t *testing.T) {
 		"-0x1p3":         "'-0x1p3",
 		"a=1":            "a=1",
 		"علي":            "علي",
+		// A spreadsheet that separates on ';' or a tab reads what follows
+		// one as a new cell (review of 2026-12-14).
+		"a;=HYPERLINK(\"x\")": "a;'=HYPERLINK(\"x\")",
+		"a\t@SUM(A1)":         "a\t'@SUM(A1)",
+		"=1;=2":               "'=1;'=2",
+		"a;-cmd":              "a;'-cmd",
+		"a;-12.50;b":          "a;-12.50;b",
+		"a;;+x":               "a;;'+x",
+		"a; =1":               "a; =1",
+		"a;b=1":               "a;b=1",
 	} {
 		if got := tables.SafeCell(in); got != want {
 			t.Errorf("SafeCell(%q) = %q, want %q", in, got, want)
@@ -228,7 +239,11 @@ func TestWriteCSVRefuses(t *testing.T) {
 	if err := tablestest.Bind(t, exported, "").WriteCSV(rec, l.list); err != boom || rec.Body.Len() != 0 || rec.Header().Get("Content-Type") != "" {
 		t.Errorf("first call: %v %q", err, rec.Body.String())
 	}
-	// A failure after the first bytes aborts the response.
+	// A failure after the first bytes aborts the response, and is logged,
+	// since net/http logs nothing for http.ErrAbortHandler.
+	var logged bytes.Buffer
+	defer slog.SetDefault(slog.Default())
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
 	l = &lister{rows: make([]order, 1500), failAt: 2, failErr: boom}
 	rec = httptest.NewRecorder()
 	func() {
@@ -241,6 +256,9 @@ func TestWriteCSVRefuses(t *testing.T) {
 	}()
 	if !strings.HasPrefix(rec.Body.String(), "\uFEFFID,") {
 		t.Errorf("later call: %q", rec.Body.String()[:20])
+	}
+	if log := logged.String(); !strings.Contains(log, "level=ERROR") || !strings.Contains(log, "err=boom") || !strings.Contains(log, "table=sales") || !strings.Contains(log, "rows=1000") {
+		t.Errorf("later call logged %q", log)
 	}
 }
 
