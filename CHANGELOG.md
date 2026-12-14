@@ -18,6 +18,14 @@ All notable changes to this module. The format follows
   messages show the bound in `loc` too. `Time` is `TimeIn` with UTC. Amendment
   A15, forms Q7, locked by epistemer on 2026-12-11.
 
+### Fixed (before the tag, from the cross-model review of 2026-12-14)
+- `SafeCell` also escapes a part after a `;` or a tab, where a spreadsheet
+  whose list separator is `;` starts a new cell: `a;=HYPERLINK(...)` is
+  written `a;'=HYPERLINK(...)`. A cell that starts with a tab now reads
+  `'\t'=1`.
+- A CSV export that fails after its first bytes logs the cause with `slog`
+  before it aborts the response; net/http logs nothing for an abort.
+
 ## [v0.10.1] - 2026-12-05
 
 Three bugs epistemer found using Confab; no amendment, no API change.
