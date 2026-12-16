@@ -54,3 +54,9 @@ this module.
   amendment A11, [docs/w-interface.md](docs/w-interface.md), locked by
   epistemer on 2026-11-29 (ADRs 0016–0017); milestones W1–W5 build it.
   ui serves and assumes htmz (`github.com/epistemer/htmz/embed`).
+
+## Skills
+
+- This package's skill is `.claude/skills/ui/SKILL.md` and neozp's design rules are `.claude/skills/neozp/SKILL.md`; Claude Code loads both in every session here, on a laptop or in the cloud. Identical copies for agy are in `.agents/skills/`, and `GEMINI.md` points Gemini to them. CI fails when the copies differ.
+- Update this package's skill in the same pull request as any public API change, and copy it to `.agents/skills/ui/`. `.claude/skills/neozp/` is vendored from epistemer/neozp: change it there.
+- The skills of the neozp packages this one uses are in their own repositories: [cfgx](https://github.com/epistemer/cfgx/blob/main/.claude/skills/cfgx/SKILL.md), [errors](https://github.com/epistemer/errors/blob/main/.claude/skills/errors/SKILL.md), [handlers](https://github.com/epistemer/handlers/blob/main/.claude/skills/handlers/SKILL.md), [htmz](https://github.com/epistemer/htmz/blob/master/.claude/skills/htmz/SKILL.md), [i18n](https://github.com/epistemer/i18n/blob/main/.claude/skills/i18n/SKILL.md), [models](https://github.com/epistemer/models/blob/main/.claude/skills/models/SKILL.md). Read the ones your change touches.
