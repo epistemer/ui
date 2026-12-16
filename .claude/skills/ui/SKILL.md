@@ -27,6 +27,8 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
+Release tags this skill is written for: `v0.11.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+
 ## Declare names once
 
 neozp's rule: type-safe declarations, no magic strings, so a wrong name fails
