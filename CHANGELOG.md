@@ -4,6 +4,13 @@ All notable changes to this module. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- `tables.Table.RowID` escapes a hyphen of the key. A key that began with one
+  (a base64url id does, one time in 64) gave a row id holding `--`, and
+  `components.Table` panicked building the row's actions menu.
+
 ## [v0.11.0] - 2026-12-12
 
 ### Added

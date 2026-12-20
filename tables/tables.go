@@ -318,7 +318,9 @@ func (t *Table[R]) param(p string) string {
 func (t *Table[R]) ID() string { return t.name }
 
 // RowID is a row's id, "<name>-row-<key>", the key escaped so the id is
-// one token and a valid selector (§3.1).
+// one token and a valid selector (§3.1). A hyphen of the key is escaped too:
+// a key that began with one made "--", which a keyed id never holds, and
+// components.Menu panicked on the row's actions menu.
 func (t *Table[R]) RowID(key string) string { return t.name + "-row-" + escape(key) }
 
 func (t *Table[R]) resultsID() string { return t.name + "-results" }
@@ -328,7 +330,7 @@ func escape(s string) string {
 	var b strings.Builder
 	for i := range len(s) {
 		c := s[i]
-		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' {
 			b.WriteByte(c)
 		} else {
 			fmt.Fprintf(&b, "_%02x", c)

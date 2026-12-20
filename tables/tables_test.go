@@ -239,6 +239,11 @@ func TestNormalised(t *testing.T) {
 }
 
 func TestIDsAndSelection(t *testing.T) {
+	// A key from a base64url id may begin with a hyphen (a group's id in
+	// zaynpay did, one time in 64): the id must not hold "--".
+	if got := orders.RowID("-gEg4-x"); got != "orders-row-_2dgEg4_2dx" || strings.Contains(got[len("orders"):], "--") {
+		t.Errorf("RowID of a key with hyphens = %q", got)
+	}
 	if got := orders.RowID("a b@x.y"); got != "orders-row-a_20b_40x_2ey" {
 		t.Errorf("RowID %q", got)
 	}
