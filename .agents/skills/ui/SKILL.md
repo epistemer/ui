@@ -5,7 +5,8 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.11.0** (2026-12-12; no Unreleased changes), with
+Written for **ui v0.11.1** (2026-12-20; v0.11.1 only fixes `tables.Table.RowID`
+for a key that begins with a hyphen, no API change), with
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
@@ -27,7 +28,7 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.11.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.11.1`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
 
 ## Declare names once
 

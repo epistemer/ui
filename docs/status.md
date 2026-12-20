@@ -4,6 +4,18 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-20 — A table row id with a hyphen (found by zaynpay R10)
+
+- A group's id in zaynpay is base64url and began with `-` one time in 64:
+  `Table.RowID` kept hyphens, the id held `--`, and `components.Menu` refused
+  it, so the groups page answered 500 on that run. `RowID` now escapes a
+  hyphen of the key like any other byte. Postmortem: how it got in: the
+  escape was written to keep ids readable, and every key of the tests was a
+  number or an email; why nothing caught it: no test used a key a person
+  didn't choose. The test now has a key that starts and holds hyphens, and
+  fails without the fix (checked).
+- Next: tag v0.11.1; zaynpay takes it.
+
 ## 2026-12-16: project skills for Claude and Gemini (docs and CI only)
 
 - **Asked by you:** "Add skills to the repos" (2026-12-16): the neozp skills
