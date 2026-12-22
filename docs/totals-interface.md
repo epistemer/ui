@@ -34,6 +34,10 @@ q.Limit, q.Offset = 0, 0
 
 Run it in the same read-only transaction as the list, so the two agree.
 
+`Table.Serve` (A17) has no place for this query, so a table with a `Total`
+binds by hand: `st := orders.Bind(r)`, the list, the sums, then
+`st.Page(rows, n).Totals(sum)`.
+
 ## 2. What is shown
 
 A `<tfoot>` of one row, a cell for each of the head's:

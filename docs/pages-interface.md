@@ -156,7 +156,10 @@ request, answers the CSV export of an `Exportable` table, runs the generated
 `List<Type>`, and gives `page` the view with the status to answer (422 for a
 filter that doesn't parse). `list`'s error is returned before anything is
 written; in an export of more than one batch, a later one cuts the file off,
-as `WriteCSV` does. A page of two tables still binds each.
+as `WriteCSV` does. A page of two tables still binds each,
+and so does a table with a `Total` column
+([totals-interface.md](totals-interface.md)): its page needs the state, to ask
+for the sums of what it selects, and `page` gets none.
 
 ```go
 func (h *H) Orders(w http.ResponseWriter, r *http.Request) error {
