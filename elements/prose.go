@@ -3,6 +3,7 @@ package elements
 import (
 	"context"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -10,7 +11,7 @@ import (
 )
 
 // ProseSpec is a long text somebody wrote (amendment A18,
-// pages-interface.md §4).
+// pages-interface.md §4A).
 type ProseSpec struct {
 	text  string
 	code  string
@@ -29,10 +30,11 @@ type ProseSpec struct {
 func Prose(text string) ProseSpec { return ProseSpec{text: text} }
 
 // Lang is the language the text is written in, as the record keeps it
-// ("ar"), which need not be the page's. It sets lang, and the direction of
-// the app's locale of that language. A text in no known language takes its
-// direction from its own first letters.
-func (p ProseSpec) Lang(code string) ProseSpec { p.code = strings.TrimSpace(code); return p }
+// ("ar" or "ar_EG"), which need not be the page's. It sets lang, and the
+// direction of the app's locale of that language. A code that can't be a
+// language's sets no lang. A text in no known language takes its direction
+// from its own first letters.
+func (p ProseSpec) Lang(code string) ProseSpec { p.code = code; return p }
 
 // Attrs adds attributes to the <div> around the paragraphs, merged as Merge
 // does; it keeps lang and dir.
@@ -46,18 +48,40 @@ func (p ProseSpec) Render(ctx context.Context, w io.Writer) error {
 	if len(ps) == 0 {
 		return nil
 	}
-	own := templ.Attributes{"class": "ui-prose", "dir": langDir(ctx, p.code)}
-	if p.code != "" {
-		own["lang"] = p.code
-	}
-	return prose(Merge(own, []string{"lang", "dir"}, p.attrs), ps).Render(ctx, w)
+	return prose(Merge(langAttrs(ctx, "ui-prose", p.code), []string{"lang", "dir"}, p.attrs), ps).Render(ctx, w)
 }
 
-// langDir is the direction of a text in the language code: that of the
-// app's locale, the exact one or else one of the same language ("ar" for
-// "ar-EG"), and "auto" when the app has none.
+// langAttrs are the attributes of an element of the class holding a text in
+// the language code: dir always, and lang when code is a language's.
+func langAttrs(ctx context.Context, class, code string) templ.Attributes {
+	code = strings.ReplaceAll(strings.TrimSpace(code), "_", "-") // POSIX writes ar_EG
+	if !langTag.MatchString(code) {
+		code = ""
+	}
+	own := templ.Attributes{"class": class, "dir": langDir(ctx, code)}
+	if code != "" {
+		own["lang"] = code
+	}
+	return own
+}
+
+// langTag is a well-formed language tag (RFC 5646 §2.1), with its language
+// and its script. It leaves out what no language in use has: a language of
+// four letters or more, and the grandfathered and private tags.
+var langTag = regexp.MustCompile(`^([A-Za-z]{2,3})(?:-[A-Za-z]{3}){0,3}` +
+	`(?:-([A-Za-z]{4}))?` + // script
+	`(?:-(?:[A-Za-z]{2}|[0-9]{3}))?` + // region
+	`(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*` + // variants
+	`(?:-[0-9A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*` + // extensions
+	`(?:-[Xx](?:-[A-Za-z0-9]{1,8})+)?$`)
+
+// langDir is the direction of a text in the language code, a langTag or "":
+// that of the app's locale, the exact one or else one of the same language
+// and script ("ar" for "ar-EG", never "ar-Latn"), and "auto" when the app
+// has none.
 func langDir(ctx context.Context, code string) string {
-	if code == "" {
+	tag := langTag.FindStringSubmatch(code)
+	if tag == nil {
 		return "auto"
 	}
 	dir := func(l i18n.Locale) string {
@@ -71,20 +95,20 @@ func langDir(ctx context.Context, code string) string {
 		if strings.EqualFold(l.Code, code) {
 			return dir(l)
 		}
-		if near == "auto" && strings.EqualFold(language(l.Code), language(code)) {
+		of := langTag.FindStringSubmatch(l.Code)
+		if near == "auto" && of != nil && strings.EqualFold(of[1], tag[1]) && strings.EqualFold(of[2], tag[2]) {
 			near = dir(l)
 		}
 	}
 	return near
 }
 
-// language is a locale code's language: "ar" of "ar-EG".
-func language(code string) string {
-	l, _, _ := strings.Cut(code, "-")
-	return l
-}
-
-var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+// lineEnds makes every line end Unicode has a \n, and every paragraph or
+// page end two. A browser breaks a line at \n alone, and pasted text holds
+// the others: \v and U+2028 are a word processor's line break.
+var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n",
+	"\v", "\n", "\u0085", "\n", "\u2028", "\n",
+	"\f", "\n\n", "\u2029", "\n\n")
 
 // paragraphs are text's runs of lines between blank ones.
 func paragraphs(text string) []string {

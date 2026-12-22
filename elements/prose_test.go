@@ -24,6 +24,10 @@ func TestProseParagraphs(t *testing.T) {
 		{"\n\none\n \t \n\n\ntwo\n", []string{"one", "two"}},
 		{"one\r\n\r\ntwo\r\nthree", []string{"one", "two\nthree"}}, // as a browser posts a textarea
 		{"one\r\rtwo", []string{"one", "two"}},
+		// Every line end Unicode has, as text pasted from elsewhere holds them.
+		{"one\u2028two\vthree\u0085four", []string{"one\ntwo\nthree\nfour"}},
+		{"one\u2028\u2028two", []string{"one", "two"}},
+		{"one\u2029two\fthree\u2029\u2029", []string{"one", "two", "three"}},
 	} {
 		if got := paragraphs(tc.text); !slices.Equal(got, tc.want) {
 			t.Errorf("%q: %q, want %q", tc.text, got, tc.want)
@@ -43,7 +47,11 @@ func TestProse(t *testing.T) {
 	if strings.Contains(got, "lang=") || !strings.Contains(got, `dir="auto"`) {
 		t.Errorf("no language: %s", got)
 	}
-	// lang and dir are its own; the rest merges.
+	// lang and dir are its own, set or not; the rest merges.
+	got = text(t, ctx, Prose("x").Attrs(templ.Attributes{"dir": "rtl", "lang": "en"}))
+	if strings.Contains(got, "lang=") || !strings.Contains(got, `dir="auto"`) {
+		t.Errorf("Attrs set lang or dir: %s", got)
+	}
 	got = text(t, ctx, Prose("x").Lang("ar").Attrs(templ.Attributes{"dir": "ltr", "lang": "en", "id": "terms", "class": "wide"}))
 	for _, want := range []string{`lang="ar"`, `dir="auto"`, `id="terms"`, `class="ui-prose wide"`} {
 		if !strings.Contains(got, want) {
@@ -63,10 +71,34 @@ func TestProseDirection(t *testing.T) {
 	}
 	for _, page := range []string{"en", "ar-EG"} {
 		ctx := i18ntest.Context(t, tr, page)
-		for code, want := range map[string]string{"en": "ltr", "ar-EG": "rtl", "AR-eg": "rtl", "ar": "rtl", "en-GB": "ltr", "fa": "rtl", "fr": "auto", "": "auto", " ": "auto"} {
+		for code, want := range map[string]string{"en": "ltr", "ar-EG": "rtl", "AR-eg": "rtl", "ar": "rtl", "en-GB": "ltr", "fa": "rtl", "fr": "auto", "": "auto", " ": "auto",
+			"ar_EG": "rtl", " ar_SA ": "rtl", "ar-Latn": "auto", "ar-Latn-EG": "auto", "-EG": "auto", "arabic": "auto"} {
 			if got := text(t, ctx, Prose("x").Lang(code)); !strings.Contains(got, `dir="`+want+`"`) {
 				t.Errorf("%q on a page in %s: %s, want %s", code, page, got, want)
 			}
+		}
+	}
+}
+
+// TestProseLang: lang is a language tag or isn't there. A wrong one makes a
+// screen reader pick a voice for no language.
+func TestProseLang(t *testing.T) {
+	ctx := context.Background()
+	for code, want := range map[string]string{
+		"ar": "ar", " ar ": "ar", "ar-EG": "ar-EG", "ar_EG": "ar-EG", "zh-Hant-TW": "zh-Hant-TW", "zh-yue-HK": "zh-yue-HK",
+		"es-419": "es-419", "sl-rozaj-biske": "sl-rozaj-biske", "de-1996": "de-1996", "ar-u-nu-latn": "ar-u-nu-latn",
+		"en-x-shop": "en-x-shop", "en-u-ca-gregory-x-a": "en-u-ca-gregory-x-a",
+		"": "", "-EG": "", "_": "", "a": "", "ar-": "", "ar--EG": "", "ar EG": "", "not a tag": "", "ar-invalid tag!": "",
+		"arabic": "", "Arabic": "", "ar-u": "", "ar-x": "", "x-shop": "", "ar\nEG": "", "ar\n": "ar", "12": "", "\u0639\u0631": "",
+		"\u212aa": "", // the Kelvin sign, which folds to k
+	} {
+		got := text(t, ctx, Prose("x").Lang(code))
+		if want == "" {
+			if strings.Contains(got, "lang=") {
+				t.Errorf("%q: %s, want no lang", code, got)
+			}
+		} else if !strings.Contains(got, `lang="`+want+`"`) {
+			t.Errorf("%q: %s, want lang %s", code, got, want)
 		}
 	}
 }
