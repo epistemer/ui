@@ -4,6 +4,31 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A21: text in Markdown
+
+- **Approved by epistemer** (2026-12-22). **Landed:** `elements.Markdown`
+  ([markdown-interface.md](markdown-interface.md)). goldmark reads the text
+  and ui writes the markup ([ADR 0022](adr/0022-markdown.md)).
+- **Decided for epistemer, overturnable:** goldmark in the root module, not a
+  nested one: an app that never calls `Markdown` pays 96 KiB and a line in
+  its go.mod. Limits on hostile texts, which stock goldmark takes seconds or
+  hundreds of megabytes over. Images are links. Headings have no ids.
+- **Fixed after A18's review:** the same two faults, words run together
+  around `U+2028` and a `lang` of any string. How it got in and why nothing
+  caught it: as A18 below says; `Markdown` copied `Prose`'s code for both.
+  They share it now.
+- **Fixed in review, before it merged:** the limit on a link's address held
+  for `[a](/b)` alone, not for a definition or an address in brackets; a wide
+  table in a list or a quote was as wide as its words instead of scrolling;
+  and four of the hostile texts closed what their names said they left open.
+  How it got in: the limit was put where goldmark was slow, though the
+  document gives it for every link. Why nothing caught it: its test had one
+  way to write a link, and no test measures a page. A test now has every way
+  to write one, on both sides of the limit; the table's width is still only
+  read from the CSS.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A20: a secret shown one time
 
 - **Approved by epistemer** (2026-12-22). **Landed:** `components.Secret` and
