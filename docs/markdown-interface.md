@@ -22,7 +22,8 @@ document. A text whose writer means none (terms, a message, a note) is a
 words are a `Paragraph`.
 
 `Lang` and `Attrs` are `Prose`'s: `lang`, and `dir` from the app's locale of
-that language, or `dir="auto"`. `Attrs` can't change either. A text with
+that language, or `dir="auto"`, and no `lang` for a code that
+isn't a language tag. `Attrs` can't change either. A text with
 nothing to show writes nothing.
 
 ## 2. What is shown, and how
@@ -31,7 +32,7 @@ nothing to show writes nothing.
 |---|---|
 | `#` to `######`, or a line underlined with `=` or `-` | a heading one level down, `<h2>` to `<h6>`, since the page has its own `<h1>`. No id: two texts on one page would clash. |
 | A paragraph | `<p class="ui-paragraph">` |
-| A line break in a paragraph | a space, as CommonMark says. Two spaces or a backslash before it make a `<br>`. |
+| A line break in a paragraph | a space, as CommonMark says. Two spaces or a backslash before it make a `<br>`. The line ends that only Unicode has (`U+2028`) are a space too, anywhere, a table's cell included. |
 | `*a*`, `**a**` | `<em>`, `<strong>` |
 | `- a`, `1. a`, nested | `<ul>`, `<ol>` (with its first number), `<li>` |
 | `> a` | `<blockquote>` |

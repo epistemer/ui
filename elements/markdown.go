@@ -45,7 +45,7 @@ func Markdown(text string) MarkdownSpec { return MarkdownSpec{text: text} }
 // Lang is the language the text is written in, as the record keeps it
 // ("ar"), which need not be the page's. It sets lang and dir as Prose's
 // does. Code reads left to right in any language.
-func (m MarkdownSpec) Lang(code string) MarkdownSpec { m.code = strings.TrimSpace(code); return m }
+func (m MarkdownSpec) Lang(code string) MarkdownSpec { m.code = code; return m }
 
 // Attrs adds attributes to the <div> around the text, merged as Merge does;
 // it keeps lang and dir.
@@ -60,15 +60,16 @@ func (m MarkdownSpec) Render(ctx context.Context, w io.Writer) error {
 	if body == "" {
 		return nil
 	}
-	own := templ.Attributes{"class": "ui-markdown", "dir": langDir(ctx, m.code)}
-	if m.code != "" {
-		own["lang"] = m.code
-	}
-	return markdown(Merge(own, []string{"lang", "dir"}, m.attrs), templ.Raw(body)).Render(ctx, w)
+	return markdown(Merge(langAttrs(ctx, "ui-markdown", m.code), []string{"lang", "dir"}, m.attrs), templ.Raw(body)).Render(ctx, w)
 }
 
-// cleanText is lineEnds, and CommonMark's rule for the null character.
-var cleanText = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\x00", "\uFFFD")
+// cleanText gives a text CommonMark's line ends, and its rule for the null
+// character. To CommonMark the line ends that only Unicode has are part of
+// their line, and a browser draws nothing for them, so that the words on
+// both sides would run together. Each is a space, as a line break in a
+// paragraph is.
+var cleanText = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\x00", "\uFFFD",
+	"\v", " ", "\u0085", " ", "\u2028", " ", "\u2029", " ")
 
 // markdownWriter writes a parsed text's HTML. Every tag and attribute name
 // in it is a constant of this file, and every other byte goes through show

@@ -13,6 +13,10 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   nested one: an app that never calls `Markdown` pays 96 KiB and a line in
   its go.mod. Limits on hostile texts, which stock goldmark takes seconds or
   hundreds of megabytes over. Images are links. Headings have no ids.
+- **Fixed after A18's review:** the same two faults, words run together
+  around `U+2028` and a `lang` of any string. How it got in and why nothing
+  caught it: as A18 below says; `Markdown` copied `Prose`'s code for both.
+  They share it now.
 - **Not checked in a browser:** this session had none.
 - **Next:** the cross-model review.
 

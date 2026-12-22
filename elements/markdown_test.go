@@ -68,6 +68,7 @@ func TestMarkdown(t *testing.T) {
 		{"table without rows", "|a|\n|-|", `<div class="ui-markdown-table" role="group" tabindex="0" aria-label="Table 1"><table><thead><tr><th scope="col">a</th></tr></thead></table></div>`},
 		{"escapes and entities", `\*a\* &copy; &#65;&#x42; &#0; \&amp; &amp;lt; &nope; \x`, inP + `*a* © AB ` + "\uFFFD" + ` &amp;amp; &amp;lt; &amp;nope; \x</p>`},
 		{"null and broken UTF-8", "a\x00b\xffc", inP + "a\uFFFDb\uFFFDc</p>"},
+		{"line ends CommonMark hasn't", "a\u2028b\u2029c\vd\u0085e\n\n|f\u2028g|\n|-|", inP + `a b c d e</p><div class="ui-markdown-table" role="group" tabindex="0" aria-label="Table 1"><table><thead><tr><th scope="col">f g</th></tr></thead></table></div>`},
 		{"what is off", "~~a~~ www.example.com https://example.com\n\n- [ ] b[^1]", inP + `~~a~~ www.example.com https://example.com</p>` + inUL + `<li>[ ] b[^1]</li></ul>`},
 		{"nothing to show", "[a]: /b", ``},
 
@@ -115,6 +116,19 @@ func TestMarkdownContainer(t *testing.T) {
 	for _, want := range []string{`lang="ar"`, `dir="rtl"`, `id="doc"`, `class="ui-markdown wide"`, `dir="ltr" translate="no">y<`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%s isn't in %s", want, got)
+		}
+	}
+}
+
+// TestMarkdownLang: a code that is no language's isn't written, as Prose's.
+func TestMarkdownLang(t *testing.T) {
+	ctx := context.Background()
+	if got := text(t, ctx, Markdown("x").Lang("ar_EG")); !strings.Contains(got, `lang="ar-EG"`) {
+		t.Errorf("got %s", got)
+	}
+	for _, s := range []MarkdownSpec{Markdown("x").Lang("not a tag"), Markdown("x").Attrs(templ.Attributes{"lang": "en", "dir": "rtl"})} {
+		if got := text(t, ctx, s); strings.Contains(got, "lang=") || !strings.Contains(got, `dir="auto"`) {
+			t.Errorf("got %s, want no lang", got)
 		}
 	}
 }
