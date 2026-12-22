@@ -28,6 +28,17 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   searching the other stylesheets; why nothing caught it: the CSS checks read
   one declaration at a time and the goldens hold markup, not looks. A check
   now refuses a class with rules of its own in two places.
+- **Neon's review of #80, before it merged:** eight findings held, each fixed
+  with a test that failed first. A field's error stood above the form as well;
+  Enter submitted a form that was unavailable; a replaced row lost its
+  checkbox; Enter in the page size did nothing once the Search button was gone;
+  `Attrs` could move a dialog's post; `List(nil)` panicked; a missing row label
+  showed only once there were rows; one record in two tables gave ids twice.
+  Added for the third and the last: `RowsSpec.Row` and `RowID`, overturnable.
+  How they got in: the pieces were tested one state at a time (an error of the
+  form and of a field together, a row alone, a mouse), and nothing pressed
+  Enter. The golden of the form's field error even held the wrong alert, and
+  was accepted when it was written.
   A test now has one with none.
 - **Not checked in a browser:** this session had none. The markup is covered
   by goldens and the ticking by a script test.

@@ -15,8 +15,8 @@ Pages without HTML (amendment A17, ui#79):
 - `components.Form(submit, form)`: a page's whole form, submitted by a
   declared action, with `Cancel`, `InDialog` and `Attrs`.
 - `TableView.Rows(rows)`: a declared table's rows with no search, pager or
-  address, with `Key`, `Label` and `Selectable` (checkboxes for the form
-  around them); `Table.Rows`, its view; `Table.Empty`, what a table with no
+  address, with `Key`, `Label`, `Selectable` (checkboxes for the form
+  around them), and `Row` and `RowID` for a row action's answer; `Table.Rows`, its view; `Table.Empty`, what a table with no
   rows says.
 - `Table.Serve(w, r, list, page)`: the handler of a page whose list is one
   table, CSV export and rejected filters included.
@@ -30,7 +30,8 @@ Pages without HTML (amendment A17, ui#79):
 
 ### Fixed
 - A table with no `Searchable` column showed a search box that searched
-  nothing. It has none now.
+  nothing. It has none now, and leaves the page's `q` alone.
+- Enter in a page-size box submits it whatever the form's first button is.
 
 ## [v0.11.1] - 2026-12-20
 

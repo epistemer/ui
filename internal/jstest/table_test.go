@@ -80,3 +80,61 @@ func TestTableSelection(t *testing.T) {
 		}
 	}
 }
+
+// TestTableAfterAnAction: a row gone after a row action leaves the head
+// checkbox true to the rows that are left (A17: rows alone have no results to
+// be swapped).
+func TestTableAfterAnAction(t *testing.T) {
+	src, err := os.ReadFile("../../theme/js/table.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm := goja.New()
+	const harness = `
+	const heard = {};
+	globalThis.CSS = { escape: (s) => String(s) };
+	let tables = [];
+	globalThis.document = { addEventListener: (n, f) => (heard[n] ??= []).push(f), querySelectorAll: () => tables };
+	globalThis.window = globalThis;
+	globalThis.addEventListener = () => {};
+	globalThis.setTimeout = (f) => { later = f; };
+	let later, UI;
+	globalThis.customElements = { get: () => undefined, define: (n, c) => { UI = c; } };
+	globalThis.HTMLElement = class { constructor() { this.dataset = {}; } addEventListener() {} };
+	globalThis.HTMLInputElement = class {};
+	const fire = (n, e) => { for (const f of heard[n] ?? []) f(e); };
+	`
+	const run = `
+	const el = new UI();
+	el.id = "toys"; el.dataset.uiSelected = "%d selected";
+	const all = { hidden: false, checked: false, indeterminate: false, matches: () => false };
+	let boxes = [{ checked: true }, { checked: false }];
+	el.querySelector = (s) => ({ "[data-ui-select-all]": all, ".ui-table-status": { textContent: "" } })[s] ?? null;
+	el.querySelectorAll = () => boxes;
+	el.connectedCallback();
+	tables = [el];
+	const before = all.indeterminate;
+	boxes = [boxes[0]];
+	fire("htmx:afterSettle", {});
+
+	// Enter in the page size submits the form itself, once, with no button.
+	let sent = 0, stopped = false;
+	const size = Object.assign(new HTMLInputElement(), {
+		classList: { contains: (c) => c === "ui-pagination-size-input" },
+		form: { requestSubmit: (b) => { sent += b === undefined ? 1 : 100; } },
+	});
+	fire("keydown", { key: "Enter", target: size, preventDefault: () => { stopped = true; } });
+	fire("change", { target: size });
+	const once = sent;
+	later();
+	fire("change", { target: size });
+	[before, all.indeterminate, all.checked, stopped, once, sent].join("|");
+	`
+	v, err := vm.RunString(harness + "\n" + exportKeyword.ReplaceAllString(string(src), "") + "\n" + run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(); got != "true|false|true|true|1|2" {
+		t.Errorf("before, after, ticked, stopped, sent on Enter, sent on a change: %s", got)
+	}
+}

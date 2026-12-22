@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"iter"
+	"slices"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -67,13 +68,17 @@ func (s FormSpec) Cancel(to ui.Link) FormSpec { s.cancel = to; return s }
 func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = in; return s }
 
 // Attrs adds attributes to the <form>, merged as elements.Merge does. The
-// form keeps method, action, enctype and novalidate.
+// form keeps method, action, enctype and novalidate, and htmx's own ways to
+// say them (hx-post, hx-encoding); in a dialog, hx-target and hx-swap too.
 func (s FormSpec) Attrs(a templ.Attributes) FormSpec {
 	s.attrs = elements.Merge(s.attrs, nil, a)
 	return s
 }
 
-var formOwned = []string{"method", "action", "enctype", "novalidate"}
+// formOwned are what the action and the form decide: where a submit goes and
+// how, under htmx too.
+var formOwned = []string{"method", "action", "enctype", "novalidate",
+	"hx-get", "hx-post", "hx-put", "hx-patch", "hx-delete", "hx-encoding"}
 
 func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	children, ctx := templ.GetChildren(ctx), templ.ClearChildren(ctx)
@@ -109,9 +114,13 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	if err := children.Render(ctx, &fields); err != nil {
 		return err
 	}
+	owned := formOwned
+	if s.dialog {
+		owned = append(slices.Clone(owned), "hx-target", "hx-swap")
+	}
 	d := formData{
-		attrs:  elements.Merge(own, formOwned, s.attrs),
-		err:    s.form.Err(),
+		attrs:  elements.Merge(own, owned, s.attrs),
+		err:    s.form.Control().Err(), // the form's own: a field shows its error itself
 		submit: submitButton(ctx, it),
 		item:   it,
 	}

@@ -75,7 +75,7 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   for a form in the action dialog; children in place of the fields only for a
   layout of the page's own. Not there when the gate refuses the submit.
 - **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,
-  `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`.
+  `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`. A row action answers with the same declaration: `Replace(rows.RowID(k), rows.Row(r))`.
   `Table.Empty(t)` is what no rows at all says.
 - **`ui.Zone.With(ctx, loc)`** in the middleware: every shown time, Time
   filter and export is in it.
