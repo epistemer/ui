@@ -23,6 +23,10 @@ All notable changes to this module. The format follows
   shown one time, with a copy button that says "Copied" only once the browser
   has copied, and selects the value where it can't.
 
+### Changed
+- A column's `Amount`, `Link` and `Image` functions aren't called for a null
+  value, which showed as nothing before too.
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendment A17, ui#79):

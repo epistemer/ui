@@ -195,7 +195,8 @@ templ gridTmpl(d tableData) {
 
 // footTmpl is the row of totals (A19), a cell for each of the head's. A
 // blank cell has no kind, and the name's has none either, so it starts where
-// text does.
+// text does. A row's <th> heads only the cells after it, so a total before it
+// says the name itself, out of sight.
 templ footTmpl(d tableData) {
 	<tfoot>
 		<tr>
@@ -209,6 +210,9 @@ templ footTmpl(d tableData) {
 					<td></td>
 				} else {
 					<td { cellAttrs(c.cellData)... }>
+						if c.before {
+							<span class="ui-visually-hidden">{ tableTotal.T(ctx) }</span>
+						}
 						@cellTmpl(c.cellData)
 					</td>
 				}

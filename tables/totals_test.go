@@ -141,3 +141,23 @@ func TestTotalsCSV(t *testing.T) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
+
+// TestNullAsksNothing: a null cell, of a row or of the foot, shows nothing,
+// so the page's Amount, Link and Image aren't called with it.
+func TestNullAsksNothing(t *testing.T) {
+	null := func(name string, k column.Kind) column.Column[order] {
+		return column.Column[order]{Name: name, Label: lbl(name), Kind: k, Get: func(order) column.Value { return column.Value{Null: true} }}
+	}
+	asked := func(what string) { t.Errorf("%s was asked about a null", what) }
+	tb := tables.New("nulls", c.ID,
+		tables.Col(c.Email),
+		tables.Col(null("fee", column.Number)).Amount(func(order) i18n.Ter { asked("Amount"); return nil }).Total(),
+		tables.Col(null("page", column.Text)).Link(func(order) ui.Link { asked("Link"); return nil }),
+		tables.Col(null("photo", column.Text)).Image(func(order) ui.Link { asked("Image"); return nil }, func(order) i18n.Ter { asked("alt"); return nil }),
+	).Label(lbl("Nulls"))
+	r := httptest.NewRequest("GET", "/", nil)
+	v := tb.Bind(r).Page([]order{{ID: 1}}, 1).Totals(order{})
+	if n := len(v.Rows[0].Cells); n != 4 || len(v.Foot.Cells) != 4 {
+		t.Errorf("%d cells, %d in the foot", n, len(v.Foot.Cells))
+	}
+}

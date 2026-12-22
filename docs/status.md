@@ -30,6 +30,16 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   is a function of a row; the foot doesn't stick.
 - **A trap for the app, written down:** a state is a listing source with the
   page's limit and offset. A query of sums built from it has to clear both.
+- **Fixed in review, before it merged:** a null sum, as SQL gives over no
+  rows, reached the page's `Amount`, which may not expect one; a total before
+  the word "Total" had no name for a screen reader; the shop's refund left
+  the total of a list filtered by status as it was, and the shop read its
+  rows and their sum at two moments. How it got in: a cell asked its
+  functions first and its null was seen only when drawn, harmless while they
+  were given rows alone. Why nothing caught it: the null test's `Amount`
+  takes any row, and the shop's refund was tested on a list without filters.
+  Tests now fail when a null reaches a page's function, and when a leading
+  total has no name.
 - **Not checked in a browser:** this session had none.
 - **Next:** the cross-model review.
 

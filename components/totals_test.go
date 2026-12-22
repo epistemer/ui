@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -11,6 +12,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/models/column"
+	nethtml "golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
@@ -60,6 +63,7 @@ func headAndFoot(t *testing.T, html string) (head, foot []string) {
 
 func TestTableTotals(t *testing.T) {
 	const blank, name = "<td></td>", `<th scope="row">Total</th>`
+	const before = `<td data-kind="number"><span class="ui-visually-hidden">Total</span>`
 	view := actions.New(i18n.Static("View"))
 	rowActions := func(ctx context.Context, s sale) []actions.Item {
 		return actions.Resolve(ctx, view.To(ui.URL("/sales/1")))
@@ -81,7 +85,7 @@ func TestTableTotals(t *testing.T) {
 			[]string{name, `<td data-kind="number"><span class="ui-text">40</span></td>`, fees}},
 		{"the name after the first total, and a column without one",
 			tables.New("sales", saleID, tables.Col(saleFees).Amount(feesText).Total(), tables.Col(saleToy), tables.Col(saleCount)),
-			nil, sale{Count: 40, Fees: 900}, []string{fees, name, blank}},
+			nil, sale{Count: 40, Fees: 900}, []string{before + `<bdi class="ui-amount">EGP 900</bdi></td>`, name, blank}},
 		{"under checkboxes, actions and a hidden column",
 			tables.New("sales", saleID, tables.Col(saleID).Hidden(), tables.Col(saleToy), tables.Col(saleFees).Amount(feesText).Total()).Actions(rowActions).Bulk(bulk),
 			nil, sale{Fees: 900}, []string{blank, name, fees, blank}},
@@ -111,13 +115,33 @@ func TestTableTotals(t *testing.T) {
 				}
 			}
 			// The foot is in the results, so a sort or a page swaps it too.
-			if strings.Index(html, "<tfoot>") < strings.Index(html, `id="sales-results"`) {
+			if !inside(t, html, "sales-results", atom.Tfoot) {
 				t.Error("the foot is outside the results")
 			}
 			// Rows alone show no total and need none.
 			lacks(t, rendered(t, r.Context(), tv.Rows(rows)), "<tfoot")
 		})
 	}
+}
+
+// inside reports whether the element with id holds a tag.
+func inside(t *testing.T, page, id string, tag atom.Atom) bool {
+	t.Helper()
+	doc, err := nethtml.Parse(strings.NewReader(page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for n := range doc.Descendants() {
+		if !slices.Contains(n.Attr, nethtml.Attribute{Key: "id", Val: id}) {
+			continue
+		}
+		for in := range n.Descendants() {
+			if in.DataAtom == tag {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func TestTableTotalsForgotten(t *testing.T) {
