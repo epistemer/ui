@@ -19,8 +19,11 @@ import (
 //		})
 //	}
 //
-// A page of two tables binds each with Bind.
+// A page of two tables binds each with Bind. A nil list or page panics.
 func (t *Table[R]) Serve(w http.ResponseWriter, r *http.Request, list func(context.Context, listing.Source) ([]R, int64, error), page func(status int, v View[R]) error) error {
+	if list == nil || page == nil {
+		panic("tables: " + t.name + ": Serve with no list or no page")
+	}
 	st := t.Bind(r)
 	if st.Exporting() {
 		if err := st.WriteCSV(w, list); !errors.Is(err, ErrExportRejected) {

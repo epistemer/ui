@@ -62,15 +62,33 @@ func TestServe(t *testing.T) {
 	if err != nil || v != nil || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/csv") || !strings.Contains(w.Body.String(), "2026-03-01T23:30:00Z") {
 		t.Errorf("the file: %v %v\n%s", v, err, w.Body)
 	}
-	if _, status, v, err := serve("/visits?export.as=csv&at.from=nope", list); err != nil || status != http.StatusUnprocessableEntity || !v.Rejected {
-		t.Errorf("a rejected export answers as the page: %d %v", status, err)
+	untouched := func(w *httptest.ResponseRecorder) bool {
+		return w.Body.Len() == 0 && w.Header().Get("Content-Type") == "" && w.Header().Get("Content-Disposition") == ""
+	}
+	if w, status, v, err := serve("/visits?export.as=csv&at.from=nope", list); err != nil || status != http.StatusUnprocessableEntity || !v.Rejected || !untouched(w) {
+		t.Errorf("a rejected export answers as the page: %d %v %v", status, err, w.Header())
 	}
 	boom := errors.New("down")
 	fail := func(context.Context, listing.Source) ([]visit, int64, error) { return nil, 0, boom }
 	for _, target := range []string{"/visits", "/visits?export.as=csv"} {
-		if _, _, v, err := serve(target, fail); !errors.Is(err, boom) || v != nil {
+		if w, _, v, err := serve(target, fail); !errors.Is(err, boom) || v != nil || !untouched(w) {
 			t.Errorf("%s: a failed list gave %v, %v", target, v, err)
 		}
+	}
+	for what, call := range map[string]func() error{
+		"list": func() error {
+			return visits().Serve(w, httptest.NewRequest(http.MethodGet, "/visits", nil), nil, func(int, View[visit]) error { return nil })
+		},
+		"page": func() error { return visits().Serve(w, httptest.NewRequest(http.MethodGet, "/visits", nil), list, nil) },
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("no %s: no panic", what)
+				}
+			}()
+			_ = call()
+		}()
 	}
 }
 
