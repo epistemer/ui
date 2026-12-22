@@ -19,6 +19,10 @@ All notable changes to this module. The format follows
   `View.Foot`, `tables.Foot`, `Head.Total`, `Cell.Blank` and the key
   `ui.components.table.total`.
 
+### Changed
+- A column's `Amount`, `Link` and `Image` functions aren't called for a null
+  value, which showed as nothing before too.
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendment A17, ui#79):

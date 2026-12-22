@@ -303,10 +303,26 @@ var (
 	custCols  = columns(cc.ID, cc.Name, cc.Email)
 )
 
-// ListOrderListView is the generated List method, over a listing.Source.
-func (s *Store) ListOrderListView(_ context.Context, src listing.Source) ([]OrderListView, int64, error) {
+// OrdersWithSum is a page of orders and SumOrderListView's sum, both of one
+// moment, as a read-only transaction gives them (A19).
+func (s *Store) OrdersWithSum(ctx context.Context, src listing.Source) (rows []OrderListView, total int64, sum OrderListView, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if rows, total, err = s.listOrders(ctx, src); err != nil {
+		return nil, 0, sum, err
+	}
+	sum, err = s.sumOrders(ctx, src)
+	return rows, total, sum, err
+}
+
+// ListOrderListView is the generated List method, over a listing.Source.
+func (s *Store) ListOrderListView(ctx context.Context, src listing.Source) ([]OrderListView, int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.listOrders(ctx, src)
+}
+
+func (s *Store) listOrders(_ context.Context, src listing.Source) ([]OrderListView, int64, error) {
 	rows, total := apply(s.orders, orderCols, src.ListingQuery())
 	return rows, total, nil
 }
@@ -315,9 +331,13 @@ func (s *Store) ListOrderListView(_ context.Context, src listing.Source) ([]Orde
 // filters select, for the orders' foot (A19): its Total, and nothing else.
 // The app writes such a query itself. src asks for a page, so its limit and
 // offset go first: a sum with them would be the page's.
-func (s *Store) SumOrderListView(_ context.Context, src listing.Source) (OrderListView, error) {
+func (s *Store) SumOrderListView(ctx context.Context, src listing.Source) (OrderListView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.sumOrders(ctx, src)
+}
+
+func (s *Store) sumOrders(_ context.Context, src listing.Source) (OrderListView, error) {
 	q := src.ListingQuery()
 	q.Limit, q.Offset = 0, 0
 	rows, _ := apply(s.orders, orderCols, q)
