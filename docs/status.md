@@ -15,6 +15,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Left alone, for `QR(…).Secret`:** its one-click select may do nothing in
   Safari, which needs `-webkit-user-select`, and its `<code>` has no
   `dir="ltr"`. Neither was seen in a browser.
+- **Fixed in review, before it merged:** taken out of the page between a copy
+  and its announcement, the element wrote "Copied" into itself after it had
+  been reset. How it got in: `say` puts its words off by a task, and nobody
+  could cancel one; why nothing caught it: the test ran that task before it
+  took the element out. It now takes it out first, too.
 - **Not checked in a browser:** this session had none. The script is tested in
   `internal/jstest`.
 - **Next:** the cross-model review.
