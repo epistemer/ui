@@ -170,3 +170,17 @@ func TestACellWithNoAddressAsksNoGate(t *testing.T) {
 		t.Errorf("a link to %q", got)
 	}
 }
+
+// A time that links to its record is in the request's zone, with its link or
+// without it.
+func TestALinkedTimeIsInTheZone(t *testing.T) {
+	tb := New("visits", visitID, Col(visitAt).Link(func(visit) ui.Link { return ui.URL("/visits/1") })).Label(i18n.Static("Visits"))
+	zone := ui.Zone.With(context.Background(), time.FixedZone("EET", 2*60*60))
+	at := time.Date(2026, 3, 1, 23, 30, 0, 0, time.UTC)
+	for want, may := range map[string]bool{"/visits/1": true, "": false} {
+		cell := tb.Row(actions.Gate.With(zone, func(ui.Link) bool { return may }), visit{1, at}).Cells[0]
+		if got := cell.Value.Time.Format(time.DateTime); got != "2026-03-02 01:30:00" || string(cell.Link) != want {
+			t.Errorf("allowed %v: %s, a link to %q", may, got, cell.Link)
+		}
+	}
+}

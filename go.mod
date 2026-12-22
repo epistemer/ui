@@ -8,6 +8,7 @@ require (
 	github.com/epistemer/htmz/embed v0.1.0
 	github.com/epistemer/i18n v0.3.1
 	github.com/epistemer/models v0.6.0
+	github.com/yuin/goldmark v1.8.8
 	go.etcd.io/bbolt v1.5.0
 	golang.org/x/net v0.63.0
 	rsc.io/qr v0.2.0

@@ -4,6 +4,124 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A link on a column that isn't text, and a QR code's key
+
+- **Fixed:** a cell of a linked integer, number, bool, date, time or enum
+  column was a dash. How it got in: the link took the value's `Text`, which
+  only a text column fills; why nothing caught it: every linked column in the
+  tests, the stories and the shop is a text one. The new test links a column
+  of every kind, and fails without the fix (checked).
+- **Fixed in review, before it merged:** a date out of range (`infinity`) lost
+  its link, an enum or a date with no value was a link holding a dash, and a
+  searched text column lost the search's marks in its link. How it got in: the
+  link was one case of a list, in the middle of the values' own; why nothing
+  caught it: the first test looked for each value in the link, not for the
+  same cell as without one, which it does now.
+- **Fixed:** the key beside a QR code had no `dir`, and its one-click select
+  no Safari prefix. How it got in: both were seen only when `Secret` (A20)
+  drew the same kind of value; why nothing caught it: the stories hold a
+  left-to-right page's key alone, and no check knows which CSS properties
+  Safari still wants a prefix for. The markup is tested now. Not checked in
+  Safari.
+
+## 2026-12-22 — A21: text in Markdown
+
+- **Approved by epistemer** (2026-12-22). **Landed:** `elements.Markdown`
+  ([markdown-interface.md](markdown-interface.md)). goldmark reads the text
+  and ui writes the markup ([ADR 0022](adr/0022-markdown.md)).
+- **Decided for epistemer, overturnable:** goldmark in the root module, not a
+  nested one: an app that never calls `Markdown` pays 96 KiB and a line in
+  its go.mod. Limits on hostile texts, which stock goldmark takes seconds or
+  hundreds of megabytes over. Images are links. Headings have no ids.
+- **Fixed after A18's review:** the same two faults, words run together
+  around `U+2028` and a `lang` of any string. How it got in and why nothing
+  caught it: as A18 below says; `Markdown` copied `Prose`'s code for both.
+  They share it now.
+- **Fixed in review, before it merged:** the limit on a link's address held
+  for `[a](/b)` alone, not for a definition or an address in brackets; a wide
+  table in a list or a quote was as wide as its words instead of scrolling;
+  and four of the hostile texts closed what their names said they left open.
+  How it got in: the limit was put where goldmark was slow, though the
+  document gives it for every link. Why nothing caught it: its test had one
+  way to write a link, and no test measures a page. A test now has every way
+  to write one, on both sides of the limit; the table's width is still only
+  read from the CSS.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
+## 2026-12-22 — A20: a secret shown one time
+
+- **Approved by epistemer** (2026-12-22). **Landed:** `components.Secret` and
+  its `<ui-secret>` script ([secret-interface.md](secret-interface.md)); the
+  toy shop's "New store key" shows how a handler treats one.
+- **Decided for epistemer, overturnable:** the copy button's name stays the
+  same while its word changes, so "Copied" is said once; a spec printed in a
+  log shows an address, not the value.
+- **Left alone, for `QR(…).Secret`:** its one-click select may do nothing in
+  Safari, which needs `-webkit-user-select`, and its `<code>` has no
+  `dir="ltr"`. Neither was seen in a browser.
+- **Fixed in review, before it merged:** taken out of the page between a copy
+  and its announcement, the element wrote "Copied" into itself after it had
+  been reset. How it got in: `say` puts its words off by a task, and nobody
+  could cancel one; why nothing caught it: the test ran that task before it
+  took the element out. It now takes it out first, too.
+- **Not checked in a browser:** this session had none. The script is tested in
+  `internal/jstest`.
+- **Next:** the cross-model review.
+
+## 2026-12-22 — A19: a table's totals
+
+- **Approved by epistemer** (2026-12-22): `Total()` on a column and
+  `Totals(sum)` on the page's view. **Landed** as
+  [totals-interface.md](totals-interface.md) and [ADR
+  0021](adr/0021-totals.md) say; the toy shop's orders total their amount.
+- **Decided for epistemer, overturnable:** a forgotten `Totals` panics at
+  render; `Foot` holds the row of sums beside its cells, since a custom cell
+  is a function of a row; the foot doesn't stick.
+- **A trap for the app, written down:** a state is a listing source with the
+  page's limit and offset. A query of sums built from it has to clear both.
+- **Fixed in review, before it merged:** a null sum, as SQL gives over no
+  rows, reached the page's `Amount`, which may not expect one; a total before
+  the word "Total" had no name for a screen reader; the shop's refund left
+  the total of a list filtered by status as it was, and the shop read its
+  rows and their sum at two moments. How it got in: a cell asked its
+  functions first and its null was seen only when drawn, harmless while they
+  were given rows alone. Why nothing caught it: the null test's `Amount`
+  takes any row, and the shop's refund was tested on a list without filters.
+  Tests now fail when a null reaches a page's function, and when a leading
+  total has no name.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
+## 2026-12-22 — A18: long text
+
+- **Approved by epistemer** (2026-12-22, "Yes, all eight"), on the terms that
+  each piece is first checked against his own earlier app and what neozp has.
+- **Landed:** `elements.Prose` ([pages-interface.md](pages-interface.md)
+  §4A), with a story in two languages, and a customer's note on the toy
+  shop's order page.
+- **Checked against A17:** `Paragraph` doesn't cover it. It takes the page's
+  own words as a translation key, in one `<p>`, where line breaks are lost.
+  `Prose` draws its paragraphs with `Paragraph`'s own markup and class.
+- **Not needed after the check: an amount filter in money.** A view that
+  gives the amount as a `numeric` in the currency's own unit has it already:
+  a number column's `Filter` is typed as it is shown. Tried on PostgreSQL 16
+  through `Bind`, `listing.Build` and pgx, for currencies of 0 to 6 decimal
+  places: filter, sort and CSV are exact up to 15 significant digits. The
+  filter's ends are a float64, so past that they can be off by the last
+  digit; sort and CSV stay exact.
+- **Fixed in review, before it merged:** words on both sides of a `U+2028`,
+  `U+2029`, `\v` or `U+0085` ran together; `Lang` wrote any string into
+  `lang`; `ar-Latn` took Arabic's direction; the toy shop drew an empty row
+  for a note of spaces. How it got in: the line ends were those a browser
+  posts for typed text, and the code was taken as the app's own locale code,
+  though the text and the code are both data somebody else wrote. Why nothing
+  caught it: the tests held only text and codes that a careful writer types.
+  They now hold every line end Unicode has, and codes that aren't language
+  tags.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review of these fixes.
+
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 
 - **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app
@@ -48,6 +166,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Not checked in a browser:** this session had none. The markup is covered
   by goldens and the ticking by a script test.
 - **Next:** the cross-model review, then tag v0.12.0.
+- **Brought together with A18 to A21** (2026-12-22): v0.12.0 holds them all.
+  A cell's link asks the gate and its time takes the zone in one place,
+  `Column.asSeen`, for a linked column of any kind.
 
 ## 2026-12-20 — A table row id with a hyphen (found by zaynpay R10)
 
