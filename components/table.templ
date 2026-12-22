@@ -18,16 +18,18 @@ templ tableTmpl(d tableData) {
 		// The tools bar (A11 §5): the search and its button, the Filters
 		// button and its dialog, the chips. The state form targets the whole
 		// table, so all of it comes back together.
-		<form id={ d.ids.state } class="ui-table-tools" method="get" action={ templ.SafeURL(d.path) } novalidate { swapAttrs(d.ids.table, d.ids.table, d.path)... }>
-			<div class="ui-table-search">
-				<label class="ui-visually-hidden" for={ d.ids.table + "-q" }>{ tableSearch.T(ctx) }</label>
-				@icons.Search()
-				<input class="ui-input" type="search" id={ d.ids.table + "-q" } name={ d.search.Name } value={ d.search.Text } autocomplete="off"/>
-			</div>
-			// The form's first submit button: Enter in any of its controls
-			// submits as Search, to page 1.
-			@elements.Button().Submit().Variant(elements.Outline).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.table + "-search"}) {
-				{ tableSearch.T(ctx) }
+		<form id={ d.ids.state } class={ templ.KV("ui-table-tools", d.search.Name != "" || len(d.filters) > 0) } method="get" action={ templ.SafeURL(d.path) } novalidate { swapAttrs(d.ids.table, d.ids.table, d.path)... }>
+			if d.search.Name != "" {
+				<div class="ui-table-search">
+					<label class="ui-visually-hidden" for={ d.ids.table + "-q" }>{ tableSearch.T(ctx) }</label>
+					@icons.Search()
+					<input class="ui-input" type="search" id={ d.ids.table + "-q" } name={ d.search.Name } value={ d.search.Text } autocomplete="off"/>
+				</div>
+				// The form's first submit button: Enter in any of its controls
+				// submits as Search, to page 1.
+				@elements.Button().Submit().Variant(elements.Outline).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.table + "-search"}) {
+					{ tableSearch.T(ctx) }
+				}
 			}
 			if len(d.filters) > 0 {
 				@elements.Button().Variant(elements.Outline).Tone(elements.Neutral).Attrs(templ.Attributes{"id": d.ids.filtersOpen, "commandfor": d.ids.filters, "command": "show-modal", "aria-haspopup": "dialog", "aria-label": d.filtersLabel(ctx)}) {
@@ -95,7 +97,7 @@ templ resultsTmpl(d tableData) {
 		if !d.rejected {
 			switch d.empty {
 				case tables.NoRows:
-					@EmptyState(tableEmpty).Icon(icons.Inbox()).Attrs(templ.Attributes{"class": "ui-table-empty"})
+					@EmptyState(d.emptyText).Icon(icons.Inbox()).Attrs(templ.Attributes{"class": "ui-table-empty"})
 				case tables.NoMatch:
 					@EmptyState(tableNoMatch).Icon(icons.SearchX()).Attrs(templ.Attributes{"class": "ui-table-empty"}).Action(emptyLink(d.ids.table+"-empty-link", d.emptyLink, d.whole(d.emptyLink), tableClear))
 				case tables.PastEnd:
@@ -126,6 +128,17 @@ templ resultsTmpl(d tableData) {
 			}
 		}
 	</div>
+}
+
+// rowsTmpl is the table's rows alone (A17): the grid, and what its script
+// needs to tick them.
+templ rowsTmpl(d tableData) {
+	<ui-table { elements.Merge(templ.Attributes{"id": d.ids.table, "class": "ui-table", "data-ui-selected": tableSelected.T(ctx)}, []string{"id"}, d.attrs)... }>
+		if d.selectable {
+			<p class="ui-table-status ui-visually-hidden" id={ d.ids.status } role="status"></p>
+		}
+		@gridTmpl(d)
+	</ui-table>
 }
 
 templ gridTmpl(d tableData) {
@@ -165,6 +178,13 @@ templ gridTmpl(d tableData) {
 				for _, r := range d.rows {
 					@rowTmpl(d.ids, r, d.selectable, d.hasActions)
 				}
+				// Rows' empty state keeps the caption, which names what there
+				// is none of.
+				if len(d.rows) == 0 {
+					<tr>
+						<td class="ui-table-none" colspan={ d.columns() }>{ d.emptyText.T(ctx) }</td>
+					</tr>
+				}
 			</tbody>
 		</table>
 	</div>
@@ -174,7 +194,7 @@ templ rowTmpl(x tableIDs, r rowData, selectable, hasActions bool) {
 	<tr id={ r.id }>
 		if selectable {
 			<td class="ui-table-check">
-				<input type="checkbox" name={ x.selection } value={ r.key } form={ x.sel } aria-labelledby={ x.table + "-select-label " + r.labelID }/>
+				<input { checkAttrs(x, r)... }/>
 			</td>
 		}
 		for _, c := range r.cells {

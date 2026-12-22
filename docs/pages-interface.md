@@ -1,0 +1,127 @@
+# Pages without HTML — Developer Interface (amendment A17)
+
+Proposed in [ui#79](https://github.com/epistemer/ui/issues/79) and picked by
+epistemer on 2026-12-22. Additive: every declaration that compiled still
+does. [ADR 0020](adr/0020-pages-without-html.md) has the reasons. One change
+of what is rendered is marked **[changed]**.
+
+## 1. The rule
+
+An app writes no HTML element. Its page says what it shows, and ui writes the
+markup:
+
+| The page has | It says |
+|---|---|
+| A list | a `tables.Table` over a models view |
+| A form | a `forms.Form`, rendered by `components.Form` (§2) |
+| One record | a `DetailList` |
+| A few rows of a record | a `tables.Table`, by `TableView.Rows` (§3) |
+| A change | an `actions.Action`, by the row's menu, `ActionButtons`, or a form's submit |
+| A heading, a sentence, a short list | `elements.Heading`, `Paragraph`, `List` (§4) |
+
+A page that needs an element ui has no name for is a gap in ui: it is
+reported here and filled here. The page shell (`layout`), Card, Alert, Tabs,
+EmptyState and the rest are as they were.
+
+## 2. A page's form (`components.Form`)
+
+```go
+func Form(submit actions.Bound, f *forms.Form) FormSpec
+
+func (s FormSpec) Cancel(to ui.Link) FormSpec
+func (s FormSpec) InDialog(in bool) FormSpec
+func (s FormSpec) Attrs(a templ.Attributes) FormSpec
+```
+
+```templ
+@components.Form(savePartner.To(adminroutes.PartnerNewSubmit()), f.Form).Cancel(adminroutes.Partners())
+```
+
+- It writes the `<form>`, the form's own error (`f.Control().Err()`: what `Fail`
+  and `Check` give, not a field's) in a danger Alert,
+  a field for each control and a row with the submit button and Cancel.
+- **The submit is a declared action.** Its label, icon, `Danger` tone,
+  `Confirm` question and `Unless` reason are the button's. When the gate
+  refuses the address, or with `If(false)`, the whole form isn't there.
+- **The method is the link's**: GET or POST. Any other panics, since a form
+  without script can send no other (neozp D11), and so does a `Dialog`
+  action, which opens a form.
+- A form with a file field, in a group or a list's rows too, posts as
+  `multipart/form-data`.
+- `Cancel` isn't there when the gate refuses its page.
+- `InDialog(components.InActionDialog(r))` makes the 422 of a refused submit
+  take the form's place in the action dialog. Cancel isn't shown there.
+- **Children take the place of the fields** when they write anything: rows to
+  tick (§3), or `inputs.Field` in an order of the page's own.
+- With an `Unless` reason, Enter in a field sends nothing either.
+- `Attrs` can't change method, action, enctype or novalidate, nor say them
+  htmx's way (`hx-post`, `hx-encoding`; in a dialog `hx-target` and `hx-swap`).
+
+A button that only posts, with nothing to fill in, is still an action
+(`ActionButtons`), not a form.
+
+## 3. A table's rows alone (`TableView.Rows`)
+
+```go
+func (tv *TableView[R]) Rows(rows []R) RowsSpec[R]
+
+func (s RowsSpec[R]) Key(k string) RowsSpec[R]
+func (s RowsSpec[R]) Label(l i18n.Ter) RowsSpec[R]
+func (s RowsSpec[R]) Selectable(chosen ...string) RowsSpec[R]
+func (s RowsSpec[R]) Row(row R) templ.Component
+func (s RowsSpec[R]) RowID(key string) string
+
+func (t *tables.Table[R]) Rows(ctx context.Context, rows []R) tables.View[R]
+func (t *tables.Table[R]) Empty(text i18n.Ter) *tables.Table[R]
+```
+
+For the few rows a record's page holds, which its handler already has: the
+declared table's caption, heads, cells and row actions, and nothing around
+them (no search, filters, sort links, pager or address).
+
+- A row action answers with the same declaration:
+  `Reply(w, r).Replace(rows.RowID(k), rows.Row(r))`, or `Remove`. `Refresh`
+  doesn't work: there is no address to ask. `TableView.Row` is a row of the
+  table's page, whose checkbox is another.
+- `Key` sets apart two of the same table on one page: the table's id is
+  `<name>-rows-<key>`, and its rows' ids start with it, so a record can be in
+  both. Without a key, row ids are the table's.
+- With no rows, the caption stays and the table says `Empty`'s text under it,
+  or "Nothing here yet.". `Empty` is also what a page of the table says when
+  there are no rows at all; a search that finds nothing keeps its own words.
+- **`Selectable` is for a form around the rows** (`Form`): each row gets a
+  checkbox named `SelectionName()`, the head one for all, and the handler
+  reads `t.Selected(r)`, as for bulk actions. `chosen` are ticked at first.
+  A table with no text column to name its rows panics, with rows or without.
+
+When to use which: a list with an address of its own is `Page` with `Bulk`
+actions; rows picked while filling in a form are `Rows(…).Selectable()`; a
+choice among fixed options is a forms field (`Enum`, `Texts`).
+
+## 4. Text (`elements.Paragraph`, `elements.List`)
+
+```go
+func Paragraph(text i18n.Ter) ParagraphSpec // <p class="ui-paragraph">; .Muted(), .Attrs(…)
+func List(items ...templ.Component) templ.Component // <ul class="ui-bullets">
+```
+
+`Paragraph` is a sentence or two on a page. It is not a second way to say
+what ui covers: a value is `Text`, a message with a tone is `Alert`, nothing
+to show is `EmptyState`, help for a field is the field's `Help`. `List` is a
+few links or words; records with more than one fact each are rows (§3), and
+labels with values a `DetailList`. A blank text and an empty list write
+nothing; an item that writes nothing gets no bullet.
+
+## 5. A table with nothing to search
+
+**[changed]** A table with no `Searchable` column has no search box. It used
+to show one that searched nothing. It leaves the page's `q` alone, and Enter in
+its page size submits it.
+
+## 6. Tests
+
+`catalogtest` renders the stories `components/form`, `components/rows`,
+`elements/paragraph` and `elements/list`; the toy shop's pages hold no HTML
+element. `ui-table`'s ticking is tested in `internal/jstest`. No two
+components may give the same class a rule of its own
+(`theme`, `TestNoTwoComponentsShareAClass`).

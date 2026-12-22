@@ -221,8 +221,9 @@ func (a *App) reassign(w http.ResponseWriter, r *http.Request) error {
 	} else if o.Assignee != "" {
 		who.Set(o.Assignee)
 	}
-	body := reassignBody(o, f)
-	if components.InActionDialog(r) {
+	inDialog := components.InActionDialog(r)
+	body := reassignBody(o, f, inDialog)
+	if inDialog {
 		return fragment(w, r, status, body)
 	}
 	return a.page(w, r, status, i18n.Static("Reassign"), body)
@@ -274,8 +275,15 @@ func (a *App) tag(w http.ResponseWriter, r *http.Request) error {
 		}
 		status = http.StatusUnprocessableEntity
 	}
-	body := tagBody(chosen, f)
-	if components.InActionDialog(r) {
+	var rows []OrderListView
+	for _, n := range chosen {
+		if o, ok := a.Store.Order(n); ok {
+			rows = append(rows, o)
+		}
+	}
+	inDialog := components.InActionDialog(r)
+	body := tagBody(rows, f, inDialog)
+	if inDialog {
 		return fragment(w, r, status, body)
 	}
 	return a.page(w, r, status, i18n.Static("Tag"), body)

@@ -3,6 +3,7 @@ package components
 import (
 	"context"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -81,8 +82,115 @@ func (tv *TableView[R]) Page(v tables.View[R]) templ.Component {
 func (tv *TableView[R]) Row(row R) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		r := tv.t.Row(ctx, row)
-		return rowTmpl(tv.ids(), tv.row(r), r.Selectable, r.Actions != nil).Render(ctx, w)
+		return rowTmpl(tv.ids(), tv.row(r), r.Selectable, r.HasActions).Render(ctx, w)
 	})
+}
+
+// RowsSpec is a declared table's rows alone (amendment A17,
+// pages-interface.md §3).
+type RowsSpec[R any] struct {
+	tv         *TableView[R]
+	rows       []R
+	key        string
+	label      i18n.Ter
+	selectable bool
+	chosen     []string
+}
+
+// Rows renders rows as the table's own markup and nothing around it: its
+// caption, heads, cells and row actions, with no search, filters, pager or
+// address. It is for the few rows a record's page holds, which its handler
+// already has:
+//
+//	@VersionsView.Rows(data.Versions)
+//
+// With no rows the table says so (tables.Table.Empty) under its caption.
+// Reply's Replace and Remove work on its rows, by RowID and Row of the same
+// declaration; Refresh doesn't, as there is no address to ask.
+func (tv *TableView[R]) Rows(rows []R) RowsSpec[R] { return RowsSpec[R]{tv: tv, rows: rows} }
+
+// Key sets apart two of the same table on one page, such as a table of
+// rules per section, or its rows beside its page: the table's id becomes
+// "<name>-rows-<key>", and its rows' ids start with it (RowID), so one
+// record can be in both.
+func (s RowsSpec[R]) Key(k string) RowsSpec[R] { s.key = k; return s }
+
+// Label is a caption for these rows, in place of the table's.
+func (s RowsSpec[R]) Label(l i18n.Ter) RowsSpec[R] { s.label = l; return s }
+
+// Selectable gives each row a checkbox that belongs to the form around the
+// table (Form), and the head one for every row. The handler reads the
+// ticked keys with tables.Table.Selected, as for bulk actions; chosen are
+// the keys ticked at first. Rows are named by the table's row label, so
+// one without a text column panics.
+func (s RowsSpec[R]) Selectable(chosen ...string) RowsSpec[R] {
+	s.selectable, s.chosen = true, chosen
+	return s
+}
+
+// Row is one of these rows, for a row action's answer: with its checkbox when
+// they are Selectable (ticked when key is among the chosen), and its ids.
+//
+//	rows := ToysView.Rows(nil).Selectable(picked...)
+//	Reply(w, r).Replace(rows.RowID(id), rows.Row(toy))
+//
+// TableView.Row is a row of the table's page, whose cells can differ.
+func (s RowsSpec[R]) Row(row R) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		s.rows = []R{row}
+		d := s.data(ctx)
+		// The row it replaces had an action to run, so its table has the
+		// column, though this row may have no action left.
+		return rowTmpl(d.ids, d.rows[0], d.selectable, s.tv.t.Row(ctx, row).HasActions).Render(ctx, w)
+	})
+}
+
+// RowID is the id of the row with key: the table's own, or under Key's.
+func (s RowsSpec[R]) RowID(key string) string {
+	if s.key == "" {
+		return s.tv.t.RowID(key)
+	}
+	return s.tableID() + strings.TrimPrefix(s.tv.t.RowID(key), s.tv.t.ID())
+}
+
+// tableID is the rows' table's id. A key has RowID's escaping, so any makes
+// one valid token.
+func (s RowsSpec[R]) tableID() string {
+	if s.key == "" {
+		return s.tv.t.ID()
+	}
+	return s.tv.t.ID() + "-rows-" + strings.TrimPrefix(s.tv.t.RowID(s.key), s.tv.t.ID()+"-row-")
+}
+
+func (s RowsSpec[R]) Render(ctx context.Context, w io.Writer) error {
+	return rowsTmpl(s.data(ctx)).Render(ctx, w)
+}
+
+func (s RowsSpec[R]) data(ctx context.Context) tableData {
+	v := s.tv.t.Rows(ctx, s.rows)
+	if s.selectable && !slices.ContainsFunc(v.Columns, func(h tables.Head) bool { return h.RowLabel }) {
+		panic("components: Rows of the table " + s.tv.t.ID() + " are Selectable and have no row label: RowLabel a shown text column, or show one")
+	}
+	d := s.tv.data(v)
+	if s.label != nil {
+		d.label = s.label
+	}
+	d.ids.table = s.tableID()
+	d.ids.caption, d.ids.status = d.ids.table+"-caption", d.ids.table+"-status"
+	d.ids.sel = "" // the checkboxes belong to the form around them
+	d.selectable = s.selectable && len(d.rows) > 0
+	for i := range d.rows {
+		r := &d.rows[i]
+		r.id = s.RowID(r.key)
+		r.labelID = r.id + "-label"
+		for j := range r.cells {
+			if r.cells[j].labelID != "" {
+				r.cells[j].labelID = r.labelID
+			}
+		}
+		r.checked = d.selectable && slices.Contains(s.chosen, r.key)
+	}
+	return d
 }
 
 // tableData is a view without its row type, for the templates.
@@ -104,6 +212,7 @@ type tableData struct {
 	pager      tables.Pager
 	bulk       []actions.Item
 	empty      tables.Empty
+	emptyText  i18n.Ter
 	emptyLink  templ.SafeURL
 	export     templ.SafeURL
 	status     string
@@ -120,6 +229,7 @@ type rowData struct {
 	id, key, labelID string
 	cells            []cellData
 	actions          []actions.Item
+	checked          bool
 }
 
 type cellData struct {
@@ -138,10 +248,13 @@ func (tv *TableView[R]) data(v tables.View[R]) tableData {
 		ids: tv.ids(), attrs: tv.attrs, own: strings.Join(v.Own, " "), label: v.Label,
 		url: v.URL, path: strings.SplitN(v.URL, "?", 2)[0], rejected: v.Rejected,
 		heads: v.Columns, search: v.Search, chips: v.Chips, clear: v.Clear, hidden: v.Hidden,
-		sort: v.Sort, size: v.Size, pager: v.Pager, bulk: v.Bulk, empty: v.Empty,
+		sort: v.Sort, size: v.Size, pager: v.Pager, bulk: v.Bulk, empty: v.Empty, emptyText: v.EmptyText,
 		emptyLink: v.EmptyLink, export: v.Export, status: v.Status,
 	}
 	d.filters = v.Filters
+	if d.emptyText == nil {
+		d.emptyText = tableEmpty
+	}
 	for _, r := range v.Rows {
 		d.rows = append(d.rows, tv.row(r))
 		d.selectable = d.selectable || r.Selectable
@@ -208,6 +321,31 @@ func headAttrs(h tables.Head) templ.Attributes {
 		a["aria-sort"] = "ascending"
 	}
 	return a
+}
+
+// checkAttrs are a row's checkbox's: its form is the table's selection
+// form, or, for Rows, the one around it.
+func checkAttrs(x tableIDs, r rowData) templ.Attributes {
+	a := templ.Attributes{"type": "checkbox", "name": x.selection, "value": r.key, "aria-labelledby": x.table + "-select-label " + r.labelID}
+	if x.sel != "" {
+		a["form"] = x.sel
+	}
+	if r.checked {
+		a["checked"] = true
+	}
+	return a
+}
+
+// columns is how many cells a row has.
+func (d tableData) columns() string {
+	n := len(d.heads)
+	if d.selectable {
+		n++
+	}
+	if d.hasActions {
+		n++
+	}
+	return strconv.Itoa(max(n, 1))
 }
 
 func cellAttrs(c cellData) templ.Attributes {

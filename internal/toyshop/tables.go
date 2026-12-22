@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -71,6 +72,11 @@ var (
 	Archive  = actions.New(i18n.Key("page.orders.archive", "Archive"))
 	Ship     = actions.New(i18n.Key("page.orders.ship", "Mark shipped")).Primary().Confirm(i18n.Key("page.orders.ship_question", "Mark the selected orders shipped?"))
 	Tag      = actions.New(i18n.Key("page.orders.tag", "Tag")).Dialog()
+
+	// Each form's submit is an action too, behind the same gate.
+	saveReassign = actions.New(i18n.Key("page.orders.reassign", "Reassign")).Primary()
+	saveTag      = actions.New(i18n.Key("page.orders.tag", "Tag")).Primary()
+	createOrder  = actions.New(i18n.Key("page.orders.create", "Create order")).Primary()
 )
 
 func orderActions(ctx context.Context, o OrderListView) []actions.Item {
@@ -120,6 +126,25 @@ var Toys = tables.New("toys", tc.ID,
 	Sizes(5, 10).
 	Prefixed()
 
+// Chosen is the orders a bulk form is about: a few rows the handler
+// already has, ticked inside the form (A17).
+var Chosen = tables.New("chosen", oc.ID,
+	tables.Col(oc.Email),
+	tables.Col(oc.Customer),
+	tables.Col(oc.Total).Amount(money),
+).
+	Label(i18n.Key("page.orders.chosen", "Chosen orders")).
+	RowLabel(oc.Email).
+	Empty(i18n.Key("page.orders.none_chosen", "No orders chosen."))
+
+func orderKeys(rows []OrderListView) []string {
+	out := make([]string, len(rows))
+	for i, o := range rows {
+		out[i] = strconv.FormatInt(o.ID, 10)
+	}
+	return out
+}
+
 // Toned badges for the status, through Cell.
 func statusCell(o OrderListView) templ.Component {
 	tone := map[OrderStatus]elements.Tone{Paid: elements.Success, Pending: elements.Warning, Refunded: elements.Neutral, Shipped: elements.Info}[o.Status]
@@ -131,4 +156,5 @@ func statusCell(o OrderListView) templ.Component {
 var (
 	OrdersView = components.TableOf(Orders).Cell(oc.Status, statusCell)
 	ToysView   = components.TableOf(Toys)
+	ChosenView = components.TableOf(Chosen)
 )

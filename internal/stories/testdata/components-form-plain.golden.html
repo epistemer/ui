@@ -1,0 +1,29 @@
+<form action="/shop/toys/new" class="ui-form" method="post" novalidate="">
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-1">
+      Name
+      <span aria-hidden="true" class="ui-field-required">
+        *
+      </span>
+    </label>
+    <input class="ui-input" dir="auto" id="field--t-1" minlength="2" name="name" required="" type="text">
+  </div>
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-2">
+      Stock
+    </label>
+    <input class="ui-input" id="field--t-2" min="0" name="stock" type="number">
+  </div>
+  <div class="ui-form-actions">
+    <button class="ui-button" type="submit">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M5 12h14"></path>
+        <path d="M12 5v14"></path>
+      </svg>
+      Add toy
+    </button>
+    <a class="ui-button" data-tone="neutral" data-variant="ghost" href="/shop/toys">
+      Cancel
+    </a>
+  </div>
+</form>

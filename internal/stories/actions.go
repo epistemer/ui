@@ -29,6 +29,7 @@ var errNotPaid = errors.Key("errors.shop.not_paid", "only a paid order can be re
 var (
 	actView     = actions.New(i18n.Static("View")).Icon(icons.Eye())
 	actEdit     = actions.New(i18n.Static("Edit")).Primary()
+	actSave     = actions.New(i18n.Static("Save")).Primary()
 	actReassign = actions.New(i18n.Static("Reassign")).Dialog()
 	actRefund   = actions.New(i18n.Static("Refund")).Danger().Confirm(i18n.Static("Refund this order?"))
 	actDelete   = actions.New(i18n.Static("Delete")).Danger().Confirm(i18n.Static("Delete this order?"))
@@ -78,14 +79,14 @@ func Demo(mux *http.ServeMux) {
 	mux.HandleFunc("GET /demo/toys", demoToys)
 	mux.HandleFunc("GET /demo/reassign", func(w http.ResponseWriter, r *http.Request) {
 		f, _ := reassignForm()
-		reassignPage(f, components.InActionDialog(r)).Render(r.Context(), w)
+		reassignPage(f, components.InActionDialog(r)).Render(actions.Gate.With(r.Context(), actions.AllowAll), w)
 	})
 	mux.HandleFunc("POST /demo/reassign", func(w http.ResponseWriter, r *http.Request) {
 		f, who := reassignForm()
 		if !f.Submit(r.Context(), r) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(http.StatusUnprocessableEntity)
-			reassignPage(f, components.InActionDialog(r)).Render(r.Context(), w)
+			reassignPage(f, components.InActionDialog(r)).Render(actions.Gate.With(r.Context(), actions.AllowAll), w)
 			return
 		}
 		components.Reply(w, r).Toast(i18n.Static("Reassigned to " + who.Value() + ".")).Else(ui.URL("/"))

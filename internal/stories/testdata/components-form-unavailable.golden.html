@@ -1,0 +1,25 @@
+<form action="/shop/toys/4/retire" class="ui-form" method="post" novalidate="">
+  <button disabled="" hidden="" type="submit"></button>
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-1">
+      Reason
+      <span aria-hidden="true" class="ui-field-required">
+        *
+      </span>
+    </label>
+    <input class="ui-input" dir="auto" id="field--t-1" name="reason" required="" type="text">
+  </div>
+  <div class="ui-form-actions">
+    <span class="ui-tooltip">
+      <button aria-describedby="tooltip--t-2" aria-disabled="true" class="ui-button" data-tone="danger" type="button">
+        Retire toy
+      </button>
+      <span class="ui-tooltip-text" id="tooltip--t-2" role="tooltip">
+        the toy is retired already
+      </span>
+    </span>
+    <a class="ui-button" data-tone="neutral" data-variant="ghost" href="/shop/toys">
+      Cancel
+    </a>
+  </div>
+</form>

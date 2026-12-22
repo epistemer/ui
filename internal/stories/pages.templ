@@ -1,0 +1,12 @@
+package stories
+
+import (
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/forms"
+)
+
+templ tickForm(f *forms.Form, rows templ.Component) {
+	@components.Form(actSave.To(demoRoute{"/shop/orders/tag", "POST"}), f) {
+		@rows
+	}
+}

@@ -4,6 +4,42 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A17: pages without HTML (ui#79)
+
+- **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app
+  holds no HTML, and what ui lacks for that goes into ui.
+- **Landed:** `components.Form`, `TableView.Rows`, `Table.Rows`/`Empty`,
+  `elements.Paragraph`/`List`
+  ([pages-interface.md](pages-interface.md), [ADR
+  0020](adr/0020-pages-without-html.md)). The toy shop's pages hold no HTML
+  element: its forms and headings are declared.
+- **Decided for epistemer, overturnable:** a form's submit is an action, not
+  a label; no preformatted-text element (its one use is a `DetailList`).
+- **Fixed:** the search box of a table with nothing searchable. How it got
+  in: the tools bar was written for tables that all search; why nothing
+  caught it: every table in the stories and the shop has a searchable column.
+- **Fixed before it merged:** `elements.List` first took the class `ui-list`,
+  which a form's list field has had since A12, so each took on the other's
+  spacing. It is `ui-bullets`. How it got in: the name was chosen without
+  searching the other stylesheets; why nothing caught it: the CSS checks read
+  one declaration at a time and the goldens hold markup, not looks. A check
+  now refuses a class with rules of its own in two places.
+- **Neon's review of #80, before it merged:** eight findings held, each fixed
+  with a test that failed first. A field's error stood above the form as well;
+  Enter submitted a form that was unavailable; a replaced row lost its
+  checkbox; Enter in the page size did nothing once the Search button was gone;
+  `Attrs` could move a dialog's post; `List(nil)` panicked; a missing row label
+  showed only once there were rows; one record in two tables gave ids twice.
+  Added for the third and the last: `RowsSpec.Row` and `RowID`, overturnable.
+  How they got in: the pieces were tested one state at a time (an error of the
+  form and of a field together, a row alone, a mouse), and nothing pressed
+  Enter. The golden of the form's field error even held the wrong alert, and
+  was accepted when it was written.
+  A test now has one with none.
+- **Not checked in a browser:** this session had none. The markup is covered
+  by goldens and the ticking by a script test.
+- **Next:** the cross-model review, then tag v0.12.0.
+
 ## 2026-12-20 — A table row id with a hyphen (found by zaynpay R10)
 
 - A group's id in zaynpay is base64url and began with `-` one time in 64:

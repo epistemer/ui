@@ -3,7 +3,9 @@ package theme
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -15,6 +17,7 @@ import (
 
 type decl struct {
 	line      int
+	block     int      // the number of the outermost block it is in, from 1
 	selectors []string // enclosing preludes, outermost first
 	prop      string
 	value     string
@@ -31,6 +34,7 @@ func scanCSS(src string) ([]decl, error) {
 		buf   strings.Builder
 		line  = 1
 		start = 1 // line where buf's statement began
+		block int
 		paren int
 	)
 	flush := func() {
@@ -42,7 +46,7 @@ func scanCSS(src string) ([]decl, error) {
 		if strings.HasPrefix(s, "@") {
 			// @import, @layer x; and friends: ui's files are wrapped in
 			// their layer by the joiner and import nothing.
-			out = append(out, decl{line: start, selectors: append([]string(nil), stack...), prop: "@", value: s})
+			out = append(out, decl{line: start, block: block, selectors: append([]string(nil), stack...), prop: "@", value: s})
 			return
 		}
 		name, value, ok := strings.Cut(s, ":")
@@ -55,7 +59,7 @@ func scanCSS(src string) ([]decl, error) {
 		if m := important.FindStringIndex(value); m != nil {
 			value, imp = strings.TrimSpace(value[:m[0]]), true
 		}
-		out = append(out, decl{line: start, selectors: append([]string(nil), stack...), prop: strings.ToLower(name), value: value, important: imp})
+		out = append(out, decl{line: start, block: block, selectors: append([]string(nil), stack...), prop: strings.ToLower(name), value: value, important: imp})
 	}
 	for i := 0; i < len(src); i++ {
 		c := src[i]
@@ -93,6 +97,9 @@ func scanCSS(src string) ([]decl, error) {
 		case paren > 0:
 			buf.WriteByte(c)
 		case c == '{':
+			if len(stack) == 0 {
+				block++
+			}
 			stack = append(stack, strings.TrimSpace(buf.String()))
 			buf.Reset()
 		case c == ';':
@@ -249,6 +256,103 @@ func TestCSSChecksOnUIStylesheets(t *testing.T) {
 		b, _ := assetFS.ReadFile(f)
 		for _, p := range cssProblems(strings.TrimPrefix(f, "css/"), string(b)) {
 			t.Error(p)
+		}
+	}
+}
+
+var ownClass = regexp.MustCompile(`^\.ui-[a-z0-9-]+$`)
+
+// sharedClasses finds a class with a rule of its own (its name is the whole
+// selector) in more than one stylesheet, or alone in more than one rule of
+// one: two components took the same name, and each changes how the other
+// looks. Rules inside an at-rule don't count: a media query's are the same
+// component's.
+func sharedClasses(files map[string]string) []string {
+	alone, all := map[string][]string{}, map[string][]string{} // by class, where
+	for _, file := range slices.Sorted(maps.Keys(files)) {
+		decls, err := scanCSS(files[file])
+		if err != nil {
+			return []string{file + ": " + err.Error()}
+		}
+		block := 0
+		for _, d := range decls {
+			if d.block == block || len(d.selectors) == 0 || strings.HasPrefix(d.selectors[0], "@") {
+				continue
+			}
+			block = d.block
+			names := selectorList(d.selectors[0])
+			for _, n := range names {
+				if !ownClass.MatchString(n) {
+					continue
+				}
+				if !slices.Contains(all[n], file) {
+					all[n] = append(all[n], file)
+				}
+				if len(names) == 1 {
+					alone[n] = append(alone[n], fmt.Sprintf("%s:%d", file, d.line))
+				}
+			}
+		}
+	}
+	var out []string
+	for _, n := range slices.Sorted(maps.Keys(all)) {
+		if len(all[n]) > 1 || len(alone[n]) > 1 {
+			out = append(out, fmt.Sprintf("%s has rules of its own in two places: %v %v. Two components share the name; give the newer one another", n, all[n], alone[n]))
+		}
+	}
+	return out
+}
+
+// selectorList splits a rule's selector at its commas, but not those inside
+// :is() and the like.
+func selectorList(s string) []string {
+	var out []string
+	depth, from := 0, 0
+	for i, r := range s {
+		switch {
+		case r == '(':
+			depth++
+		case r == ')':
+			depth--
+		case r == ',' && depth == 0:
+			out, from = append(out, strings.TrimSpace(s[from:i])), i+1
+		}
+	}
+	return append(out, strings.TrimSpace(s[from:]))
+}
+
+func TestNoTwoComponentsShareAClass(t *testing.T) {
+	files, err := fs.Glob(assetFS, "css/*.css")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no stylesheets: %v", err)
+	}
+	src := map[string]string{}
+	for _, f := range files {
+		b, _ := assetFS.ReadFile(f)
+		src[strings.TrimPrefix(f, "css/")] = string(b)
+	}
+	for _, p := range sharedClasses(src) {
+		t.Error(p)
+	}
+
+	rule := ".ui-a { color: inherit; } "
+	for name, tc := range map[string]struct {
+		files map[string]string
+		want  int
+	}{
+		"in two files":          {map[string]string{"x.css": rule, "y.css": rule}, 1},
+		"in a group, elsewhere": {map[string]string{"x.css": rule, "y.css": ".ui-a, .ui-b { margin: 0; }"}, 1},
+		"twice in one":          {map[string]string{"x.css": rule + ".ui-b { margin: 0; } " + rule}, 1},
+		"one after the other":   {map[string]string{"x.css": rule + rule}, 1},
+		"a media query between": {map[string]string{"x.css": rule + "@media print { .ui-b { margin: 0; } } " + rule}, 1},
+		"inside :is()":          {map[string]string{"x.css": rule, "y.css": ".ui-b:is(.ui-c, .ui-a, .ui-d) { margin: 0; }"}, 0},
+		"a group and its own":   {map[string]string{"x.css": ".ui-a, .ui-b { margin: 0; } " + rule}, 0},
+		"inside another":        {map[string]string{"x.css": rule, "y.css": ".ui-b .ui-a { margin: 0; }"}, 0},
+		"in a media query":      {map[string]string{"x.css": rule + "@media print { " + rule + "}"}, 0},
+		"nested rules":          {map[string]string{"x.css": ".ui-a { color: inherit; &:hover { color: inherit; } gap: 0; }"}, 0},
+	} {
+		if got := sharedClasses(tc.files); len(got) != tc.want {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 }
