@@ -211,7 +211,7 @@ templ footTmpl(d tableData) {
 				} else {
 					<td { cellAttrs(c.cellData)... }>
 						if c.before {
-							<span class="ui-visually-hidden">{ tableTotal.T(ctx) }</span>
+							<span class="ui-visually-hidden">{ tableTotal.T(ctx) + " " }</span>
 						}
 						@cellTmpl(c.cellData)
 					</td>
@@ -251,7 +251,7 @@ templ cellTmpl(c cellData) {
 			@c.custom
 		case v.Null:
 			@elements.Empty()
-		case c.c.Link != "" && c.c.Kind == column.Text && c.c.Mark == "":
+		case c.c.Link != "" && c.c.Kind == column.Text && c.c.Mark == "" && c.c.Amount == nil:
 			@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
 		case c.c.Link != "" && !blankValue(c.c):
 			<a class="ui-link" href={ c.c.Link }>
@@ -261,8 +261,6 @@ templ cellTmpl(c cellData) {
 			@elements.ImageOf(imageLink(c.c.Src), c.c.Alt).Zoom()
 		case c.c.Src != "":
 			@elements.Image(imageLink(c.c.Src), c.c.Alt)
-		case c.c.Amount != nil:
-			@elements.Amount(c.c.Amount)
 		default:
 			@valueTmpl(c.c)
 	}
@@ -272,6 +270,8 @@ templ cellTmpl(c cellData) {
 templ valueTmpl(c tables.Cell) {
 	{{ v := c.Value }}
 	switch {
+		case c.Amount != nil:
+			@elements.Amount(c.Amount)
 		case blankValue(c):
 			@elements.Empty()
 		case c.Kind == column.Text && c.Mark != "":
