@@ -114,5 +114,16 @@ func Amount(text i18n.Ter) templ.Component {
 	})
 }
 
+// Code renders a text somebody copies or compares letter by letter, such as
+// a product's code or a setting's name, in <code class="ui-code">: in
+// fixed-width letters, left to right in any locale. It breaks anywhere rather
+// than widen its place. A key shown one time has a component of its own.
+func Code(text string) templ.Component {
+	if strings.TrimSpace(text) == "" {
+		return emptyValue()
+	}
+	return codeValue(text)
+}
+
 // Empty renders a dash with a hidden "None".
 func Empty() templ.Component { return emptyValue() }

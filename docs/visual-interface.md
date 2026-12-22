@@ -624,6 +624,7 @@ func Enum(o option.SelectOption) templ.Component
 func Link(to ui.Link, text i18n.Ter) templ.Component   // A5
 func Image(src ui.Link, alt i18n.Ter) templ.Component // A5
 func Amount(text i18n.Ter) templ.Component
+func Code(text string) templ.Component // [A23]
 func Empty() templ.Component
 ```
 

@@ -428,6 +428,13 @@
 	background-color: var(--ui-color-surface);
 }
 
+/* A code, letter by letter, left to right in any locale. */
+.ui-code {
+	font-family: var(--ui-font-mono);
+	font-size: 0.95em;
+	overflow-wrap: anywhere;
+}
+
 /* A zoomable thumbnail, and its dialog (built by the script). */
 .ui-image-zoom {
 	display: inline-block;

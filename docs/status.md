@@ -4,6 +4,18 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A23: a menu's actions, and a code (ui#90)
+
+- **Claude's pick, waiting on epistemer:** `components.MenuActions` and
+  `elements.Code`. No release holds them before epistemer has seen them.
+- An account menu that signs out needed a form of the page's own, since a
+  `MenuItem` takes a link or a form's id. `ActionMenu` renders its items with
+  `MenuActions` now, so there is one way an action becomes a menu item.
+- A code had no element, so a page wrote `<code>` by hand. It is inline only:
+  a block of preformatted text is still not offered.
+- **Next:** points 1 to 3 of ui#90; point 2 (a filter on a column with
+  several values) is A24.
+
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 
 - **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app
