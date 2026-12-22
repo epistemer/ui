@@ -17,6 +17,7 @@ import (
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/formstest"
 	"github.com/epistemer/ui/forms/rule"
+	"github.com/epistemer/ui/internal/testtext"
 )
 
 var errNameTaken = errors.Key("errors.shop.store_name_taken", "a store already has this name", errors.Conflict)
@@ -127,10 +128,10 @@ func TestEdit(t *testing.T) {
 
 func TestErrorsInTwoLocales(t *testing.T) {
 	tr := i18ntest.New(t, i18n.Locale{Code: "en", NativeName: "English"})
-	if err := tr.CreateLocale(i18n.Locale{Code: "ar", NativeName: "العربية"}); err != nil {
+	if err := tr.CreateLocale(i18n.Locale{Code: "ar"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := tr.Set("ar", "errors.forms.required", "مطلوب"); err != nil {
+	if err := tr.Set("ar", "errors.forms.required", testtext.Arabic("is required")); err != nil {
 		t.Fatal(err)
 	}
 	f := stores.NewStoreForm()
@@ -140,7 +141,7 @@ func TestErrorsInTwoLocales(t *testing.T) {
 	if got := errors.T(en, f.Name.Err()); got != "is required" {
 		t.Errorf("en: %q", got)
 	}
-	if got := errors.T(ar, f.Name.Err()); got != "مطلوب" {
+	if got := errors.T(ar, f.Name.Err()); got != testtext.Arabic("is required") {
 		t.Errorf("ar: %q", got)
 	}
 	var all []string

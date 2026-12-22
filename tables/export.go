@@ -208,11 +208,14 @@ func NewCSVWriter(w io.Writer) *CSVWriter {
 	return &CSVWriter{w: w, csv: c}
 }
 
+// byteOrderMark tells Excel that a CSV file is UTF-8.
+const byteOrderMark = "\xEF\xBB\xBF"
+
 // Write writes one record, the byte-order mark before the first.
 func (c *CSVWriter) Write(cells ...string) error {
 	if !c.started {
 		c.started = true
-		if _, err := io.WriteString(c.w, "\uFEFF"); err != nil {
+		if _, err := io.WriteString(c.w, byteOrderMark); err != nil {
 			return err
 		}
 	}
