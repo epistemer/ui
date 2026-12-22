@@ -76,7 +76,7 @@ templ prose(attrs templ.Attributes, texts []string) {
 }
 
 templ list(items []templ.Component) {
-	<ul class="ui-list">
+	<ul class="ui-bullets">
 		for _, it := range items {
 			<li>
 				@it

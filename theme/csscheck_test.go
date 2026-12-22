@@ -3,7 +3,9 @@ package theme
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -249,6 +251,88 @@ func TestCSSChecksOnUIStylesheets(t *testing.T) {
 		b, _ := assetFS.ReadFile(f)
 		for _, p := range cssProblems(strings.TrimPrefix(f, "css/"), string(b)) {
 			t.Error(p)
+		}
+	}
+}
+
+var ownClass = regexp.MustCompile(`^\.ui-[a-z0-9-]+$`)
+
+// sharedClasses finds a class with a rule of its own (its name is the whole
+// selector) in more than one stylesheet, or alone in more than one rule of
+// one: two components took the same name, and each changes how the other
+// looks. Rules in an @media don't count: they are the same component's.
+func sharedClasses(files map[string]string) []string {
+	type at struct{ file, rule string }
+	alone, any := map[string][]at{}, map[string][]at{}
+	for _, file := range slices.Sorted(maps.Keys(files)) {
+		decls, err := scanCSS(files[file])
+		if err != nil {
+			return []string{file + ": " + err.Error()}
+		}
+		last := ""
+		for _, d := range decls {
+			if len(d.selectors) == 0 || strings.HasPrefix(d.selectors[0], "@") {
+				continue
+			}
+			names := strings.Split(d.selectors[0], ",")
+			// A block's declarations follow each other, so a rule is one run
+			// of them; a block of nothing but nested rules isn't told apart.
+			rule := fmt.Sprintf("%s:%s", file, d.selectors[0])
+			if rule != last {
+				for _, n := range names {
+					n = strings.TrimSpace(n)
+					if !ownClass.MatchString(n) {
+						continue
+					}
+					if any[n] == nil || any[n][len(any[n])-1].file != file {
+						any[n] = append(any[n], at{file, rule})
+					}
+					if len(names) == 1 {
+						alone[n] = append(alone[n], at{file, rule})
+					}
+				}
+			}
+			last = rule
+		}
+	}
+	var out []string
+	for _, n := range slices.Sorted(maps.Keys(any)) {
+		if len(any[n]) > 1 || len(alone[n]) > 1 {
+			out = append(out, fmt.Sprintf("%s has rules of its own in two places: %v. Two components share the name; give the newer one another", n, append(any[n], alone[n]...)))
+		}
+	}
+	return out
+}
+
+func TestNoTwoComponentsShareAClass(t *testing.T) {
+	files, err := fs.Glob(assetFS, "css/*.css")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no stylesheets: %v", err)
+	}
+	src := map[string]string{}
+	for _, f := range files {
+		b, _ := assetFS.ReadFile(f)
+		src[strings.TrimPrefix(f, "css/")] = string(b)
+	}
+	for _, p := range sharedClasses(src) {
+		t.Error(p)
+	}
+
+	rule := ".ui-a { color: inherit; } "
+	for name, tc := range map[string]struct {
+		files map[string]string
+		want  int
+	}{
+		"in two files":          {map[string]string{"x.css": rule, "y.css": rule}, 1},
+		"in a group, elsewhere": {map[string]string{"x.css": rule, "y.css": ".ui-a, .ui-b { margin: 0; }"}, 1},
+		"twice in one":          {map[string]string{"x.css": rule + ".ui-b { margin: 0; } " + rule}, 1},
+		"a group and its own":   {map[string]string{"x.css": ".ui-a, .ui-b { margin: 0; } " + rule}, 0},
+		"inside another":        {map[string]string{"x.css": rule, "y.css": ".ui-b .ui-a { margin: 0; }"}, 0},
+		"in a media query":      {map[string]string{"x.css": rule + "@media print { " + rule + "}"}, 0},
+		"nested rules":          {map[string]string{"x.css": ".ui-a { color: inherit; &:hover { color: inherit; } gap: 0; }"}, 0},
+	} {
+		if got := sharedClasses(tc.files); len(got) != tc.want {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 }

@@ -95,7 +95,7 @@ choice among fixed options is a forms field (`Enum`, `Texts`).
 
 ```go
 func Paragraph(text i18n.Ter) ParagraphSpec // <p class="ui-paragraph">; .Muted(), .Attrs(…)
-func List(items ...templ.Component) templ.Component // <ul class="ui-list">
+func List(items ...templ.Component) templ.Component // <ul class="ui-bullets">
 ```
 
 `Paragraph` is a sentence or two on a page. It is not a second way to say
@@ -139,5 +139,7 @@ to show one that searched nothing.
 ## 6. Tests
 
 `catalogtest` renders the stories `components/form`, `components/rows`,
-`elements/paragraph`, `elements/prose` and `elements/list`; the toy shop's pages hold no HTML
-element. `ui-table`'s ticking is tested in `internal/jstest`.
+`elements/paragraph`, `elements/prose` and `elements/list`; the toy shop's
+pages hold no HTML element. `ui-table`'s ticking is tested in `internal/jstest`. No two
+components may give the same class a rule of its own
+(`theme`, `TestNoTwoComponentsShareAClass`).
