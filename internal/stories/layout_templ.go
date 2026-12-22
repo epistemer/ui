@@ -1023,7 +1023,7 @@ func accountMenu() templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = components.MenuActions(actions.Resolve(actions.Gate.With(ctx, actions.AllowAll),
+				templ_7745c5c3_Err = components.MenuActions(actions.Resolve(ctx,
 					actions.New(i18n.Static("Profile")).To(ui.URL("/account")),
 					actions.New(i18n.Static("Devices")).To(ui.URL("/account/devices")),
 					actions.New(i18n.Static("Sign out")).To(signOut{}))).Render(ctx, templ_7745c5c3_Buffer)

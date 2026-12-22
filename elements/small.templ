@@ -67,6 +67,14 @@ templ paragraph(attrs templ.Attributes, text string) {
 	<p { attrs... }>{ text }</p>
 }
 
+templ prose(attrs templ.Attributes, texts []string) {
+	<div { attrs... }>
+		for _, t := range texts {
+			@paragraph(templ.Attributes{"class": "ui-paragraph"}, t)
+		}
+	</div>
+}
+
 templ list(items []templ.Component) {
 	<ul class="ui-bullets">
 		for _, it := range items {

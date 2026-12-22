@@ -19,6 +19,7 @@ markup:
 | A few rows of a record | a `tables.Table`, by `TableView.Rows` (§3) |
 | A change | an `actions.Action`, by the row's menu, `ActionButtons`, or a form's submit |
 | A heading, a sentence, a short list | `elements.Heading`, `Paragraph`, `List` (§4) |
+| A long text somebody wrote | `elements.Prose` (§4A) |
 
 A page that needs an element ui has no name for is a gap in ui: it is
 reported here and filled here. The page shell (`layout`), Card, Alert, Tabs,
@@ -113,6 +114,35 @@ few links or words; records with more than one fact each are rows (§3), and
 labels with values a `DetailList`. A blank text and an empty list write
 nothing; an item that writes nothing gets no bullet.
 
+## 4A. Long text (`elements.Prose`) *(A18)*
+
+```go
+func Prose(text string) ProseSpec
+
+func (p ProseSpec) Lang(code string) ProseSpec
+func (p ProseSpec) Attrs(a templ.Attributes) ProseSpec
+```
+
+```templ
+@elements.Prose(terms.Body).Lang(terms.Language)
+```
+
+- For a text kept as data: terms, a message, a note. The page's own words
+  stay a `Paragraph`, which takes a translation key; a value of a word or a
+  line stays a `Text`. That is the whole choice: who wrote it, and how long.
+- A blank line starts a paragraph, drawn as `Paragraph` draws one. A line
+  break inside a paragraph stays. `\r\n`, as a browser posts a textarea, is
+  one line end, and so is each other line end Unicode has, which pasted text
+  holds (`U+2028`, `\v`, `U+0085`). `U+2029` and `\f` end a paragraph.
+- Nothing in the text is markup: all of it is escaped.
+- `Lang` is the language the record keeps for the text, which need not be
+  the page's. It sets `lang`, and `dir` from the app's locale of that
+  language and script (`ar-EG`'s for `ar`, not for `ar-Latn`). With no
+  language, or one the app has no locale for, `dir="auto"`: the text's first
+  letters decide. `ar_EG` is `ar-EG`; a code that isn't a well-formed
+  language tag, such as `arabic`, sets no `lang`.
+- A blank text writes nothing. `Attrs` can't change `lang` or `dir`.
+
 ## 5. A list page
 
 ```go
@@ -160,7 +190,7 @@ as before. Dates have no zone, and a form's time field declares its own
 ## 7. Tests
 
 `catalogtest` renders the stories `components/form`, `components/rows`,
-`elements/paragraph` and `elements/list`; the toy shop's pages hold no HTML
-element. `ui-table`'s ticking is tested in `internal/jstest`. No two
+`elements/paragraph`, `elements/prose` and `elements/list`; the toy shop's
+pages hold no HTML element. `ui-table`'s ticking is tested in `internal/jstest`. No two
 components may give the same class a rule of its own
 (`theme`, `TestNoTwoComponentsShareAClass`).

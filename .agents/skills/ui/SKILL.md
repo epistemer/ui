@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A17, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A21, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -47,6 +47,8 @@ writing a component library.)
 | A record's few rows | a declared table: `TableView.Rows(rows)`; `.Selectable()` inside a `Form` |
 | A change | an `actions.Action`, in the row's menu, `ActionButtons` or a form's submit |
 | A heading, a sentence, links | `elements.Heading(2)`, `Paragraph(t)`, `List(items...)` |
+| A document somebody wrote in Markdown (an API's) | `elements.Markdown(text).Lang(code)`: `#` is an `<h2>`, and HTML in it shows as typed |
+| A long text somebody wrote (terms, a message, a note) | `elements.Prose(text).Lang(code)`: `text` is data, not a key; blank lines make paragraphs, all of it is escaped, and the direction is its own language's |
 
 ```go
 var partners = tables.New("partners", pv.ID,
@@ -79,6 +81,15 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   `Table.Empty(t)` is what no rows at all says.
 - **`ui.Zone.With(ctx, loc)`** in the middleware: every shown time, Time
   filter and export is in it.
+- **`Markdown` or `Prose`** (A21, docs/markdown-interface.md): `Markdown` only
+  when the writer means the markup. `Prose` keeps every line break and shows a
+  star as a star; in `Markdown` a line break is a space. It covers headings,
+  lists, tables, bold, italic, code, quotes, rules and links; task lists,
+  footnotes, strikethrough and bare addresses show as typed. Headings have no
+  ids, so a link to `#section` is plain text, and an image is a link to it.
+  Write a document's links from the root (`/shop/orders`). Never render
+  Markdown yourself with `templ.Raw`. It sets no length limit: a field
+  strangers fill in needs `rule.MaxLen`.
 
 ## Declare names once
 
@@ -399,6 +410,20 @@ code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
 toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`.
 
+**A key shown one time** (A20, docs/secret-interface.md):
+`components.Secret(label, key)`: the label, the key in fixed-width text and a
+copy button. Without script it is text to select. A blank label or value
+panics.
+- Render it in the answer to the POST that made it, with
+  `w.Header().Set("Cache-Control", "no-store")`. Never redirect with the
+  value, and never put it in an address, a flash, a toast or a log. Store
+  only its hash.
+- Make the key with a form: a `Dialog()` action whose form posts with
+  `.InDialog(components.InActionDialog(r))`, or a page. A POST action in
+  `ActionButtons` or a menu swaps nothing in, so its key would be lost.
+- A value that can be read again is a `DetailRow`; an authenticator's key is
+  `QR(…).Secret(…)`. The handler to copy is the toy shop's `newStoreKey`.
+
 **Layout.**
 
 ```templ
@@ -544,6 +569,23 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   `Write(cells...)` and `Flush()` (UTF-8 with BOM, CRLF, RFC 4180) and
   `tables.SafeCell(s)`, which writes a cell (or a part after `;` or a tab)
   that a spreadsheet would run as a formula with a leading apostrophe.
+- **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Fees).Amount(money).Total()`,
+  then `st.Page(rows, n).Totals(sum)`. `sum` is a row of the same type that
+  your own query added up over everything the search and filters select; ui
+  never adds. Start that query from `q := st.ListingQuery(); q.Limit, q.Offset = 0, 0`:
+  a state asks for a page, and with its limit the sum would be the page's.
+  Integer and Number columns only, shown, with no `Link` or `Image`; one shown
+  column must have no `Total`, since it holds the word that names the row.
+  Forgetting `Totals` panics at render. An action that changes a total answers
+  `Refresh`, not `Replace` or `Remove`. The CSV and `TableView.Rows` have no
+  totals.
+- **Money people filter by** comes from the view as a `numeric` in the
+  currency's own unit (100.10), for example
+  `round(p.amount / power(10::numeric, l.places), l.places) AS amount` with
+  the places read from a table. Then `Filter()` is typed as the column is
+  shown, and the CSV has the exact digits with no `CSV` function. A filter on
+  an integer of minor units is typed in them: 10010. The filter is exact up
+  to 15 significant digits.
 - **As zp** (A11 §5, v0.7.0's W3):
   - the tools bar holds the search and its Search button, a Filters
     button with the active count, and the chips and Clear;
