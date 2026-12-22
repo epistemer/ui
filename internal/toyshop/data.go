@@ -54,11 +54,12 @@ type OrderListView struct {
 	PlacedAt   time.Time
 	Assignee   string
 	Tags       []string
+	ProductIDs []int64 // its lines' products, an array the view works out; nil when it has none
 }
 
 // OrderListViewColumns is what models would generate for the view.
 var OrderListViewColumns = struct {
-	ID, Email, Customer, CustomerID, Status, Total, PlacedAt, Assignee column.Column[OrderListView]
+	ID, Email, Customer, CustomerID, Status, Total, PlacedAt, Assignee, ProductIDs column.Column[OrderListView]
 }{
 	ID:         column.Column[OrderListView]{Name: "id", Label: i18n.Key("table.order_list_view.ID", "ID"), Kind: column.Integer, Get: func(o OrderListView) column.Value { return intOf(o.ID) }},
 	Email:      column.Column[OrderListView]{Name: "email", Label: i18n.Key("table.order_list_view.Email", "Email"), Kind: column.Text, Get: func(o OrderListView) column.Value { return textOf(o.Email) }},
@@ -73,6 +74,7 @@ var OrderListViewColumns = struct {
 		}
 		return textOf(o.Assignee)
 	}},
+	ProductIDs: column.Column[OrderListView]{Name: "product_ids", Label: i18n.Key("table.order_list_view.ProductIDs", "Product"), Kind: column.Many, Elem: column.Integer, Get: column.Each(column.Integer, func(o OrderListView) any { return o.ProductIDs })},
 }
 
 // ToyListView is a row of toy_list_view.
@@ -149,12 +151,16 @@ func NewStore() *Store {
 	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	statuses := []OrderStatus{Paid, Pending, Shipped, Paid, Refunded, Paid, Pending}
 	for i := range 57 {
+		var products []int64 // every tenth order has no line
+		if i%10 != 9 {
+			products = []int64{int64(1 + i%len(toyNames)), int64(1 + (i+5)%len(toyNames))}
+		}
 		n := names[i%len(names)]
 		first := strings.ToLower(strings.Fields(n)[0])
 		s.orders = append(s.orders, OrderListView{
 			ID: int64(1001 + i), Email: fmt.Sprintf("%s%d@example.com", first, i+1), Customer: n,
 			CustomerID: int64(1 + i%len(names)), Status: statuses[i%len(statuses)],
-			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21),
+			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21), ProductIDs: products,
 		})
 	}
 	for i, n := range append(slices.Clone(names), extraNames...) {
@@ -257,6 +263,8 @@ func match[R any](c column.Column[R], r R, f listing.Filter) bool {
 		d = v.Time.Compare(f.Value.(time.Time))
 	case column.Bool:
 		return f.Op == listing.Eq && v.Bool == f.Value.(bool)
+	case column.Many: // of integers, the shop's only ones
+		return f.Op == listing.Has && slices.ContainsFunc(v.Many, func(x column.Value) bool { return x.Int == f.Value.(int64) })
 	case column.Enum:
 		return f.Op == listing.Eq && v.Enum.Value() == f.Value.(string)
 	default:
@@ -289,7 +297,7 @@ var (
 	oc        = OrderListViewColumns
 	tc        = ToyListViewColumns
 	cc        = CustomerListViewColumns
-	orderCols = columns(oc.ID, oc.Email, oc.Customer, oc.CustomerID, oc.Status, oc.Total, oc.PlacedAt, oc.Assignee)
+	orderCols = columns(oc.ID, oc.Email, oc.Customer, oc.CustomerID, oc.Status, oc.Total, oc.PlacedAt, oc.Assignee, oc.ProductIDs)
 	toyCols   = columns(tc.ID, tc.Name, tc.Stock, tc.Electric)
 	custCols  = columns(cc.ID, cc.Name, cc.Email)
 )

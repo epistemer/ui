@@ -1,4 +1,4 @@
-<ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
+<ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to product_ids" data-ui-selected="%d selected" id="orders">
   <p class="ui-table-status ui-visually-hidden" id="orders-status" role="status"></p>
   <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get" novalidate="">
     <div class="ui-table-search">
@@ -83,6 +83,23 @@
             <input class="ui-input" id="field--t-5" name="placed_at.to" type="date">
           </div>
         </fieldset>
+        <div class="ui-field">
+          <label class="ui-field-label" for="field--t-6">
+            Product
+          </label>
+          <ui-combobox class="ui-combobox" data-ui-search="/shop/products/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Product&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/products/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-6-combobox">
+            <input aria-describedby="field--t-6-chosen" class="ui-input" dir="auto" id="field--t-6" inputmode="numeric" name="product_ids" type="text">
+            <span class="ui-combobox-chosen" id="field--t-6-chosen"></span>
+            <button aria-label="Clear Product" class="ui-combobox-clear" hidden="" tabindex="-1" type="button">
+              ×
+            </button>
+            <div class="ui-combobox-popup" popover="manual">
+              <ul aria-label="Product" class="ui-combobox-options" id="field--t-6-options" role="listbox"></ul>
+              <p class="ui-combobox-status"></p>
+            </div>
+            <p class="ui-visually-hidden" role="status"></p>
+          </ui-combobox>
+        </div>
       </div>
       <footer class="ui-dialog-actions">
         <button class="ui-button" command="close" commandfor="orders-filters" data-tone="neutral" data-variant="ghost" id="orders-cancel" type="button">
@@ -353,11 +370,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-9-reason" aria-disabled="true" aria-labelledby="menu-item--t-9-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-9-label">
+                  <button aria-describedby="menu-item--t-10-reason" aria-disabled="true" aria-labelledby="menu-item--t-10-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-10-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-9-reason">
+                    <span class="ui-action-reason" id="menu-item--t-10-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -428,11 +445,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-11-reason" aria-disabled="true" aria-labelledby="menu-item--t-11-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-11-label">
+                  <button aria-describedby="menu-item--t-12-reason" aria-disabled="true" aria-labelledby="menu-item--t-12-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-12-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-11-reason">
+                    <span class="ui-action-reason" id="menu-item--t-12-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -503,11 +520,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-13-reason" aria-disabled="true" aria-labelledby="menu-item--t-13-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-13-label">
+                  <button aria-describedby="menu-item--t-14-reason" aria-disabled="true" aria-labelledby="menu-item--t-14-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-14-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-13-reason">
+                    <span class="ui-action-reason" id="menu-item--t-14-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -578,11 +595,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-15-reason" aria-disabled="true" aria-labelledby="menu-item--t-15-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-15-label">
+                  <button aria-describedby="menu-item--t-16-reason" aria-disabled="true" aria-labelledby="menu-item--t-16-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-16-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-15-reason">
+                    <span class="ui-action-reason" id="menu-item--t-16-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -656,11 +673,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-17-reason" aria-disabled="true" aria-labelledby="menu-item--t-17-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-17-label">
+                  <button aria-describedby="menu-item--t-18-reason" aria-disabled="true" aria-labelledby="menu-item--t-18-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-18-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-17-reason">
+                    <span class="ui-action-reason" id="menu-item--t-18-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -734,11 +751,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-19-reason" aria-disabled="true" aria-labelledby="menu-item--t-19-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-19-label">
+                  <button aria-describedby="menu-item--t-20-reason" aria-disabled="true" aria-labelledby="menu-item--t-20-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-20-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-19-reason">
+                    <span class="ui-action-reason" id="menu-item--t-20-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1031,11 +1048,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-24-reason" aria-disabled="true" aria-labelledby="menu-item--t-24-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-24-label">
+                  <button aria-describedby="menu-item--t-25-reason" aria-disabled="true" aria-labelledby="menu-item--t-25-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-25-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-24-reason">
+                    <span class="ui-action-reason" id="menu-item--t-25-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1109,11 +1126,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-26-reason" aria-disabled="true" aria-labelledby="menu-item--t-26-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-26-label">
+                  <button aria-describedby="menu-item--t-27-reason" aria-disabled="true" aria-labelledby="menu-item--t-27-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-27-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-26-reason">
+                    <span class="ui-action-reason" id="menu-item--t-27-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1187,11 +1204,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-28-reason" aria-disabled="true" aria-labelledby="menu-item--t-28-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-28-label">
+                  <button aria-describedby="menu-item--t-29-reason" aria-disabled="true" aria-labelledby="menu-item--t-29-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-29-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-28-reason">
+                    <span class="ui-action-reason" id="menu-item--t-29-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1484,11 +1501,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-33-reason" aria-disabled="true" aria-labelledby="menu-item--t-33-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-33-label">
+                  <button aria-describedby="menu-item--t-34-reason" aria-disabled="true" aria-labelledby="menu-item--t-34-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-34-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-33-reason">
+                    <span class="ui-action-reason" id="menu-item--t-34-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1562,11 +1579,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-35-reason" aria-disabled="true" aria-labelledby="menu-item--t-35-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-35-label">
+                  <button aria-describedby="menu-item--t-36-reason" aria-disabled="true" aria-labelledby="menu-item--t-36-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-36-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-35-reason">
+                    <span class="ui-action-reason" id="menu-item--t-36-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1640,11 +1657,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-37-reason" aria-disabled="true" aria-labelledby="menu-item--t-37-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-37-label">
+                  <button aria-describedby="menu-item--t-38-reason" aria-disabled="true" aria-labelledby="menu-item--t-38-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-38-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-37-reason">
+                    <span class="ui-action-reason" id="menu-item--t-38-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -1937,11 +1954,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-42-reason" aria-disabled="true" aria-labelledby="menu-item--t-42-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-42-label">
+                  <button aria-describedby="menu-item--t-43-reason" aria-disabled="true" aria-labelledby="menu-item--t-43-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-43-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-42-reason">
+                    <span class="ui-action-reason" id="menu-item--t-43-reason">
                       only a paid order can be refunded
                     </span>
                   </button>
@@ -2012,11 +2029,11 @@
                     Reassign
                   </a>
                   <hr class="ui-separator">
-                  <button aria-describedby="menu-item--t-44-reason" aria-disabled="true" aria-labelledby="menu-item--t-44-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
-                    <span class="ui-menu-item-label" id="menu-item--t-44-label">
+                  <button aria-describedby="menu-item--t-45-reason" aria-disabled="true" aria-labelledby="menu-item--t-45-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                    <span class="ui-menu-item-label" id="menu-item--t-45-label">
                       Refund
                     </span>
-                    <span class="ui-action-reason" id="menu-item--t-44-reason">
+                    <span class="ui-action-reason" id="menu-item--t-45-reason">
                       only a paid order can be refunded
                     </span>
                   </button>

@@ -1,4 +1,4 @@
-<ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to" data-ui-selected="%d selected" id="orders">
+<ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to product_ids" data-ui-selected="%d selected" id="orders">
   <p class="ui-table-status ui-visually-hidden" id="orders-status" role="status"></p>
   <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get" novalidate="">
     <div class="ui-table-search">
@@ -83,6 +83,23 @@
             <input class="ui-input" id="field--t-5" name="placed_at.to" type="date">
           </div>
         </fieldset>
+        <div class="ui-field">
+          <label class="ui-field-label" for="field--t-6">
+            Product
+          </label>
+          <ui-combobox class="ui-combobox" data-ui-search="/shop/products/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Product&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/products/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-6-combobox">
+            <input aria-describedby="field--t-6-chosen" class="ui-input" dir="auto" id="field--t-6" inputmode="numeric" name="product_ids" type="text">
+            <span class="ui-combobox-chosen" id="field--t-6-chosen"></span>
+            <button aria-label="Clear Product" class="ui-combobox-clear" hidden="" tabindex="-1" type="button">
+              ×
+            </button>
+            <div class="ui-combobox-popup" popover="manual">
+              <ul aria-label="Product" class="ui-combobox-options" id="field--t-6-options" role="listbox"></ul>
+              <p class="ui-combobox-status"></p>
+            </div>
+            <p class="ui-visually-hidden" role="status"></p>
+          </ui-combobox>
+        </div>
       </div>
       <footer class="ui-dialog-actions">
         <button class="ui-button" command="close" commandfor="orders-filters" data-tone="neutral" data-variant="ghost" id="orders-cancel" type="button">
