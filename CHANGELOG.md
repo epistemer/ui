@@ -6,6 +6,63 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+- `elements.Prose(text)`: a long text kept as data, such as terms or a note,
+  in paragraphs, all of it escaped; `Lang(code)` gives it its own language
+  and direction (amendment A18, [pages-interface.md](docs/pages-interface.md)
+  §4A).
+- **Totals** (amendment A19, [totals-interface.md](docs/totals-interface.md)):
+  `tables.Column.Total` and `tables.View.Totals(sum)` give a table a foot,
+  with each total in its column's own format. The app's query adds up, over
+  every page; ui never does, and the CSV has no total line. A page with rows
+  of such a table panics when `Totals` was forgotten. New with it:
+  `View.Foot`, `tables.Foot`, `Head.Total`, `Cell.Blank` and the key
+  `ui.components.table.total`.
+- **`components.Secret(label, value)`** (amendment A20,
+  [secret-interface.md](docs/secret-interface.md)): a new key or password,
+  shown one time, with a copy button that says "Copied" only once the browser
+  has copied, and selects the value where it can't.
+- **`elements.Markdown(text).Lang(code)`** (amendment A21,
+  [markdown-interface.md](docs/markdown-interface.md)): a text kept as data
+  and written in Markdown, such as an API's document, with headings one level
+  down, lists, tables, code, quotes and links. HTML in it shows as typed,
+  images are links, and an address `ui.Link` refuses is text. ui's go.mod
+  gains `github.com/yuin/goldmark` v1.8.8, which only reads the text
+  ([ADR 0022](docs/adr/0022-markdown.md)). New keys:
+  `ui.elements.markdown.code` and `ui.elements.markdown.table`.
+
+### Changed
+- A column's `Amount`, `Link` and `Image` functions aren't called for a null
+  value, which showed as nothing before too.
+
+### Fixed
+- `Column.Link` on an integer, bool, date, time or enum column, or on a number
+  kept as a float: the cell was a dash, with no link. The link now holds the
+  value as its column shows it, with the search's marks in a searchable text
+  column.
+- The key beside `components.QR(…).Secret` keeps its order on a right-to-left
+  page, isn't offered for translation, and is selected by one click in Safari
+  too.
+
+## [v0.12.0] - 2026-12-22
+
+Pages without HTML (amendment A17, ui#79):
+[pages-interface.md](docs/pages-interface.md).
+
+### Added
+- `components.Form(submit, form)`: a page's whole form, submitted by a
+  declared action, with `Cancel`, `InDialog` and `Attrs`.
+- `TableView.Rows(rows)`: a declared table's rows with no search, pager or
+  address, with `Key`, `Label`, `Selectable` (checkboxes for the form
+  around them), and `Row` and `RowID` for a row action's answer; `Table.Rows`, its view; `Table.Empty`, what a table with no
+  rows says.
+- `elements.Paragraph` and `elements.List`.
+
+### Fixed
+- A table with no `Searchable` column showed a search box that searched
+  nothing. It has none now, and leaves the page's `q` alone.
+- Enter in a page-size box submits it whatever the form's first button is.
+
 ## [v0.11.1] - 2026-12-20
 
 ### Fixed

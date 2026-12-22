@@ -71,7 +71,9 @@ class UITable extends HTMLElement {
 
 	#rows() {
 		const sel = this.#select;
-		return sel ? [...this.querySelectorAll(`input[type="checkbox"][form="${CSS.escape(sel)}"]`)] : [];
+		if (sel) return [...this.querySelectorAll(`input[type="checkbox"][form="${CSS.escape(sel)}"]`)];
+		// Rows alone (A17): the checkboxes belong to the form around them.
+		return [...this.querySelectorAll('td.ui-table-check > input[type="checkbox"]')];
 	}
 
 	sync() {
@@ -101,7 +103,10 @@ class UITable extends HTMLElement {
 	// results are new.
 	settled() {
 		const results = this.querySelector(".ui-table-results");
-		if (results === this.#results) return;
+		if (results === this.#results) {
+			this.sync(); // a row may have gone or been replaced
+			return;
+		}
 		this.#results = results;
 		results?.removeAttribute("aria-busy");
 		this.sync();
@@ -146,7 +151,7 @@ class UITable extends HTMLElement {
 				if (e.target.matches?.("[data-ui-select-all]")) {
 					for (const r of this.#rows()) r.checked = e.target.checked;
 				}
-				if (e.target.matches?.('[data-ui-select-all], input[type="checkbox"][form]')) this.#update(true);
+				if (e.target.matches?.('[data-ui-select-all], td.ui-table-check > input[type="checkbox"]')) this.#update(true);
 				break;
 			case "htmx:beforeRequest": {
 				if (!isState(this, e.detail.target)) break;
@@ -208,14 +213,17 @@ document.addEventListener("ui-table-refresh", (e) => {
 
 // A changed page size submits the state form at once (A11 §5): no
 // submitter, so it goes to page 1, as size.was also tells the server.
-// Enter already submits (as Search): its change doesn't submit again.
+// Enter submits the same way, and its change doesn't submit again: left to
+// the browser it would press the form's first button, which is Search only
+// on a table that searches.
 const sized = (el) => el instanceof HTMLInputElement && el.classList.contains("ui-pagination-size-input");
 let entered = null;
 document.addEventListener("keydown", (e) => {
 	if (e.key !== "Enter" || !sized(e.target)) return;
-	// Enter's change and implicit submission follow in this task.
-	entered = e.target;
+	e.preventDefault();
+	entered = e.target; // a change it causes follows in this task
 	setTimeout(() => (entered = null), 0);
+	e.target.form?.requestSubmit();
 });
 document.addEventListener("change", (e) => {
 	if (!sized(e.target)) return;

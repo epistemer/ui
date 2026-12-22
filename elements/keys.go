@@ -15,5 +15,7 @@ var (
 	spinnerLoading = i18n.Key("ui.elements.spinner.loading", "Loading")
 	imageZoom      = i18n.Key("ui.elements.image.zoom", "Enlarge %s")
 	imageDownload  = i18n.Key("ui.elements.image.download", "Download")
+	markdownCode   = i18n.Key("ui.elements.markdown.code", "Code %d")
+	markdownTable  = i18n.Key("ui.elements.markdown.table", "Table %d")
 	dialogClose    = i18n.Key("ui.components.dialog.close", "Close") // the zoom dialog's, as components' dialogs
 )

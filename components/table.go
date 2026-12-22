@@ -3,6 +3,7 @@ package components
 import (
 	"context"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -37,6 +38,7 @@ var (
 	tableFiltersOf = i18n.Key("ui.components.table.filters_of", "Filters of %s")
 	tableCancel    = i18n.Key("ui.components.table.cancel", "Cancel")
 	tableExport    = i18n.Key("ui.components.table.export", "Download as CSV")
+	tableTotal     = i18n.Key("ui.components.table.total", "Total")
 	actionsLabel   = i18n.Key("ui.components.actions.label", "Actions")
 )
 
@@ -54,7 +56,8 @@ func TableOf[R any](t *tables.Table[R]) *TableView[R] {
 	return &TableView[R]{t: t, cells: map[string]func(R) templ.Component{}}
 }
 
-// Cell replaces one column's cell, as a toned Badge for an enum.
+// Cell replaces one column's cell, as a toned Badge for an enum. A Total
+// column's f gets the row of sums too (A19).
 func (tv *TableView[R]) Cell(c column.Column[R], f func(R) templ.Component) *TableView[R] {
 	tv.cells[c.Name] = f
 	return tv
@@ -66,11 +69,20 @@ func (tv *TableView[R]) Attrs(a templ.Attributes) *TableView[R] {
 	return tv
 }
 
-// Page renders the whole table.
+// Page renders the whole table. A table with a Total column needs its
+// totals (tables.View.Totals): a page with rows and without them panics,
+// since a forgotten total would look like a table that has none (A19).
 func (tv *TableView[R]) Page(v tables.View[R]) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if v.Err != nil {
 			return v.Err
+		}
+		if v.Foot == nil && !v.Rejected && v.Empty == tables.NotEmpty {
+			for _, h := range v.Columns {
+				if h.Total {
+					panic("components: Page of the table " + tv.t.ID() + ": the column " + strconv.Quote(h.Name) + " has a Total and the view has no totals: render State.Page(rows, n).Totals(sum)")
+				}
+			}
 		}
 		return tableTmpl(tv.data(v)).Render(ctx, w)
 	})
@@ -81,8 +93,115 @@ func (tv *TableView[R]) Page(v tables.View[R]) templ.Component {
 func (tv *TableView[R]) Row(row R) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		r := tv.t.Row(ctx, row)
-		return rowTmpl(tv.ids(), tv.row(r), r.Selectable, r.Actions != nil).Render(ctx, w)
+		return rowTmpl(tv.ids(), tv.row(r), r.Selectable, r.HasActions).Render(ctx, w)
 	})
+}
+
+// RowsSpec is a declared table's rows alone (amendment A17,
+// pages-interface.md §3).
+type RowsSpec[R any] struct {
+	tv         *TableView[R]
+	rows       []R
+	key        string
+	label      i18n.Ter
+	selectable bool
+	chosen     []string
+}
+
+// Rows renders rows as the table's own markup and nothing around it: its
+// caption, heads, cells and row actions, with no search, filters, pager or
+// address. It is for the few rows a record's page holds, which its handler
+// already has:
+//
+//	@VersionsView.Rows(data.Versions)
+//
+// With no rows the table says so (tables.Table.Empty) under its caption.
+// Reply's Replace and Remove work on its rows, by RowID and Row of the same
+// declaration; Refresh doesn't, as there is no address to ask.
+func (tv *TableView[R]) Rows(rows []R) RowsSpec[R] { return RowsSpec[R]{tv: tv, rows: rows} }
+
+// Key sets apart two of the same table on one page, such as a table of
+// rules per section, or its rows beside its page: the table's id becomes
+// "<name>-rows-<key>", and its rows' ids start with it (RowID), so one
+// record can be in both.
+func (s RowsSpec[R]) Key(k string) RowsSpec[R] { s.key = k; return s }
+
+// Label is a caption for these rows, in place of the table's.
+func (s RowsSpec[R]) Label(l i18n.Ter) RowsSpec[R] { s.label = l; return s }
+
+// Selectable gives each row a checkbox that belongs to the form around the
+// table (Form), and the head one for every row. The handler reads the
+// ticked keys with tables.Table.Selected, as for bulk actions; chosen are
+// the keys ticked at first. Rows are named by the table's row label, so
+// one without a text column panics.
+func (s RowsSpec[R]) Selectable(chosen ...string) RowsSpec[R] {
+	s.selectable, s.chosen = true, chosen
+	return s
+}
+
+// Row is one of these rows, for a row action's answer: with its checkbox when
+// they are Selectable (ticked when key is among the chosen), and its ids.
+//
+//	rows := ToysView.Rows(nil).Selectable(picked...)
+//	Reply(w, r).Replace(rows.RowID(id), rows.Row(toy))
+//
+// TableView.Row is a row of the table's page, whose cells can differ.
+func (s RowsSpec[R]) Row(row R) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		s.rows = []R{row}
+		d := s.data(ctx)
+		// The row it replaces had an action to run, so its table has the
+		// column, though this row may have no action left.
+		return rowTmpl(d.ids, d.rows[0], d.selectable, s.tv.t.Row(ctx, row).HasActions).Render(ctx, w)
+	})
+}
+
+// RowID is the id of the row with key: the table's own, or under Key's.
+func (s RowsSpec[R]) RowID(key string) string {
+	if s.key == "" {
+		return s.tv.t.RowID(key)
+	}
+	return s.tableID() + strings.TrimPrefix(s.tv.t.RowID(key), s.tv.t.ID())
+}
+
+// tableID is the rows' table's id. A key has RowID's escaping, so any makes
+// one valid token.
+func (s RowsSpec[R]) tableID() string {
+	if s.key == "" {
+		return s.tv.t.ID()
+	}
+	return s.tv.t.ID() + "-rows-" + strings.TrimPrefix(s.tv.t.RowID(s.key), s.tv.t.ID()+"-row-")
+}
+
+func (s RowsSpec[R]) Render(ctx context.Context, w io.Writer) error {
+	return rowsTmpl(s.data(ctx)).Render(ctx, w)
+}
+
+func (s RowsSpec[R]) data(ctx context.Context) tableData {
+	v := s.tv.t.Rows(ctx, s.rows)
+	if s.selectable && !slices.ContainsFunc(v.Columns, func(h tables.Head) bool { return h.RowLabel }) {
+		panic("components: Rows of the table " + s.tv.t.ID() + " are Selectable and have no row label: RowLabel a shown text column, or show one")
+	}
+	d := s.tv.data(v)
+	if s.label != nil {
+		d.label = s.label
+	}
+	d.ids.table = s.tableID()
+	d.ids.caption, d.ids.status = d.ids.table+"-caption", d.ids.table+"-status"
+	d.ids.sel = "" // the checkboxes belong to the form around them
+	d.selectable = s.selectable && len(d.rows) > 0
+	for i := range d.rows {
+		r := &d.rows[i]
+		r.id = s.RowID(r.key)
+		r.labelID = r.id + "-label"
+		for j := range r.cells {
+			if r.cells[j].labelID != "" {
+				r.cells[j].labelID = r.labelID
+			}
+		}
+		r.checked = d.selectable && slices.Contains(s.chosen, r.key)
+	}
+	return d
 }
 
 // tableData is a view without its row type, for the templates.
@@ -95,6 +214,7 @@ type tableData struct {
 	rejected   bool
 	heads      []tables.Head
 	rows       []rowData
+	foot       []footCell
 	search     tables.Search
 	filters    []forms.Control
 	chips      []tables.Chip
@@ -104,6 +224,7 @@ type tableData struct {
 	pager      tables.Pager
 	bulk       []actions.Item
 	empty      tables.Empty
+	emptyText  i18n.Ter
 	emptyLink  templ.SafeURL
 	export     templ.SafeURL
 	status     string
@@ -120,12 +241,21 @@ type rowData struct {
 	id, key, labelID string
 	cells            []cellData
 	actions          []actions.Item
+	checked          bool
 }
 
 type cellData struct {
 	c       tables.Cell
 	custom  templ.Component
 	labelID string
+}
+
+// footCell is a cell of the row of totals: a total, the row's name, or
+// blank.
+type footCell struct {
+	cellData
+	name   bool
+	before bool // a total before the name, which its <th> doesn't head
 }
 
 func (tv *TableView[R]) ids() tableIDs {
@@ -138,16 +268,43 @@ func (tv *TableView[R]) data(v tables.View[R]) tableData {
 		ids: tv.ids(), attrs: tv.attrs, own: strings.Join(v.Own, " "), label: v.Label,
 		url: v.URL, path: strings.SplitN(v.URL, "?", 2)[0], rejected: v.Rejected,
 		heads: v.Columns, search: v.Search, chips: v.Chips, clear: v.Clear, hidden: v.Hidden,
-		sort: v.Sort, size: v.Size, pager: v.Pager, bulk: v.Bulk, empty: v.Empty,
+		sort: v.Sort, size: v.Size, pager: v.Pager, bulk: v.Bulk, empty: v.Empty, emptyText: v.EmptyText,
 		emptyLink: v.EmptyLink, export: v.Export, status: v.Status,
 	}
 	d.filters = v.Filters
+	if d.emptyText == nil {
+		d.emptyText = tableEmpty
+	}
 	for _, r := range v.Rows {
 		d.rows = append(d.rows, tv.row(r))
 		d.selectable = d.selectable || r.Selectable
 		d.hasActions = d.hasActions || r.Actions != nil
 	}
+	d.foot = tv.foot(v.Foot)
 	return d
+}
+
+// foot is the row of totals (A19). The first column with no total holds the
+// row's name; tables.Table.Check sees that there is one.
+func (tv *TableView[R]) foot(f *tables.Foot[R]) []footCell {
+	if f == nil {
+		return nil
+	}
+	var out []footCell
+	named := false
+	for _, c := range f.Cells {
+		fc := footCell{cellData: cellData{c: c}}
+		if c.Blank {
+			fc.name, named = !named, true
+		} else {
+			fc.before = !named
+			if custom, ok := tv.cells[c.Column]; ok {
+				fc.custom = custom(f.Sum)
+			}
+		}
+		out = append(out, fc)
+	}
+	return out
 }
 
 func (tv *TableView[R]) row(r tables.Row[R]) rowData {
@@ -210,6 +367,31 @@ func headAttrs(h tables.Head) templ.Attributes {
 	return a
 }
 
+// checkAttrs are a row's checkbox's: its form is the table's selection
+// form, or, for Rows, the one around it.
+func checkAttrs(x tableIDs, r rowData) templ.Attributes {
+	a := templ.Attributes{"type": "checkbox", "name": x.selection, "value": r.key, "aria-labelledby": x.table + "-select-label " + r.labelID}
+	if x.sel != "" {
+		a["form"] = x.sel
+	}
+	if r.checked {
+		a["checked"] = true
+	}
+	return a
+}
+
+// columns is how many cells a row has.
+func (d tableData) columns() string {
+	n := len(d.heads)
+	if d.selectable {
+		n++
+	}
+	if d.hasActions {
+		n++
+	}
+	return strconv.Itoa(max(n, 1))
+}
+
 func cellAttrs(c cellData) templ.Attributes {
 	a := templ.Attributes{"data-kind": kindName(c.c.Kind)}
 	if c.labelID != "" {
@@ -242,6 +424,23 @@ func numberText(c tables.Cell) string {
 		return c.Value.Text
 	}
 	return strconv.FormatFloat(c.Value.Num, 'f', -1, 64)
+}
+
+// blankValue reports whether c has no value to show, though it isn't null.
+// It is a dash then, and no link.
+func blankValue(c tables.Cell) bool {
+	if c.Amount != nil {
+		return false
+	}
+	switch c.Kind {
+	case column.Text:
+		return strings.TrimSpace(c.Value.Text) == ""
+	case column.Date, column.Time:
+		return c.Value.Time.IsZero() && c.Value.Text == ""
+	case column.Enum:
+		return c.Value.Enum == nil
+	}
+	return false
 }
 
 type piece struct {

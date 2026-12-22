@@ -363,6 +363,124 @@
 	&[data-size="l"] { font-size: var(--ui-text-xl); }
 }
 
+/* Paragraph and List (A17): text between components. */
+.ui-paragraph,
+.ui-bullets {
+	margin-block: 0 var(--ui-space-3);
+	overflow-wrap: anywhere;
+
+	&:last-child { margin-block-end: 0; }
+}
+
+.ui-paragraph[data-muted] {
+	color: var(--ui-color-text-muted);
+}
+
+.ui-bullets {
+	display: grid;
+	gap: var(--ui-space-1);
+	padding-inline-start: var(--ui-space-5);
+}
+
+/* Prose (A18): a long text, its own line breaks kept, in lines short
+   enough to read. */
+.ui-prose {
+	max-inline-size: 70ch;
+	margin-block-end: var(--ui-space-3);
+
+	&:last-child { margin-block-end: 0; }
+
+	> .ui-paragraph { white-space: pre-line; }
+}
+
+/* Markdown (A21): text in lines short enough to read; a table or a code
+   block may take the page's width, and scrolls inside itself. */
+.ui-markdown {
+	margin-block-end: var(--ui-space-3);
+
+	&:last-child { margin-block-end: 0; }
+
+	> * { max-inline-size: 70ch; }
+
+	> :is(.ui-markdown-table, .ui-markdown-code) { max-inline-size: 100%; }
+
+	.ui-heading:not(:first-child) { margin-block-start: var(--ui-space-5); }
+}
+
+.ui-markdown-list,
+.ui-markdown-quote,
+.ui-markdown-table,
+.ui-markdown-code {
+	margin-block: 0 var(--ui-space-3);
+	margin-inline: 0;
+
+	&:last-child { margin-block-end: 0; }
+}
+
+.ui-markdown-list {
+	padding-inline-start: var(--ui-space-5);
+	overflow-wrap: anywhere;
+
+	> li + li,
+	> li > .ui-markdown-list { margin-block-start: var(--ui-space-1); }
+}
+
+.ui-markdown-quote {
+	padding-inline-start: var(--ui-space-4);
+	border-inline-start: var(--ui-space-1) solid var(--ui-color-border-strong);
+	color: var(--ui-color-text-muted);
+}
+
+.ui-markdown-table {
+	inline-size: fit-content;
+	max-inline-size: 100%; /* in a list or a quote too: fit-content is no less than its longest words */
+	overflow-x: auto;
+	border: 1px solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
+
+	& table { border-collapse: collapse; }
+
+	& :is(th, td) {
+		padding-block: var(--ui-space-2);
+		padding-inline: var(--ui-space-3);
+		text-align: start;
+		vertical-align: top;
+	}
+
+	& thead { background-color: var(--ui-color-surface-raised); }
+
+	& tbody tr { border-block-start: 1px solid var(--ui-color-border); }
+
+	& [data-align="center"] { text-align: center; }
+	& [data-align="end"] { text-align: end; }
+}
+
+.ui-markdown-code {
+	padding-block: var(--ui-space-3);
+	padding-inline: var(--ui-space-4);
+	overflow-x: auto;
+	border: 1px solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
+	font-family: var(--ui-font-mono);
+	font-size: var(--ui-text-s);
+	background-color: var(--ui-color-surface-raised);
+
+	& code { font: inherit; }
+}
+
+.ui-markdown-inline-code {
+	padding-inline: var(--ui-space-1);
+	border-radius: var(--ui-radius-s);
+	font-family: var(--ui-font-mono);
+	font-size: 0.9em;
+	background-color: var(--ui-color-surface-raised);
+}
+
+/* HTML in the text, its lines as typed. */
+.ui-markdown-source {
+	white-space: pre-wrap;
+}
+
 /* Value renderers (§5.4). */
 .ui-text,
 .ui-date {

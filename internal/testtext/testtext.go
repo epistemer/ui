@@ -1,5 +1,7 @@
-// Package testtext makes text in Arabic letters for tests, so that no test
-// holds a translation that somebody wrote.
+// Package testtext makes text in Arabic and in Hebrew letters for tests and
+// stories, so that none holds a translation that somebody wrote. Both scripts
+// are written right to left. No file in git may hold an Arabic letter, so a
+// story, whose golden file is one, uses Hebrew.
 package testtext
 
 import (
@@ -19,26 +21,30 @@ var verb = regexp.MustCompile(`%[-+#0]*(?:\[\d+\])?(?:\d+|\*)?(?:\.(?:\[\d+\])?(
 // characters stay as they are. The result means nothing: it stands for the
 // translation of what the text says, two bytes to a letter and written right
 // to left.
-func Arabic(text string) string {
+func Arabic(text string) string { return write(text, letters) }
+
+// Hebrew is Arabic in Hebrew letters.
+func Hebrew(text string) string { return write(text, hebrew) }
+
+func write(text string, letters []rune) string {
+	letter := func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z':
+			return letters[r-'a']
+		case r >= 'A' && r <= 'Z':
+			return letters[r-'A']
+		}
+		return r
+	}
 	var out strings.Builder
 	end := 0
 	for _, v := range verb.FindAllStringIndex(text, -1) {
-		out.WriteString(strings.Map(arabicLetter, text[end:v[0]]))
+		out.WriteString(strings.Map(letter, text[end:v[0]]))
 		out.WriteString(text[v[0]:v[1]])
 		end = v[1]
 	}
-	out.WriteString(strings.Map(arabicLetter, text[end:]))
+	out.WriteString(strings.Map(letter, text[end:]))
 	return out.String()
-}
-
-func arabicLetter(r rune) rune {
-	switch {
-	case r >= 'a' && r <= 'z':
-		return letters[r-'a']
-	case r >= 'A' && r <= 'Z':
-		return letters[r-'A']
-	}
-	return r
 }
 
 // Digits returns text with each digit from 0 to 9 replaced by the Arabic-Indic
@@ -53,15 +59,16 @@ func Digits(text string) string {
 }
 
 var (
-	letters = first(26, unicode.IsLetter)
-	digits  = first(10, unicode.IsDigit)
+	letters = first(26, unicode.Arabic, unicode.Syriac, unicode.IsLetter)
+	digits  = first(10, unicode.Arabic, unicode.Syriac, unicode.IsDigit)
+	hebrew  = first(26, unicode.Hebrew, unicode.Arabic, unicode.IsLetter)
 )
 
-// first returns the first n characters of Unicode's Arabic block that is
-// accepts. The block ends where Syriac's begins.
-func first(n int, is func(rune) bool) []rune {
+// first returns the first n characters of a script's block that is accepts.
+// The block ends where the next script's begins.
+func first(n int, script, next *unicode.RangeTable, is func(rune) bool) []rune {
 	var out []rune
-	for r := rune(unicode.Arabic.R16[0].Lo); r < rune(unicode.Syriac.R16[0].Lo) && len(out) < n; r++ {
+	for r := rune(script.R16[0].Lo); r < rune(next.R16[0].Lo) && len(out) < n; r++ {
 		if is(r) {
 			out = append(out, r)
 		}

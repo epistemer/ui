@@ -71,7 +71,8 @@ func TestOrdersTable(t *testing.T) {
 				t.Fatalf("%s didn't bind", c.query)
 			}
 			rows, total, _ := s.ListOrderListView(context.Background(), st)
-			html := uitest.Render(t, OrdersView.Page(st.Page(rows, total)), uitest.Context(gated))
+			sum, _ := s.SumOrderListView(context.Background(), st)
+			html := uitest.Render(t, OrdersView.Page(st.Page(rows, total).Totals(sum)), uitest.Context(gated))
 			check(t, c.name, html, styles)
 		})
 	}
@@ -159,13 +160,13 @@ func TestAnswers(t *testing.T) {
 	s.Update(1008, func(o *OrderListView) { o.Status = Paid })
 	w := do(h, "POST", "/shop/orders/1008/refund", "", hx)
 	body := w.Body.String()
-	if w.Code != 200 || w.Header().Get("HX-Retarget") != "#orders-row-1008" || !strings.HasPrefix(body, `<tr id="orders-row-1008"`) || !strings.Contains(body, `hx-swap-oob="beforeend:#ui-toasts"`) {
+	if w.Code != 200 || !strings.Contains(w.Header().Get("HX-Trigger-After-Settle"), `"ui-table-refresh":{"id":"orders"}`) || !strings.Contains(body, `hx-swap-oob="beforeend:#ui-toasts"`) {
 		t.Errorf("refund with htmx: %d %v\n%s", w.Code, w.Header(), body)
 	}
 	if w := do(h, "POST", "/shop/orders/1008/refund", "", hx); w.Code != 422 || !strings.Contains(w.Body.String(), `data-tone="danger"`) {
 		t.Errorf("a second refund: %d", w.Code)
 	}
-	if w := do(h, "POST", "/shop/orders/1003/delete", "", hx); w.Header().Get("HX-Reswap") != "delete" || w.Header().Get("HX-Retarget") != "#orders-row-1003" {
+	if w := do(h, "POST", "/shop/orders/1003/delete", "", hx); !strings.Contains(w.Header().Get("HX-Trigger-After-Settle"), `"ui-table-refresh":{"id":"orders"}`) {
 		t.Errorf("delete: %v", w.Header())
 	}
 	if w := do(h, "POST", "/shop/orders/ship", "selected=1004&selected=1006", hx); !strings.Contains(w.Header().Get("HX-Trigger-After-Settle"), `"ui-table-refresh":{"id":"orders"}`) {
@@ -184,7 +185,7 @@ func TestAnswers(t *testing.T) {
 	if w := do(h, "POST", "/shop/orders/1002/reassign", "assignee=", nil); w.Code != 422 || !strings.Contains(w.Body.String(), "<html") {
 		t.Errorf("a failed form without htmx: %d", w.Code)
 	}
-	if w := do(h, "GET", "/shop/orders/tag?selected=1001&selected=1002", "", nil); !strings.Contains(w.Body.String(), `name="selected" value="1002"`) {
+	if w := do(h, "GET", "/shop/orders/tag?selected=1001&selected=1002", "", nil); !strings.Contains(w.Body.String(), `checked name="selected" type="checkbox" value="1002"`) {
 		t.Error("the tag page lost the selection")
 	}
 	if w := do(h, "GET", "/shop/orders?placed_at.from=x", "", nil); w.Code != 422 {
@@ -215,6 +216,55 @@ func TestOrdersPage(t *testing.T) {
 	uitest.CheckIDs(t, filtered)
 	uitest.CheckNames(t, filtered)
 	uitest.CheckSelectors(t, filtered, css(t))
+}
+
+// TestOrdersTotal: the foot is the sum of what the search and filters
+// select, on whichever page, and follows a row that goes (A19).
+func TestOrdersTotal(t *testing.T) {
+	h, s := server(t)
+	foot := regexp.MustCompile(`(?s)<tfoot>.*<bdi class="ui-amount">([^<]+)</bdi>.*</tfoot>`)
+	shown := func(query string) string {
+		t.Helper()
+		m := foot.FindStringSubmatch(do(h, "GET", "/shop/orders?"+query, "", nil).Body.String())
+		if m == nil {
+			t.Fatalf("%q: no total", query)
+		}
+		return m[1]
+	}
+	// The orders added up here, one by one.
+	added := func(keep func(OrderListView) bool) string {
+		var sum OrderListView
+		for id := int64(1001); id <= 1057; id++ {
+			if o, ok := s.Order(id); ok && keep(o) {
+				sum.Total += o.Total
+			}
+		}
+		return money(sum).T(context.Background())
+	}
+	all := added(func(OrderListView) bool { return true })
+	paid := added(func(o OrderListView) bool { return o.Status == Paid })
+	layla := added(func(o OrderListView) bool { return o.Customer == "Layla Adel" })
+	if all == paid || all == layla {
+		t.Fatal("the filters select everything")
+	}
+	for query, want := range map[string]string{
+		"": all, "page=2": all, "page=6": all, "size=50": all, "sort=-total": all,
+		"status=paid": paid, "status=paid&page=2": paid,
+		"q=layla": layla, "customer_id=1": layla,
+	} {
+		if got := shown(query); got != want {
+			t.Errorf("%q: %s, want %s", query, got, want)
+		}
+	}
+	do(h, "POST", "/shop/orders/1003/delete", "", hx)
+	if got := shown(""); got == all || got != added(func(OrderListView) bool { return true }) {
+		t.Errorf("after a delete: %s", got)
+	}
+	for _, query := range []string{"q=nobody", "page=99", "placed_at.from=x"} {
+		if html := do(h, "GET", "/shop/orders?"+query, "", nil).Body.String(); strings.Contains(html, "<tfoot") {
+			t.Errorf("%q: a foot under no rows", query)
+		}
+	}
 }
 
 func TestOrdersExport(t *testing.T) {

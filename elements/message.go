@@ -105,7 +105,7 @@ var (
 // and a footer, each rendered only when its slot is filled.
 //
 //	@elements.Card() {
-//		@elements.CardHeader { <h2>Orders</h2> }
+//		@elements.CardHeader { @elements.Heading(2) { Orders } }
 //		@elements.CardBody { … }
 //	}
 type CardSpec struct {

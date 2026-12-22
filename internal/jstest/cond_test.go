@@ -21,6 +21,13 @@ var localImport = regexp.MustCompile(`(?m)^import [^;]*? from ["']\./([A-Za-z0-9
 
 func load(t *testing.T, path string) *goja.Runtime {
 	t.Helper()
+	return loadWith(t, path, "")
+}
+
+// loadWith is load after setup, a script that fakes what the module reads
+// from the page as it starts.
+func loadWith(t *testing.T, path, setup string) *goja.Runtime {
+	t.Helper()
 	src, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -42,6 +49,9 @@ func load(t *testing.T, path string) *goja.Runtime {
 	}
 	body := localImport.ReplaceAllString(string(src), "")
 	vm := goja.New()
+	if _, err := vm.RunScript("setup", setup); err != nil {
+		t.Fatalf("%s: setup: %v", path, err)
+	}
 	if _, err := vm.RunScript(path, deps.String()+exportKeyword.ReplaceAllString(body, "")); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}

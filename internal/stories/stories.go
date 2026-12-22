@@ -4,6 +4,8 @@ package stories
 
 import (
 	"context"
+	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -14,6 +16,7 @@ import (
 	"github.com/epistemer/ui/catalog"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/internal/toyshop"
 	"github.com/epistemer/ui/layout"
 )
 
@@ -46,6 +49,10 @@ func All() []catalog.Story {
 		{Name: "elements/tooltip", Variants: []catalog.Variant{variant("icon-button", tooltips())}},
 		{Name: "elements/separator", Variants: []catalog.Variant{variant("both", separators())}},
 		{Name: "elements/heading", Variants: []catalog.Variant{variant("sizes", headings())}},
+		{Name: "elements/paragraph", Variants: []catalog.Variant{variant("tones", paragraphs())}},
+		{Name: "elements/prose", Variants: []catalog.Variant{variant("languages", proses())}},
+		{Name: "elements/markdown", Variants: []catalog.Variant{variant("all", markdownAll()), variant("right-to-left", markdownRightToLeft())}},
+		{Name: "elements/list", Variants: []catalog.Variant{variant("links", linkList())}},
 		{Name: "elements/values", Variants: []catalog.Variant{variant("kinds", valueList()), variant("empty", valueEmpties())}},
 		{Name: "inputs/field", Variants: []catalog.Variant{
 			variant("fresh", promotionForm(promotionFresh())),
@@ -97,7 +104,23 @@ func All() []catalog.Story {
 			variant("filtered", ordersTable("q=layla&status=paid&sort=-total&size=25")),
 			variant("no-match", ordersTable("q=nobody")),
 			variant("past-end", ordersTable("page=9")),
+			variant("totals", stockTable()),
 			variant("rejected", ordersTable("placed_at.from=2026-11-15&placed_at.to=2026-11-02")),
+		}},
+		{Name: "components/form", Variants: []catalog.Variant{
+			variant("plain", formStory(nil, false, nil)),
+			variant("field-errors", formStory(url.Values{"name": {"B"}, "stock": {"-1"}}, false, nil)),
+			variant("form-error", formStory(url.Values{"name": {"Bear"}}, false, errTaken)),
+			variant("with-a-file", formStory(nil, true, nil)),
+			variant("danger", dangerForm(nil)),
+			variant("unavailable", dangerForm(errRetired)),
+			variant("get", searchForm()),
+			variant("in-dialog", dialogForm()),
+		}},
+		{Name: "components/rows", Variants: []catalog.Variant{
+			variant("actions", rowsWithActions()),
+			variant("in-a-form", chosenRows()),
+			variant("empty", toyshop.ChosenView.Rows(nil)),
 		}},
 		{Name: "components/pagination", Variants: []catalog.Variant{variant("middle", pager("page=3"))}},
 		{Name: "components/qr", Variants: []catalog.Variant{
@@ -106,6 +129,10 @@ func All() []catalog.Story {
 				Secret(i18n.Static("Or enter this key"), "JBSWY3DPEHPK3PXP")),
 			variant("code-only", components.QR("otpauth://totp/Bricks:ada@example.org?secret=JBSWY3DPEHPK3PXP&issuer=Bricks").
 				Label(i18n.Static("QR code for your authenticator app"))),
+		}},
+		{Name: "components/secret", Variants: []catalog.Variant{
+			variant("key", components.Secret(i18n.Static("New store key"), "toy-9QmZ4tVb7Xw2")),
+			variant("long", components.Secret(i18n.Static("Signing key"), strings.Repeat("k3y<&>", 24))),
 		}},
 		{Name: "components/detail-list", Variants: []catalog.Variant{variant("in-a-card", detailStory())}},
 		{Name: "layout/app", Variants: []catalog.Variant{

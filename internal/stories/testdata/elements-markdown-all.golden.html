@@ -1,0 +1,200 @@
+<div class="ui-markdown" dir="auto" lang="en">
+  <h2 class="ui-heading">
+    Orders API
+  </h2>
+  <p class="ui-paragraph">
+    Ask for a shop&#39;s orders, or place one. Every request needs a
+    <strong>
+      key
+    </strong>
+    , sent in the
+    <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+      Authorization
+    </code>
+    header, and
+    <em>
+      every
+    </em>
+    answer is JSON.
+    <br>
+    Keys are on the
+    <a class="ui-link" href="/shop/settings" title="Your shop&#39;s settings">
+      settings page
+    </a>
+    .
+  </p>
+  <h3 class="ui-heading" data-size="s">
+    List orders
+  </h3>
+  <p class="ui-paragraph">
+    <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+      GET /shop/orders
+    </code>
+    answers the newest orders first.
+  </p>
+  <div aria-label="Table 1" class="ui-markdown-table" role="group" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">
+            Field
+          </th>
+          <th scope="col">
+            Meaning
+          </th>
+          <th data-align="center" scope="col">
+            Required
+          </th>
+          <th data-align="end" scope="col">
+            Example
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+              status
+            </code>
+          </td>
+          <td>
+            <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+              open
+            </code>
+            or
+            <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+              sent
+            </code>
+          </td>
+          <td data-align="center">
+            no
+          </td>
+          <td data-align="end">
+            open
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+              placed
+            </code>
+          </td>
+          <td>
+            the day, as
+            <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+              2026-12-22
+            </code>
+          </td>
+          <td data-align="center">
+            no
+          </td>
+          <td data-align="end">
+            2026-12-22
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+              size
+            </code>
+          </td>
+          <td>
+            how many, at most
+            <strong>
+              100
+            </strong>
+          </td>
+          <td data-align="center">
+            no
+          </td>
+          <td data-align="end">
+            25
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <pre aria-label="Code 1" class="ui-markdown-code" dir="ltr" role="group" tabindex="0">
+    <code translate="no">
+      { &#34;orders&#34;: [{&#34;id&#34;: 1001, &#34;toy&#34;: &#34;Wooden train&#34;, &#34;total&#34;: &#34;25.00&#34;, &#34;note&#34;: &#34;&lt;b&gt;Gift&lt;/b&gt; wrapped, and please leave it at the door&#34;}] }
+    </code>
+  </pre>
+  <h4 class="ui-heading" data-size="s">
+    When it fails
+  </h4>
+  <ol class="ui-markdown-list">
+    <li>
+      Read the
+      <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+        code
+      </code>
+      in the answer.
+    </li>
+    <li>
+      Act on it:
+      <ul class="ui-markdown-list">
+        <li>
+          <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+            401
+          </code>
+          : the key is wrong
+        </li>
+        <li>
+          <code class="ui-markdown-inline-code" dir="ltr" translate="no">
+            429
+          </code>
+          : wait, then ask again
+        </li>
+      </ul>
+    </li>
+    <li>
+      Still stuck? Write to
+      <a class="ui-link" href="mailto:api@shop.example">
+        api@shop.example
+      </a>
+      .
+    </li>
+  </ol>
+  <h5 class="ui-heading" data-size="s">
+    Asking again
+  </h5>
+  <p class="ui-paragraph">
+    An order placed twice with one key is one order.
+  </p>
+  <pre aria-label="Code 2" class="ui-markdown-code" dir="ltr" role="group" tabindex="0">
+    <code translate="no">
+      curl -X POST https://shop.example/shop/orders
+    </code>
+  </pre>
+  <blockquote class="ui-markdown-quote">
+    <p class="ui-paragraph">
+      A key is a password.
+    </p>
+    <ul class="ui-markdown-list">
+      <li>
+        Never put it in a page.
+      </li>
+      <li>
+        Never send it by e-mail.
+      </li>
+    </ul>
+  </blockquote>
+  <hr class="ui-separator">
+  <h6 class="ui-heading" data-size="s">
+    Not shown as a picture
+  </h6>
+  <p class="ui-paragraph">
+    <a class="ui-link" href="/shop/orders/states.png">
+      The states an order goes through
+    </a>
+  </p>
+  <h6 class="ui-heading" data-size="s">
+    HTML is text
+  </h6>
+  <p class="ui-paragraph">
+    Write &lt;b&gt;bold&lt;/b&gt; as two stars. A link that runs script is only its words, and so is one to a section.
+  </p>
+  <p class="ui-paragraph ui-markdown-source" dir="auto">
+    &lt;table&gt; &lt;tr&gt;&lt;td&gt;as typed&lt;/td&gt;&lt;/tr&gt; &lt;/table&gt;
+  </p>
+</div>

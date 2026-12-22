@@ -6,6 +6,8 @@ package toyshop
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"fmt"
 	"slices"
 	"strings"
@@ -17,8 +19,12 @@ import (
 	"github.com/epistemer/models/listing"
 	"github.com/epistemer/models/option"
 
+	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/remote"
 )
+
+// noteArabic is a customer's note in a language other than the shop's.
+var noteArabic = testtext.Arabic("The gift is for my sister.\nPlease don't put the bill in the box.\n\nThank you.")
 
 // OrderStatus is an enum, as models generates them.
 type OrderStatus string
@@ -54,6 +60,8 @@ type OrderListView struct {
 	PlacedAt   time.Time
 	Assignee   string
 	Tags       []string
+	Note       string // what the customer wrote with the order
+	NoteLang   string // the language they wrote it in
 }
 
 // OrderListViewColumns is what models would generate for the view.
@@ -124,6 +132,7 @@ type Store struct {
 	orders    []OrderListView
 	toys      []ToyListView
 	customers []CustomerListView
+	keys      map[[sha256.Size]byte]string // a till's name by its key's hash
 
 	customerSrc *remote.Source[CustomerListView]
 	productSrc  *remote.Source[ToyListView]
@@ -145,7 +154,7 @@ var (
 
 // NewStore fills a store with the same rows every time.
 func NewStore() *Store {
-	s := &Store{}
+	s := &Store{keys: map[[sha256.Size]byte]string{}}
 	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	statuses := []OrderStatus{Paid, Pending, Shipped, Paid, Refunded, Paid, Pending}
 	for i := range 57 {
@@ -157,6 +166,7 @@ func NewStore() *Store {
 			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21),
 		})
 	}
+	s.orders[0].Note, s.orders[0].NoteLang = noteArabic, "ar"
 	for i, n := range append(slices.Clone(names), extraNames...) {
 		first := strings.ToLower(strings.Fields(n)[0])
 		s.customers = append(s.customers, CustomerListView{
@@ -294,12 +304,49 @@ var (
 	custCols  = columns(cc.ID, cc.Name, cc.Email)
 )
 
-// ListOrderListView is the generated List method, over a listing.Source.
-func (s *Store) ListOrderListView(_ context.Context, src listing.Source) ([]OrderListView, int64, error) {
+// OrdersWithSum is a page of orders and SumOrderListView's sum, both of one
+// moment, as a read-only transaction gives them (A19).
+func (s *Store) OrdersWithSum(ctx context.Context, src listing.Source) (rows []OrderListView, total int64, sum OrderListView, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if rows, total, err = s.listOrders(ctx, src); err != nil {
+		return nil, 0, sum, err
+	}
+	sum, err = s.sumOrders(ctx, src)
+	return rows, total, sum, err
+}
+
+// ListOrderListView is the generated List method, over a listing.Source.
+func (s *Store) ListOrderListView(ctx context.Context, src listing.Source) ([]OrderListView, int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.listOrders(ctx, src)
+}
+
+func (s *Store) listOrders(_ context.Context, src listing.Source) ([]OrderListView, int64, error) {
 	rows, total := apply(s.orders, orderCols, src.ListingQuery())
 	return rows, total, nil
+}
+
+// SumOrderListView is a row of sums over every order src's search and
+// filters select, for the orders' foot (A19): its Total, and nothing else.
+// The app writes such a query itself. src asks for a page, so its limit and
+// offset go first: a sum with them would be the page's.
+func (s *Store) SumOrderListView(ctx context.Context, src listing.Source) (OrderListView, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sumOrders(ctx, src)
+}
+
+func (s *Store) sumOrders(_ context.Context, src listing.Source) (OrderListView, error) {
+	q := src.ListingQuery()
+	q.Limit, q.Offset = 0, 0
+	rows, _ := apply(s.orders, orderCols, q)
+	var sum OrderListView
+	for _, o := range rows {
+		sum.Total += o.Total
+	}
+	return sum, nil
 }
 
 // ListToyListView is the generated List method of the toys' view.
@@ -348,6 +395,24 @@ func (s *Store) Delete(id int64) bool {
 	n := len(s.orders)
 	s.orders = slices.DeleteFunc(s.orders, func(o OrderListView) bool { return o.ID == id })
 	return len(s.orders) < n
+}
+
+// NewKey makes a key for a till and keeps only its hash, so the answer to
+// this call is the one place the key can be read.
+func (s *Store) NewKey(till string) string {
+	key := "toy-" + rand.Text()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.keys[sha256.Sum256([]byte(key))] = till
+	return key
+}
+
+// KeyOf returns the till that signs in with key.
+func (s *Store) KeyOf(key string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	till, ok := s.keys[sha256.Sum256([]byte(key))]
+	return till, ok
 }
 
 // CustomerName returns a customer's display name by id.

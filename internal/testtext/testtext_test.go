@@ -43,6 +43,23 @@ func TestArabic(t *testing.T) {
 	}
 }
 
+func TestHebrew(t *testing.T) {
+	const alphabet = "abcdefghijklmnopqrstuvwxyz"
+	seen := map[rune]bool{}
+	for _, r := range Hebrew(alphabet) {
+		if !unicode.Is(unicode.Hebrew, r) || !unicode.IsLetter(r) || seen[r] {
+			t.Errorf("%q isn't a Hebrew letter of its own", r)
+		}
+		seen[r] = true
+	}
+	if len(seen) != len(alphabet) {
+		t.Errorf("%d letters, want %d", len(seen), len(alphabet))
+	}
+	if got, want := Hebrew("Line %d"), Hebrew("line")+" %d"; got != want {
+		t.Errorf("Hebrew = %q, want %q", got, want)
+	}
+}
+
 func TestDigits(t *testing.T) {
 	got, ok := strings.CutPrefix(Digits("no 0123456789"), "no ")
 	if !ok || utf8.RuneCountInString(got) != 10 {

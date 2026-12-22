@@ -61,6 +61,7 @@ type Column[R any] struct {
 	search     ui.Link
 	labeler    listing.Labeler
 	csv        func(R) string
+	total      bool
 }
 
 // Col starts a table column from a generated one.
@@ -110,6 +111,15 @@ func (c Column[R]) Image(src func(R) ui.Link, alt func(R) i18n.Ter) Column[R] {
 // the script opens in a dialog (A11 §6.2, W10).
 func (c Column[R]) Zoom() Column[R] { c.zoom = true; return c }
 
+// Total says the column has a total: the table gets a foot, which shows the
+// column of the row given to View.Totals in the column's own format. Legal
+// on a shown Integer or Number column, with neither Link nor Image
+// (amendment A19). ui adds nothing up, since a page has only its own rows:
+//
+//	tables.Col(c.Fees).Amount(money).Total()
+//	view := st.Page(rows, n).Totals(sum)
+func (c Column[R]) Total() Column[R] { c.total = true; return c }
+
 // Table is declared once, at package level, and only read afterwards.
 type Table[R any] struct {
 	name     string
@@ -125,6 +135,7 @@ type Table[R any] struct {
 	actions  func(context.Context, R) []actions.Item
 	bulk     func(context.Context) []actions.Item
 	export   bool
+	empty    i18n.Ter
 	sealed   atomic.Bool
 }
 
@@ -172,6 +183,12 @@ func New[R any](name string, key column.Column[R], cols ...Column[R]) *Table[R] 
 			panic(fmt.Sprintf("tables: %s: Image on %q with no alternative text", name, n))
 		case c.zoom && c.src == nil:
 			panic(fmt.Sprintf("tables: %s: Zoom on %q, which isn't an Image column", name, n))
+		case c.total && c.c.Kind != column.Integer && c.c.Kind != column.Number:
+			panic(fmt.Sprintf("tables: %s: Total on %q, which isn't an integer or a number", name, n))
+		case c.total && c.hidden:
+			panic(fmt.Sprintf("tables: %s: Total on %q, which is Hidden: a total is shown under its column", name, n))
+		case c.total && (c.link != nil || c.src != nil):
+			panic(fmt.Sprintf("tables: %s: Total on %q, a Link or Image column: a total is no record to link to or to picture", name, n))
 		}
 		seen[n] = true
 	}
@@ -207,6 +224,11 @@ func (t *Table[R]) Sort(c column.Column[R], d Dir) *Table[R] {
 	t.sort, t.desc = c.Name, bool(d)
 	return t
 }
+
+// Empty is what the table says when it has no rows at all, in place of
+// "Nothing here yet." (amendment A17). A search or a filter that finds
+// nothing keeps its own words.
+func (t *Table[R]) Empty(text i18n.Ter) *Table[R] { t.builder("Empty"); t.empty = text; return t }
 
 // Sizes sets the page sizes on offer, the first the default.
 func (t *Table[R]) Sizes(n ...int) *Table[R] {
@@ -246,6 +268,11 @@ func (t *Table[R]) column(name string) (Column[R], bool) {
 	return t.cols[i], true
 }
 
+// searches reports whether there is a column to search, and so a search box.
+func (t *Table[R]) searches() bool {
+	return slices.ContainsFunc(t.cols, func(c Column[R]) bool { return c.searchable })
+}
+
 // labelColumn is the row label's column: RowLabel, else the first shown
 // text column; "" when there is none.
 func (t *Table[R]) labelColumn() string {
@@ -267,8 +294,9 @@ func (t *Table[R]) labelColumn() string {
 // Check reports what needs the whole declaration: no Label, a column
 // without a label, Remote on a column without Filter() or of a kind other
 // than Text or Integer, or a table with actions or bulk actions and no row
-// label, which names a row's controls; and an Exportable table whose
-// integer Amount column has no CSV (A16).
+// label, which names a row's controls; a table whose every shown column has
+// a Total, which leaves no cell for the foot's name (A19); and an
+// Exportable table whose integer Amount column has no CSV (A16).
 func (t *Table[R]) Check() error {
 	if t.label == nil {
 		return fmt.Errorf("tables: %s has no Label: its caption names it", t.name)
@@ -288,6 +316,9 @@ func (t *Table[R]) Check() error {
 	}
 	if (t.actions != nil || t.bulk != nil) && t.labelColumn() == "" {
 		return fmt.Errorf("tables: %s has actions and no row label: RowLabel a shown text column, or show one", t.name)
+	}
+	if shown := t.shown(); len(shown) > 0 && !slices.ContainsFunc(shown, func(c Column[R]) bool { return !c.total }) {
+		return fmt.Errorf("tables: %s: every shown column has a Total, which leaves no cell for the word that names the row of totals: show a column without one", t.name)
 	}
 	return t.checkExport()
 }

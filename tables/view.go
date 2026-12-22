@@ -2,6 +2,7 @@ package tables
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"time"
@@ -27,6 +28,7 @@ type View[R any] struct {
 	Err       error // non-nil when a remote filter's Labeler failed; TableView.Page returns it
 	Columns   []Head
 	Rows      []Row[R]
+	Foot      *Foot[R] // the row of totals, set by Totals; nil when there is none (A19)
 	Search    Search
 	Filters   []forms.Control
 	Chips     []Chip
@@ -37,9 +39,12 @@ type View[R any] struct {
 	Pager     Pager
 	Bulk      []actions.Item
 	Empty     Empty
+	EmptyText i18n.Ter // with NoRows, what Table.Empty says; nil for the package's own words (A17)
 	EmptyLink templ.SafeURL
 	Status    string        // the sentence said after a change
 	Export    templ.SafeURL // the CSV file of these rows, every page; "" unless Exportable and the page has rows (A16)
+
+	t *Table[R] // for Totals; nil in a view of rows alone
 }
 
 // Head is a column's head.
@@ -52,6 +57,14 @@ type Head struct {
 	Desc     bool
 	Link     templ.SafeURL // sorts by it next
 	ID       string        // "<table>-sort-<name>"
+	Total    bool          // the page owes this column a total: View.Totals (A19)
+	RowLabel bool          // its text names the row (Rows only)
+}
+
+// Foot is the row of totals under the rows (amendment A19).
+type Foot[R any] struct {
+	Sum   R      // the row Totals was given
+	Cells []Cell // one per shown column, as a Row's; Blank under a column with no Total
 }
 
 // Row is one row.
@@ -63,6 +76,7 @@ type Row[R any] struct {
 	Selectable bool   // the table has bulk actions
 	Cells      []Cell
 	Actions    []actions.Item
+	HasActions bool // the table declares row actions, whether or not this row has one now
 }
 
 // Cell is one cell.
@@ -77,9 +91,11 @@ type Cell struct {
 	Zoom   bool          // its thumbnail links to the full image (A11 §6.2)
 	Mark   string        // the search text, in a searchable text cell
 	Label  bool          // the row's label cell
+	Blank  bool          // in a Foot, the cell of a column with no Total: show nothing
 }
 
-// Search is the search box.
+// Search is the search box; its Name is empty when no column is Searchable,
+// and there is no box.
 type Search struct{ Name, Text string }
 
 // Chip is one active filter.
@@ -174,12 +190,16 @@ func (st *State[R]) resolvedChips() ([]chip, error) {
 func (st *State[R]) base(withChips bool) View[R] {
 	t := st.t
 	v := View[R]{
+		t:  t,
 		ID: t.ID(), StateID: t.name + "-state", ResultsID: t.resultsID(), SelectID: t.name + "-select",
 		CaptionID: t.name + "-caption", StatusID: t.name + "-status",
-		Label:  t.label,
-		URL:    st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
-		Search: Search{Name: t.param("q"), Text: st.search},
-		Own:    []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
+		Label: t.label,
+		URL:   st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
+		Own:   []string{t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
+	}
+	if t.searches() {
+		v.Own = append([]string{t.param("q")}, v.Own...)
+		v.Search = Search{Name: t.param("q"), Text: st.search}
 	}
 	if t.export {
 		v.Own = append(v.Own, t.exportParam())
@@ -237,7 +257,10 @@ func (st *State[R]) base(withChips bool) View[R] {
 		}
 	}
 	if st.active() {
-		clear := map[string]string{t.param("q"): ""}
+		clear := map[string]string{}
+		if t.searches() {
+			clear[t.param("q")] = ""
+		}
 		for _, f := range st.filters {
 			for _, p := range f.params(t) {
 				clear[p] = ""
@@ -336,7 +359,7 @@ func (st *State[R]) heads() []Head {
 		if c.hidden {
 			continue
 		}
-		h := Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind, Sortable: c.sortable, ID: t.sortID(c.c.Name)}
+		h := Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind, Sortable: c.sortable, ID: t.sortID(c.c.Name), Total: c.total}
 		if c.sortable {
 			h.Sorted = st.sort == c.c.Name
 			h.Desc = h.Sorted && st.desc
@@ -378,7 +401,7 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 	v.Pager = st.pager(total)
 	switch {
 	case total == 0 && !st.active():
-		v.Empty = NoRows
+		v.Empty, v.EmptyText = NoRows, t.empty
 	case total == 0:
 		v.Empty, v.EmptyLink = NoMatch, v.Clear
 	case len(rows) == 0:
@@ -395,6 +418,36 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 	} else {
 		v.Status = statusNone.T(st.ctx)
 	}
+	return v
+}
+
+// Totals is the view with a foot under its rows: the Total columns of sum,
+// each in its column's own format. sum is a row of the same type that the
+// app's own query added up over every page: all the rows the state's search
+// and filters select, not the page's. The view it is called on doesn't
+// change (amendment A19).
+//
+// A view with no rows, or a rejected one, gets no foot. Totals panics on a
+// table with no Total column, and on a view of rows alone (Table.Rows).
+func (v View[R]) Totals(sum R) View[R] {
+	if v.t == nil {
+		panic(fmt.Sprintf("tables: %s: Totals on a view of rows alone, which shows none: call it on State.Page's", v.ID))
+	}
+	if !slices.ContainsFunc(v.t.cols, func(c Column[R]) bool { return c.total }) {
+		panic(fmt.Sprintf("tables: %s: Totals on a table with no Total column", v.t.name))
+	}
+	if v.Err != nil || v.Rejected || v.Empty != NotEmpty {
+		return v
+	}
+	f := &Foot[R]{Sum: sum}
+	for _, c := range v.t.shown() {
+		if c.total {
+			f.Cells = append(f.Cells, c.cell(sum))
+		} else {
+			f.Cells = append(f.Cells, Cell{Column: c.c.Name, Kind: c.c.Kind, Value: column.Value{Null: true}, Blank: true})
+		}
+	}
+	v.Foot = f
 	return v
 }
 
@@ -447,6 +500,30 @@ func (st *State[R]) pager(total int64) Pager {
 	return p
 }
 
+// Rows is the view of rows alone, for a table inside a record's page (its
+// versions, its contacts): every row given, in the order given, with no
+// search, filters, sort links, pager, bulk actions, address or totals
+// (amendment A17). components.TableView.Rows renders it. Its first call seals the
+// table, as Bind's does.
+func (t *Table[R]) Rows(ctx context.Context, rows []R) View[R] {
+	t.use()
+	v := View[R]{ID: t.ID(), CaptionID: t.name + "-caption", Label: t.label}
+	for _, c := range t.cols {
+		if !c.hidden {
+			v.Columns = append(v.Columns, Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind, RowLabel: c.c.Name == t.labelColumn()})
+		}
+	}
+	for _, r := range rows {
+		row := t.row(ctx, r, "")
+		row.Selectable = false
+		v.Rows = append(v.Rows, row)
+	}
+	if len(rows) == 0 {
+		v.Empty, v.EmptyText = NoRows, t.empty
+	}
+	return v
+}
+
 // Row describes one row outside any page, for an action's answer. Its
 // first call seals the table, as Bind's does.
 func (t *Table[R]) Row(ctx context.Context, r R) Row[R] {
@@ -463,25 +540,34 @@ func (t *Table[R]) keyText(v column.Value) string {
 	return strconv.FormatInt(v.Int, 10)
 }
 
+// cell is the column's cell in r's row, or in the foot when r is a sum. A
+// null shows as nothing, so the page's Amount, Link and Image aren't asked
+// about one: they needn't expect it.
+func (c Column[R]) cell(r R) Cell {
+	cell := Cell{Column: c.c.Name, Kind: c.c.Kind, Value: c.c.Get(r)}
+	if cell.Value.Null {
+		return cell
+	}
+	if c.link != nil {
+		cell.Link = links.Href(c.link(r))
+	}
+	if c.amount != nil {
+		cell.Amount = c.amount(r)
+	}
+	if c.src != nil {
+		cell.Src, cell.Alt, cell.Zoom = links.Href(c.src(r)), c.alt(r), c.zoom
+	}
+	return cell
+}
+
 func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 	key := t.keyText(t.key.Get(r))
 	id := t.RowID(key)
 	row := Row[R]{Row: r, Key: key, ID: id, LabelID: id + "-label", Selectable: t.bulk != nil}
 	labelCol := t.labelColumn()
-	for _, c := range t.cols {
-		if c.hidden {
-			continue
-		}
-		cell := Cell{Column: c.c.Name, Kind: c.c.Kind, Value: c.c.Get(r), Label: c.c.Name == labelCol}
-		if c.link != nil {
-			cell.Link = links.Href(c.link(r))
-		}
-		if c.amount != nil {
-			cell.Amount = c.amount(r)
-		}
-		if c.src != nil {
-			cell.Src, cell.Alt, cell.Zoom = links.Href(c.src(r)), c.alt(r), c.zoom
-		}
+	for _, c := range t.shown() {
+		cell := c.cell(r)
+		cell.Label = c.c.Name == labelCol
 		if c.searchable {
 			cell.Mark = search
 		}
@@ -491,7 +577,7 @@ func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 		row.Cells = append(row.Cells, cell)
 	}
 	if t.actions != nil {
-		row.Actions = t.actions(ctx, r)
+		row.Actions, row.HasActions = t.actions(ctx, r), true
 	}
 	return row
 }

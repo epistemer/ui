@@ -1,0 +1,39 @@
+package components
+
+import (
+	"github.com/epistemer/errors"
+
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/inputs"
+)
+
+templ formTmpl(d formData) {
+	<form { d.attrs... }>
+		if d.item.Reason != nil {
+			<!-- Enter in a field presses a form's first submit button: this one refuses it. -->
+			<button type="submit" disabled hidden></button>
+		}
+		if d.err != nil {
+			@elements.Alert().Tone(elements.Danger) {
+				{ errors.T(ctx, d.err) }
+			}
+		}
+		if d.body != nil {
+			@d.body
+		} else {
+			for c := range d.fields {
+				@inputs.Field(c)
+			}
+		}
+		<div class="ui-form-actions">
+			@d.submit {
+				@itemContent(d.item)
+			}
+			if d.cancel != nil {
+				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Href(d.cancel) {
+					{ formCancel.T(ctx) }
+				}
+			}
+		</div>
+	</form>
+}

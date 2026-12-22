@@ -3,6 +3,7 @@ package toyshop
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/epistemer/i18n"
 
@@ -38,9 +39,12 @@ templ pageTmpl(th *theme.Theme, title i18n.Ter, body templ.Component) {
 
 templ ordersPage(orders, toys templ.Component) {
 	@layout.PageHeader(ordersTitle) {
+		@components.ActionButtons(actions.Resolve(ctx, NewStoreKey.To(StoreKeyNew())))
 	}
 	@orders
-	<h2>Toys</h2>
+	@elements.Heading(2) {
+		Toys
+	}
 	@toys
 }
 
@@ -59,6 +63,11 @@ templ orderPage(o OrderListView, items []actions.Item) {
 				@components.DetailRow(i18n.Static("Total")) {
 					@elements.Amount(money(o))
 				}
+				if strings.TrimSpace(o.Note) != "" {
+					@components.DetailRow(i18n.Static("Note")) {
+						@elements.Prose(o.Note).Lang(o.NoteLang)
+					}
+				}
 			}
 		}
 		@elements.CardFooter {
@@ -70,56 +79,45 @@ templ orderPage(o OrderListView, items []actions.Item) {
 templ customerPage(id string) {
 	@layout.PageHeader(i18n.Static("Customer " + id)) {
 	}
-	<p>A customer's page, reached from a link in a cell.</p>
+	@elements.Paragraph(i18n.Static("A customer's page, reached from a link in a cell."))
 }
 
-templ reassignBody(o OrderListView, f *forms.Form) {
-	{{ action := OrderReassignPost(o.ID).URL() }}
+templ reassignBody(o OrderListView, f *forms.Form, inDialog bool) {
 	@components.ActionTitle(i18n.Static("Reassign order #" + strconv.FormatInt(o.ID, 10)))
-	<form method="post" action={ templ.SafeURL(action) } hx-post={ action } hx-target="#ui-action-dialog-body" hx-swap="innerHTML" novalidate>
-		for c := range f.Controls() {
-			@inputs.Field(c)
-		}
-		@elements.Button().Submit() {
-			Save
-		}
-	</form>
+	@components.Form(saveReassign.To(OrderReassignPost(o.ID)), f).InDialog(inDialog)
 }
 
-templ tagBody(chosen []int64, f *forms.Form) {
-	{{ action := OrdersTagPost().URL() }}
+// tagBody shows the chosen orders, still ticked, in the form that tags
+// them: their keys post with it, and one can be left out.
+templ tagBody(chosen []OrderListView, f *forms.Form, inDialog bool) {
 	@components.ActionTitle(i18n.Static("Tag " + strconv.Itoa(len(chosen)) + " orders"))
-	<form method="post" action={ templ.SafeURL(action) } hx-post={ action } hx-target="#ui-action-dialog-body" hx-swap="innerHTML" novalidate>
-		for _, n := range chosen {
-			<input type="hidden" name={ Orders.SelectionName() } value={ strconv.FormatInt(n, 10) }/>
-		}
+	@components.Form(saveTag.To(OrdersTagPost()), f).InDialog(inDialog) {
+		@ChosenView.Rows(chosen).Selectable(orderKeys(chosen)...)
 		for c := range f.Controls() {
 			@inputs.Field(c)
 		}
-		@elements.Button().Submit() {
-			Save
-		}
-	</form>
+	}
+}
+
+templ storeKeyBody(f *forms.Form, inDialog bool) {
+	@components.ActionTitle(storeKeyTitle)
+	@components.Form(makeStoreKey.To(StoreKeyNewPost()), f).InDialog(inDialog)
+}
+
+// storeKeyMade shows the key, in the answer to the POST that made it.
+templ storeKeyMade(till, key string) {
+	@components.ActionTitle(storeKeyTitle)
+	@components.Secret(i18n.Static("Key for " + till), key)
+	@elements.Paragraph(storeKeyOnce).Muted()
 }
 
 templ orderNewPage(f *forms.Form, summary string) {
 	@layout.PageHeader(orderNewTitle).Breadcrumbs(layout.Crumb{Href: OrdersRoute(), Text: ordersTitle}, layout.Crumb{Text: orderNewTitle}) {
 	}
-	<div id="order-new">
-		if summary != "" {
-			@elements.Alert().Tone(elements.Success) {
-				{ summary }
-			}
+	if summary != "" {
+		@elements.Alert().Tone(elements.Success) {
+			{ summary }
 		}
-		{{ action := OrderNewPost().URL() }}
-		<form method="post" action={ templ.SafeURL(action) } enctype="multipart/form-data" hx-post={ action } hx-encoding="multipart/form-data" hx-target="#order-new" hx-select="#order-new" hx-swap="outerHTML" novalidate>
-			for c := range f.Controls() {
-				@inputs.Field(c)
-			}
-			@elements.Button().Submit() {
-				Create order
-			}
-		</form>
-	</div>
+	}
+	@components.Form(createOrder.To(OrderNewPost()), f).Cancel(OrdersRoute())
 }
-

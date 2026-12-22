@@ -1,17 +1,16 @@
 ---
 name: ui
-description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
+description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
 ---
 
 # Using ui
 
-Written for **ui v0.11.1** (2026-12-20; v0.11.1 only fixes `tables.Table.RowID`
-for a key that begins with a hyphen, no API change), with
+Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A16, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A21, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -19,7 +18,8 @@ list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
 docs/palette-interface.md A10 and A12 (the command palette and the nested
 module `ui/palette`), docs/w-interface.md A11 (htmz, `ui/remote`, tables as
 zp), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
-docs/export-interface.md A16 (CSV export); docs/brief.md,
+docs/export-interface.md A16 (CSV export), and docs/pages-interface.md A17
+(pages without HTML); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
 `errors`, `i18n` and `models` skills too: forms reports errors declarations,
 labels are i18n keys, choices are models' `option.SelectOption`, and tables
@@ -28,7 +28,50 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.11.1`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.12.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+
+## An app writes no HTML
+
+neozp's rule since 2026-12-22 (A17): a page of an app says what it shows and
+ui writes the markup. No `<div>`, `<form>`, `<table>`, `<h2>` or `<p>` in an
+app's templ files, and no `class` or `style`. Replacing tags with ui calls
+isn't the point either: a page is a **declaration**, so that the app is
+nearly all business logic. (The HTML in this skill's kernel section is for
+writing a component library.)
+
+| The page has | Say |
+|---|---|
+| A list | a view in SQL (`…_view`), its generated columns in a `tables.Table`; the handler binds, lists and renders it |
+| A form | one `forms.Form` for binding, rules, fields and errors, and `components.Form(save.To(link), f)` |
+| One record | `components.DetailList` of `DetailRow`, the values by `elements`' renderers |
+| A record's few rows | a declared table: `TableView.Rows(rows)`; `.Selectable()` inside a `Form` |
+| A change | an `actions.Action`, in the row's menu, `ActionButtons` or a form's submit |
+| A heading, a sentence, links | `elements.Heading(2)`, `Paragraph(t)`, `List(items...)` |
+| A document somebody wrote in Markdown (an API's) | `elements.Markdown(text).Lang(code)`: `#` is an `<h2>`, and HTML in it shows as typed |
+| A long text somebody wrote (terms, a message, a note) | `elements.Prose(text).Lang(code)`: `text` is data, not a key; blank lines make paragraphs, all of it is escaped, and the direction is its own language's |
+
+Signs that a page is off the rule: a row struct copied from a query's, a
+`column.Column` or an options list written by hand, a filter or a sort in Go
+over loaded rows, `r.URL.Query()` in a list handler, `r.FormValue`. What ui
+can't say is a gap: file it on ui.
+
+- **`components.Form(submit, f)`**: the submit is a bound action (label, tone,
+  question, reason, permission); GET or POST by its link; multipart when a
+  field takes files; `.Cancel(link)`; `.InDialog(components.InActionDialog(r))`
+  for a form in the action dialog; children in place of the fields only for a
+  layout of the page's own. Not there when the gate refuses the submit.
+- **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,
+  `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`. A row action answers with the same declaration: `Replace(rows.RowID(k), rows.Row(r))`.
+  `Table.Empty(t)` is what no rows at all says.
+- **`Markdown` or `Prose`** (A21, docs/markdown-interface.md): `Markdown` only
+  when the writer means the markup. `Prose` keeps every line break and shows a
+  star as a star; in `Markdown` a line break is a space. It covers headings,
+  lists, tables, bold, italic, code, quotes, rules and links; task lists,
+  footnotes, strikethrough and bare addresses show as typed. Headings have no
+  ids, so a link to `#section` is plain text, and an image is a link to it.
+  Write a document's links from the root (`/shop/orders`). Never render
+  Markdown yourself with `templ.Raw`. It sets no length limit: a field
+  strangers fill in needs `rule.MaxLen`.
 
 ## Declare names once
 
@@ -349,6 +392,20 @@ code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
 toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`.
 
+**A key shown one time** (A20, docs/secret-interface.md):
+`components.Secret(label, key)`: the label, the key in fixed-width text and a
+copy button. Without script it is text to select. A blank label or value
+panics.
+- Render it in the answer to the POST that made it, with
+  `w.Header().Set("Cache-Control", "no-store")`. Never redirect with the
+  value, and never put it in an address, a flash, a toast or a log. Store
+  only its hash.
+- Make the key with a form: a `Dialog()` action whose form posts with
+  `.InDialog(components.InActionDialog(r))`, or a page. A POST action in
+  `ActionButtons` or a menu swaps nothing in, so its key would be lost.
+- A value that can be read again is a `DetailRow`; an authenticator's key is
+  `QR(…).Secret(…)`. The handler to copy is the toy shop's `newStoreKey`.
+
 **Layout.**
 
 ```templ
@@ -489,6 +546,23 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   `Write(cells...)` and `Flush()` (UTF-8 with BOM, CRLF, RFC 4180) and
   `tables.SafeCell(s)`, which writes a cell (or a part after `;` or a tab)
   that a spreadsheet would run as a formula with a leading apostrophe.
+- **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Fees).Amount(money).Total()`,
+  then `st.Page(rows, n).Totals(sum)`. `sum` is a row of the same type that
+  your own query added up over everything the search and filters select; ui
+  never adds. Start that query from `q := st.ListingQuery(); q.Limit, q.Offset = 0, 0`:
+  a state asks for a page, and with its limit the sum would be the page's.
+  Integer and Number columns only, shown, with no `Link` or `Image`; one shown
+  column must have no `Total`, since it holds the word that names the row.
+  Forgetting `Totals` panics at render. An action that changes a total answers
+  `Refresh`, not `Replace` or `Remove`. The CSV and `TableView.Rows` have no
+  totals.
+- **Money people filter by** comes from the view as a `numeric` in the
+  currency's own unit (100.10), for example
+  `round(p.amount / power(10::numeric, l.places), l.places) AS amount` with
+  the places read from a table. Then `Filter()` is typed as the column is
+  shown, and the CSV has the exact digits with no `CSV` function. A filter on
+  an integer of minor units is typed in them: 10010. The filter is exact up
+  to 15 significant digits.
 - **As zp** (A11 §5, v0.7.0's W3):
   - the tools bar holds the search and its Search button, a Filters
     button with the active count, and the chips and Clear;

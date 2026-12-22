@@ -43,7 +43,9 @@ func (t *Table[R]) Bind(r *http.Request) *State[R] {
 	t.use()
 	q := r.URL.Query()
 	st := &State[R]{t: t, ctx: r.Context(), path: localPath(r.URL.Path), query: q, page: 1}
-	st.search = strings.TrimSpace(q.Get(t.param("q")))
+	if t.searches() { // else q is someone else's on the page
+		st.search = strings.TrimSpace(q.Get(t.param("q")))
+	}
 	if utf8.RuneCountInString(st.search) > 200 {
 		st.search = string([]rune(st.search)[:200])
 	}
