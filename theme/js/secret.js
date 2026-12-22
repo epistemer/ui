@@ -9,6 +9,7 @@ class UISecret extends HTMLElement {
 	#up = false;
 	#turn = 0; // the latest click's: an older one's answer is dropped
 	#timer = 0;
+	#saying = 0; // the status's words, on their way
 
 	connectedCallback() {
 		if (!this.#up) {
@@ -43,14 +44,14 @@ class UISecret extends HTMLElement {
 		const status = this.querySelector(".ui-secret-status");
 		if (copied) {
 			this.#word(texts.copied);
-			say(status, texts.copied);
+			this.#saying = say(status, texts.copied);
 			this.#timer = setTimeout(() => this.#rest(), copiedFor);
 			return;
 		}
 		// Not copied: select it, and say so in sight until the next try.
 		getSelection()?.selectAllChildren(value);
 		status.classList.remove("ui-visually-hidden");
-		say(status, texts.selected);
+		this.#saying = say(status, texts.selected);
 	}
 
 	#word(text) {
@@ -60,6 +61,7 @@ class UISecret extends HTMLElement {
 	// rest puts the words back as the server wrote them.
 	#rest() {
 		clearTimeout(this.#timer);
+		clearTimeout(this.#saying);
 		this.#word(textsOf(this).copy);
 		const status = this.querySelector(".ui-secret-status");
 		status.classList.add("ui-visually-hidden");

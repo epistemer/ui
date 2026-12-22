@@ -11,6 +11,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   only a text column fills; why nothing caught it: every linked column in the
   tests, the stories and the shop is a text one. The new test links a column
   of every kind, and fails without the fix (checked).
+- **Fixed in review, before it merged:** a date out of range (`infinity`) lost
+  its link, an enum or a date with no value was a link holding a dash, and a
+  searched text column lost the search's marks in its link. How it got in: the
+  link was one case of a list, in the middle of the values' own; why nothing
+  caught it: the first test looked for each value in the link, not for the
+  same cell as without one, which it does now.
 - **Fixed:** the key beside a QR code had no `dir`, and its one-click select
   no Safari prefix. How it got in: both were seen only when `Secret` (A20)
   drew the same kind of value; why nothing caught it: the stories hold a
@@ -31,6 +37,15 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   around `U+2028` and a `lang` of any string. How it got in and why nothing
   caught it: as A18 below says; `Markdown` copied `Prose`'s code for both.
   They share it now.
+- **Fixed in review, before it merged:** the limit on a link's address held
+  for `[a](/b)` alone, not for a definition or an address in brackets; a wide
+  table in a list or a quote was as wide as its words instead of scrolling;
+  and four of the hostile texts closed what their names said they left open.
+  How it got in: the limit was put where goldmark was slow, though the
+  document gives it for every link. Why nothing caught it: its test had one
+  way to write a link, and no test measures a page. A test now has every way
+  to write one, on both sides of the limit; the table's width is still only
+  read from the CSS.
 - **Not checked in a browser:** this session had none.
 - **Next:** the cross-model review.
 
@@ -45,6 +60,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Left alone, for `QR(…).Secret`:** its one-click select may do nothing in
   Safari, which needs `-webkit-user-select`, and its `<code>` has no
   `dir="ltr"`. Neither was seen in a browser.
+- **Fixed in review, before it merged:** taken out of the page between a copy
+  and its announcement, the element wrote "Copied" into itself after it had
+  been reset. How it got in: `say` puts its words off by a task, and nobody
+  could cancel one; why nothing caught it: the test ran that task before it
+  took the element out. It now takes it out first, too.
 - **Not checked in a browser:** this session had none. The script is tested in
   `internal/jstest`.
 - **Next:** the cross-model review.
@@ -60,6 +80,16 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   is a function of a row; the foot doesn't stick.
 - **A trap for the app, written down:** a state is a listing source with the
   page's limit and offset. A query of sums built from it has to clear both.
+- **Fixed in review, before it merged:** a null sum, as SQL gives over no
+  rows, reached the page's `Amount`, which may not expect one; a total before
+  the word "Total" had no name for a screen reader; the shop's refund left
+  the total of a list filtered by status as it was, and the shop read its
+  rows and their sum at two moments. How it got in: a cell asked its
+  functions first and its null was seen only when drawn, harmless while they
+  were given rows alone. Why nothing caught it: the null test's `Amount`
+  takes any row, and the shop's refund was tested on a list without filters.
+  Tests now fail when a null reaches a page's function, and when a leading
+  total has no name.
 - **Not checked in a browser:** this session had none.
 - **Next:** the cross-model review.
 

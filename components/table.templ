@@ -195,7 +195,8 @@ templ gridTmpl(d tableData) {
 
 // footTmpl is the row of totals (A19), a cell for each of the head's. A
 // blank cell has no kind, and the name's has none either, so it starts where
-// text does.
+// text does. A row's <th> heads only the cells after it, so a total before it
+// says the name itself, out of sight.
 templ footTmpl(d tableData) {
 	<tfoot>
 		<tr>
@@ -209,6 +210,9 @@ templ footTmpl(d tableData) {
 					<td></td>
 				} else {
 					<td { cellAttrs(c.cellData)... }>
+						if c.before {
+							<span class="ui-visually-hidden">{ tableTotal.T(ctx) }</span>
+						}
 						@cellTmpl(c.cellData)
 					</td>
 				}
@@ -247,32 +251,18 @@ templ cellTmpl(c cellData) {
 			@c.custom
 		case v.Null:
 			@elements.Empty()
-		case (c.c.Kind == column.Date || c.c.Kind == column.Time) && v.Time.IsZero() && v.Text != "":
-			@elements.Text(i18n.Static(v.Text))
-		case c.c.Link != "":
-			if c.c.Kind == column.Text {
-				@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
-			} else {
-				<a class="ui-link" href={ c.c.Link }>
-					@valueTmpl(c.c)
-				</a>
-			}
+		case c.c.Link != "" && c.c.Kind == column.Text && c.c.Mark == "":
+			@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
+		case c.c.Link != "" && !blankValue(c.c):
+			<a class="ui-link" href={ c.c.Link }>
+				@valueTmpl(c.c)
+			</a>
 		case c.c.Src != "" && c.c.Zoom:
 			@elements.ImageOf(imageLink(c.c.Src), c.c.Alt).Zoom()
 		case c.c.Src != "":
 			@elements.Image(imageLink(c.c.Src), c.c.Alt)
 		case c.c.Amount != nil:
 			@elements.Amount(c.c.Amount)
-		case c.c.Kind == column.Text && c.c.Mark != "":
-			<span class="ui-text">
-				for _, p := range marked(v.Text, c.c.Mark) {
-					if p.Hit {
-						<mark>{ p.Text }</mark>
-					} else {
-						{ p.Text }
-					}
-				}
-			</span>
 		default:
 			@valueTmpl(c.c)
 	}
@@ -282,6 +272,20 @@ templ cellTmpl(c cellData) {
 templ valueTmpl(c tables.Cell) {
 	{{ v := c.Value }}
 	switch {
+		case blankValue(c):
+			@elements.Empty()
+		case c.Kind == column.Text && c.Mark != "":
+			<span class="ui-text">
+				for _, p := range marked(v.Text, c.Mark) {
+					if p.Hit {
+						<mark>{ p.Text }</mark>
+					} else {
+						{ p.Text }
+					}
+				}
+			</span>
+		case (c.Kind == column.Date || c.Kind == column.Time) && v.Time.IsZero():
+			@elements.Text(i18n.Static(v.Text))
 		case c.Kind == column.Integer || c.Kind == column.Number:
 			@elements.Text(i18n.Static(numberText(c)))
 		case c.Kind == column.Bool:

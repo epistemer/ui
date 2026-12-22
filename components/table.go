@@ -252,7 +252,8 @@ type cellData struct {
 // blank.
 type footCell struct {
 	cellData
-	name bool
+	name   bool
+	before bool // a total before the name, which its <th> doesn't head
 }
 
 func (tv *TableView[R]) ids() tableIDs {
@@ -293,8 +294,11 @@ func (tv *TableView[R]) foot(f *tables.Foot[R]) []footCell {
 		fc := footCell{cellData: cellData{c: c}}
 		if c.Blank {
 			fc.name, named = !named, true
-		} else if custom, ok := tv.cells[c.Column]; ok {
-			fc.custom = custom(f.Sum)
+		} else {
+			fc.before = !named
+			if custom, ok := tv.cells[c.Column]; ok {
+				fc.custom = custom(f.Sum)
+			}
 		}
 		out = append(out, fc)
 	}
@@ -418,6 +422,20 @@ func numberText(c tables.Cell) string {
 		return c.Value.Text
 	}
 	return strconv.FormatFloat(c.Value.Num, 'f', -1, 64)
+}
+
+// blankValue reports whether c has no value to show, though it isn't null.
+// It is a dash then, and no link.
+func blankValue(c tables.Cell) bool {
+	switch c.Kind {
+	case column.Text:
+		return strings.TrimSpace(c.Value.Text) == ""
+	case column.Date, column.Time:
+		return c.Value.Time.IsZero() && c.Value.Text == ""
+	case column.Enum:
+		return c.Value.Enum == nil
+	}
+	return false
 }
 
 type piece struct {

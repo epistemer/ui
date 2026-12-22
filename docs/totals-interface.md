@@ -40,8 +40,8 @@ A `<tfoot>` of one row, a cell for each of the head's:
 
 | Under | The foot has |
 |---|---|
-| A column with `Total` | `sum`'s value, drawn as the column's cells are: its `Amount`, number or `TableView.Cell`. A null is `Empty` |
-| The first shown column without one | "Total" (`ui.components.table.total`), a `<th scope="row">` |
+| A column with `Total` | `sum`'s value, drawn as the column's cells are: its `Amount`, number or `TableView.Cell`. A null is `Empty`, and `Amount` isn't asked about it; a `TableView.Cell` gets it, as in any row |
+| The first shown column without one | "Total" (`ui.components.table.total`), a `<th scope="row">`. A total before it says "Total" itself, out of sight, since the `<th>` heads only what follows |
 | Any other column, the checkboxes, the actions | nothing |
 
 - The foot is in the results element, so a sort, a page or a filter swaps it
@@ -50,7 +50,9 @@ A `<tfoot>` of one row, a cell for each of the head's:
 - The CSV export has no total line, which a spreadsheet would count twice.
 - `TableView.Rows` (A17) shows no totals and needs none.
 - **An action that changes a total answers with `Refresh`.** `Replace` and
-  `Remove` change one row and leave the foot as it was.
+  `Remove` change one row and leave the foot as it was. An action that
+  changes a value the table searches or filters by changes a total too: the
+  row may no longer be among those summed.
 
 ## 3. Mistakes
 

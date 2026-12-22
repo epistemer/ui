@@ -31,10 +31,15 @@ All notable changes to this module. The format follows
   ([ADR 0022](docs/adr/0022-markdown.md)). New keys:
   `ui.elements.markdown.code` and `ui.elements.markdown.table`.
 
+### Changed
+- A column's `Amount`, `Link` and `Image` functions aren't called for a null
+  value, which showed as nothing before too.
+
 ### Fixed
-- `Column.Link` on an integer, number, bool, date, time or enum column: the
-  cell was a dash, with no link. The link now holds the value as its column
-  shows it.
+- `Column.Link` on an integer, bool, date, time or enum column, or on a number
+  kept as a float: the cell was a dash, with no link. The link now holds the
+  value as its column shows it, with the search's marks in a searchable text
+  column.
 - The key beside `components.QR(…).Secret` keeps its order on a right-to-left
   page, isn't offered for translation, and is selected by one click in Safari
   too.

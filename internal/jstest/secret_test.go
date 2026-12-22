@@ -104,12 +104,15 @@ func TestSecretTurns(t *testing.T) {
 	// Copied twice: the first one's timer doesn't cut the second short.
 	run(`selected = null; page(); el.connectedCallback(); el.click(button); asked[2].ok()`, "")
 	run(`el.click(button); asked[3].ok()`, "")
-	run(`state() + timers.size`, "Copied||unseen|3") // one reset, two words
+	run(`state() + timers.size`, "Copied||unseen|2") // one reset, one word
 
 	// Taken out (a dialog emptied) and put back: as it was, one listener.
 	run(`tick(0); el.disconnectedCallback(); state() + timers.size`, "Copy||unseen|0")
-	run(`el.connectedCallback(); el.click(button); asked.length`, "5")
+	// Taken out before its word is said: it isn't said later.
+	run(`page(); el.connectedCallback(); el.click(button); asked[4].ok()`, "")
+	run(`el.disconnectedCallback(); tick(0); state() + timers.size`, "Copy||unseen|0")
+	run(`el.connectedCallback(); el.click(button); asked.length`, "6")
 	// Taken out while the browser asks: the answer changes nothing.
-	run(`el.disconnectedCallback(); asked[4].ok()`, "")
+	run(`el.disconnectedCallback(); asked[5].ok()`, "")
 	run(`state() + timers.size`, "Copy||unseen|0")
 }
