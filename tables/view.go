@@ -10,6 +10,7 @@ import (
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/models/column"
 
+	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/internal/links"
@@ -501,8 +502,15 @@ func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 			continue
 		}
 		cell := Cell{Column: c.c.Name, Kind: c.c.Kind, Value: c.c.Get(r), Label: c.c.Name == labelCol}
+		if c.c.Kind == column.Time {
+			cell.Value.Time = ui.InZone(ctx, cell.Value.Time)
+		}
 		if c.link != nil {
-			cell.Link = links.Href(c.link(r))
+			// A link the viewer may not open is its text (A17). A page
+			// with no gate asks nobody.
+			if to, gate := c.link(r), actions.Gate.Value(ctx); gate == nil || to != nil && gate(to) {
+				cell.Link = links.Href(to)
+			}
 		}
 		if c.amount != nil {
 			cell.Amount = c.amount(r)

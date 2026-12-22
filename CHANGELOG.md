@@ -18,7 +18,15 @@ Pages without HTML (amendment A17, ui#79):
   address, with `Key`, `Label` and `Selectable` (checkboxes for the form
   around them); `Table.Rows`, its view; `Table.Empty`, what a table with no
   rows says.
+- `Table.Serve(w, r, list, page)`: the handler of a page whose list is one
+  table, CSV export and rejected filters included.
 - `elements.Paragraph` and `elements.List`.
+- `ui.Zone`: the location `DateTime`, a table's Time cells and filters and
+  its CSV export use, set once per request; `ui.InZone`.
+
+### Changed
+- `tables.Column.Link`: where the request's `actions.Gate` refuses the
+  address, the cell shows its text with no link.
 
 ### Fixed
 - A table with no `Searchable` column showed a search box that searched

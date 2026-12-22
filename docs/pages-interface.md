@@ -1,9 +1,10 @@
 # Pages without HTML — Developer Interface (amendment A17)
 
-Proposed in [ui#79](https://github.com/epistemer/ui/issues/79) and picked by
-epistemer on 2026-12-22. Additive: every declaration that compiled still
-does. [ADR 0020](adr/0020-pages-without-html.md) has the reasons. One change
-of what is rendered is marked **[changed]**.
+Proposed in [ui#79](https://github.com/epistemer/ui/issues/79) and
+[ui#81](https://github.com/epistemer/ui/issues/81), and picked by epistemer
+on 2026-12-22. Additive: every declaration that compiled still
+does. [ADR 0020](adr/0020-pages-without-html.md) has the reasons. Two changes
+of what is rendered are marked **[changed]**.
 
 ## 1. The rule
 
@@ -12,9 +13,9 @@ markup:
 
 | The page has | It says |
 |---|---|
-| A list | a `tables.Table` over a models view |
+| A list | a `tables.Table` over a models view, answered by `Table.Serve` (§5) |
 | A form | a `forms.Form`, rendered by `components.Form` (§2) |
-| One record | a `DetailList` |
+| One record | a `DetailList` with its own, fuller set of facts: more than its list's columns |
 | A few rows of a record | a `tables.Table`, by `TableView.Rows` (§3) |
 | A change | an `actions.Action`, by the row's menu, `ActionButtons`, or a form's submit |
 | A heading, a sentence, a short list | `elements.Heading`, `Paragraph`, `List` (§4) |
@@ -104,12 +105,49 @@ few links or words; records with more than one fact each are rows (§3), and
 labels with values a `DetailList`. A blank text and an empty list write
 nothing.
 
-## 5. A table with nothing to search
+## 5. A list page
+
+```go
+func (t *tables.Table[R]) Serve(w http.ResponseWriter, r *http.Request,
+	list func(context.Context, listing.Source) ([]R, int64, error),
+	page func(status int, v View[R]) error) error
+```
+
+`Serve` is the whole handler of a page whose list is one table. It binds the
+request, answers the CSV export of an `Exportable` table, runs the generated
+`List<Type>`, and gives `page` the view with the status to answer (422 for a
+filter that doesn't parse). `list`'s error is returned before anything is
+written. A page of two tables still binds each.
+
+```go
+func (h *H) Orders(w http.ResponseWriter, r *http.Request) error {
+	return orders.Serve(w, r, h.q.ListOrderListView, func(status int, v tables.View[models.OrderListView]) error {
+		return h.page(w, r, status, ordersPage(v))
+	})
+}
+```
+
+**[changed]** A `Col(c).Link(f)` whose address the request's `actions.Gate`
+refuses shows its text with no link. With no gate in the context, nothing is
+asked, as before.
 
 **[changed]** A table with no `Searchable` column has no search box. It used
 to show one that searched nothing.
 
-## 6. Tests
+## 6. The zone of times (`ui.Zone`)
+
+```go
+var Zone = NewProvider[*time.Location](nil)
+func InZone(ctx context.Context, t time.Time) time.Time
+```
+
+Set once per request, `ui.Zone.With(ctx, loc)`: `elements.DateTime`, a
+table's Time cells, the days of its Time filters and its CSV export are in
+it. With none, a time shows in its own location and a filter's day is UTC's,
+as before. Dates have no zone, and a form's time field declares its own
+(`forms.TimeIn`).
+
+## 7. Tests
 
 `catalogtest` renders the stories `components/form`, `components/rows`,
 `elements/paragraph` and `elements/list`; the toy shop's pages hold no HTML

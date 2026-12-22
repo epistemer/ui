@@ -5,9 +5,12 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui"
 )
 
 func text(t *testing.T, ctx context.Context, c templ.Component) string {
@@ -35,5 +38,16 @@ func TestParagraphAndList(t *testing.T) {
 	}
 	if got := text(t, ctx, List(Text(i18n.Static("a")), Text(i18n.Static("b")))); strings.Count(got, "<li>") != 2 {
 		t.Errorf("List: %s", got)
+	}
+}
+
+func TestDateTimeInTheZone(t *testing.T) {
+	at := time.Date(2026, 3, 1, 23, 30, 0, 0, time.UTC)
+	if got := text(t, context.Background(), DateTime(at)); !strings.Contains(got, "2026-03-01 23:30") {
+		t.Errorf("with no zone: %s", got)
+	}
+	ctx := ui.Zone.With(context.Background(), time.FixedZone("EET", 7200))
+	if got := text(t, ctx, DateTime(at)); !strings.Contains(got, "2026-03-02 01:30") || !strings.Contains(got, "+02:00") {
+		t.Errorf("in the zone: %s", got)
 	}
 }

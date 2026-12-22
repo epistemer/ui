@@ -8,11 +8,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
 
+	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/forms"
 )
 
@@ -185,11 +187,14 @@ func (st *State[R]) ListingQuery() listing.Query {
 				}
 			case f.dfrom != nil:
 				if v, ok := f.dfrom.Get(); ok {
+					if f.c.c.Kind == column.Time {
+						v = st.dayStart(v)
+					}
 					add(listing.Ge, v)
 				}
 				if v, ok := f.dto.Get(); ok {
 					if f.c.c.Kind == column.Time {
-						add(listing.Lt, v.AddDate(0, 0, 1)) // the whole last day
+						add(listing.Lt, st.dayStart(v.AddDate(0, 0, 1))) // the whole last day
 					} else {
 						add(listing.Le, v)
 					}
@@ -209,6 +214,15 @@ func (st *State[R]) ListingQuery() listing.Query {
 		q.Offset = (st.page - 1) * st.size
 	}
 	return q
+}
+
+// dayStart is when a filter's day begins: in the request's ui.Zone (A17),
+// or UTC.
+func (st *State[R]) dayStart(d time.Time) time.Time {
+	if z := ui.Zone.Value(st.ctx); z != nil {
+		return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, z)
+	}
+	return d
 }
 
 // active reports whether the search or any filter is set.

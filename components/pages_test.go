@@ -209,6 +209,15 @@ func TestRowsSelectableNeedsALabel(t *testing.T) {
 	mustPanic(t, "no row label", func() { rendered(t, refusing(), tv.Rows([]toy{{ID: 1}}).Selectable()) })
 }
 
+func TestALinkTheGateRefusesIsText(t *testing.T) {
+	tv := TableOf(toysTable())
+	rows := []toy{{ID: 1, Name: "Bear"}}
+	wants(t, rendered(t, refusing(), tv.Rows(rows)), `href="/makers/1"`)
+	got := rendered(t, refusing("/makers/1"), tv.Rows(rows))
+	wants(t, got, "Bear")
+	lacks(t, got, "href=")
+}
+
 func TestATableWithNothingToSearchHasNoSearchBox(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, "/toys", nil).WithContext(refusing())
 	tb := toysTable()

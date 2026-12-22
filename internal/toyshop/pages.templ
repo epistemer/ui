@@ -25,6 +25,9 @@ templ pageTmpl(th *theme.Theme, title i18n.Ter, body templ.Component) {
 				@layout.NavItem(OrdersRoute()) {
 					Orders
 				}
+				@layout.NavItem(CustomersRoute()) {
+					Customers
+				}
 				@layout.NavItem(OrderNewRoute()) {
 					New order
 				}
@@ -67,6 +70,12 @@ templ orderPage(o OrderListView, items []actions.Item) {
 			@components.ActionButtons(items)
 		}
 	}
+}
+
+templ customersPage(customers templ.Component) {
+	@layout.PageHeader(customersTitle) {
+	}
+	@customers
 }
 
 templ customerPage(id string) {
