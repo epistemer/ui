@@ -124,7 +124,7 @@ func (a *App) paymentsExport(w http.ResponseWriter, r *http.Request) error {
 	case err != nil:
 		return err
 	}
-	link, err := a.keep(r.Context(), file.Bytes()) // record it and save it as a private file
+	link, err := a.keep(r.Context(), file.Bytes()) // record it, and save it for who asked
 	if err != nil {
 		return err
 	}
@@ -160,7 +160,12 @@ link would be, with the same id (`<table>-export`). The label, icon,
 - **`WriteFile`** writes the bytes `WriteCSV` writes, and sets no header. It
   returns every error, a late one too: what was written is the whole file only
   when it returns nil, so save it after that.
-- **The file's own address** sends `Content-Disposition: attachment`, or the
+- **The file's own address is the app's to guard.** The action's permission
+  covers the POST alone. The address ends up in logs and in the browser's
+  history, so a name nobody can guess isn't enough: its handler checks that
+  the export is the asker's, or that they may export, and the file is deleted
+  after a while. The toy shop's is there for 15 minutes, for who asked.
+- **The file is sent with** `Content-Disposition: attachment`, or the
   browser leaves the page to show it.
 - **The button must not be disabled while it waits** (`hx-disabled-elt` in the
   action's `Attrs`): htmx leaves it disabled after a redirect, since it takes
@@ -172,5 +177,5 @@ link would be, with the same id (`<table>-export`). The label, icon,
 |---|---|
 | `ExportAs` and `Exportable` on one table: the link would get round what the action records | `Check`, and the first use |
 | A shown `Amount` column over an integer with no `CSV` | `Check`, and the first use |
-| The action is bound to a GET link, or is a `Dialog` | the page panics |
+| The action is bound to a link that isn't a POST, or is a `Dialog` | the page panics |
 | `WriteCSV` on a table with `ExportAs` | `ErrNotExportable` |

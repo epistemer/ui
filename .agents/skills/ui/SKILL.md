@@ -559,7 +559,8 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   } else if err != nil {
   	return err // what was written isn't the whole file: don't keep it
   }
-  // record it, save it as a private file served as an attachment, then:
+  // record it and save it. Its address is served as an attachment, only to
+  // who asked for it (the action's gate doesn't cover it), and for a while.
   return components.Reply(w, r).Go(link) // the browser saves it, the page stays
   ```
 - **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Fees).Amount(money).Total()`,

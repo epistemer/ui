@@ -53,8 +53,9 @@ func (t *Table[R]) Exportable() *Table[R] { t.builder("Exportable"); t.export = 
 //	…
 //	return components.Reply(w, r).Go(link)
 //
-// f binds the action, in the page's request. The action's link takes
-// another method than GET: a GET changes nothing, and Exportable is that.
+// f binds the action, in the page's request. The action's link is a POST: a
+// GET changes nothing, and Exportable is that. The saved file's address
+// checks who asks for it, as this action does.
 func (t *Table[R]) ExportAs(f func(context.Context) actions.Bound) *Table[R] {
 	t.builder("ExportAs")
 	t.exportAs = f
@@ -88,7 +89,7 @@ func (st *State[R]) exportItem() *actions.Item {
 		return nil
 	}
 	it := items[0]
-	if it.Kind != actions.Request {
+	if it.Kind != actions.Request || it.Method != http.MethodPost {
 		panic("tables: " + t.name + ": ExportAs's action " + it.Label.T(st.ctx) + " doesn't post: bind it to a POST link, or offer the file with Exportable")
 	}
 	u, err := url.Parse(string(it.URL))

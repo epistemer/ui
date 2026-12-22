@@ -135,7 +135,7 @@ type Store struct {
 	toys      []ToyListView
 	customers []CustomerListView
 	keys      map[[sha256.Size]byte]string // a till's name by its key's hash
-	exports   map[string][]byte            // the files people asked for, by a key nobody can guess
+	exports   map[string]export            // the files people asked for, by a random key
 
 	customerSrc *remote.Source[CustomerListView]
 	productSrc  *remote.Source[ToyListView]
@@ -410,25 +410,53 @@ func (s *Store) NewKey(till string) string {
 	return key
 }
 
-// SaveExport keeps a file somebody exported, and returns its key. An app
-// records who asked for it in the same transaction, and keeps it for a while.
-func (s *Store) SaveExport(file []byte) string {
+// An export is a file somebody asked for (A22): theirs alone, and for a while.
+type export struct {
+	by   string
+	file []byte
+	at   time.Time
+}
+
+const (
+	exportsKept = 20               // files at a time, the oldest going first
+	exportFor   = 15 * time.Minute // how long a file is there
+)
+
+// SaveExport keeps a file for by, who asked for it, and returns its key. An
+// app keeps it in its file storage, and records the export in the same
+// transaction.
+func (s *Store) SaveExport(by string, file []byte, now time.Time) string {
 	key := "export-" + rand.Text()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.exports == nil {
-		s.exports = map[string][]byte{}
+	oldest := ""
+	for k, e := range s.exports {
+		if now.Sub(e.at) >= exportFor {
+			delete(s.exports, k)
+		} else if oldest == "" || e.at.Before(s.exports[oldest].at) {
+			oldest = k
+		}
 	}
-	s.exports[key] = file
+	if len(s.exports) >= exportsKept {
+		delete(s.exports, oldest)
+	}
+	if s.exports == nil {
+		s.exports = map[string]export{}
+	}
+	s.exports[key] = export{by, file, now}
 	return key
 }
 
-// Export returns a file SaveExport kept.
-func (s *Store) Export(key string) ([]byte, bool) {
+// Export returns the file by asked for, while it is there. The key isn't
+// enough: an address ends up in logs and histories.
+func (s *Store) Export(by, key string, now time.Time) ([]byte, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	file, ok := s.exports[key]
-	return file, ok
+	e, ok := s.exports[key]
+	if !ok || e.by != by || now.Sub(e.at) >= exportFor {
+		return nil, false
+	}
+	return e.file, true
 }
 
 // KeyOf returns the till that signs in with key.

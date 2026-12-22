@@ -36,7 +36,8 @@ and a table can't have both this and `Exportable`.
 
 ## Consequences
 
-- An app deletes saved exports when it no longer needs them. ui keeps none.
+- An app guards the saved file's address, which the action's gate doesn't
+  cover, and deletes files after a while. ui keeps none.
 - `WriteFile` returns a failure after the first bytes, where `WriteCSV` aborts
   the response: nobody has been sent anything yet.
 - The table adds its parameters to whatever link the action has, so an app's

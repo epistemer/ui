@@ -14,6 +14,14 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   not both; the action has to post, so no `Dialog` before an export yet.
 - **`WriteCSV` and `WriteFile` share their code**; `WriteCSV`'s tests passed
   unchanged.
+- **Fixed in review, before it merged:** the toy shop gave a saved export to
+  whoever had its address, and kept each for good; the document didn't say
+  that guarding it is the app's; and a PUT or DELETE link was taken, which
+  posts to the wrong place without script. How it got in: a random key
+  in the address was taken for enough, and the panic checked the action's
+  kind but not its method.
+  Why nothing caught it: the test asked for the file only as who made it. It
+  now asks as others too, and after its time.
 - **Not checked in a browser:** this session had none. That the page stays
   when it is led to a file is how browsers treat an attachment.
 - **Next:** the cross-model review.

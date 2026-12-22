@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -339,7 +340,7 @@ func (a *App) file(w http.ResponseWriter, r *http.Request) error {
 		_, err := w.Write(boxPNG)
 		return err
 	}
-	if file, ok := a.Store.Export(r.PathValue("key")); ok {
+	if file, ok := a.Store.Export(clerk(r), r.PathValue("key"), time.Now()); ok {
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="toys.csv"`)
 		w.Header().Set("Cache-Control", "no-store")
@@ -349,6 +350,12 @@ func (a *App) file(w http.ResponseWriter, r *http.Request) error {
 	}
 	http.NotFound(w, r)
 	return nil
+}
+
+// clerk stands in for the session: who is signed in, if anybody.
+func clerk(r *http.Request) string {
+	name, _, _ := r.BasicAuth()
+	return name
 }
 
 // exportToys is ExportAs's handler (A22): it saves the file and leads to it.
@@ -361,7 +368,7 @@ func (a *App) exportToys(w http.ResponseWriter, r *http.Request) error {
 	case err != nil:
 		return err
 	}
-	return components.Reply(w, r).Go(FileRoute(a.Store.SaveExport(file.Bytes())))
+	return components.Reply(w, r).Go(FileRoute(a.Store.SaveExport(clerk(r), file.Bytes(), time.Now())))
 }
 
 type orderLine struct {

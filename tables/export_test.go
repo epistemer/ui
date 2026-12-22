@@ -327,6 +327,11 @@ type posting string
 func (p posting) URL() string  { return string(p) }
 func (posting) Method() string { return http.MethodPost }
 
+type putting string
+
+func (p putting) URL() string  { return string(p) }
+func (putting) Method() string { return http.MethodPut }
+
 var exportSales = actions.New(i18n.Static("Export"))
 
 func salesAs(to ui.Link) *tables.Table[order] {
@@ -372,7 +377,9 @@ func TestExportAs(t *testing.T) {
 			t.Errorf("%s: %s %s, want %s", name, v.ExportItem.Method, got, c.want)
 		}
 		// Bound to the export's own request, it selects what the page did.
-		got, want := bindAt(c.table, actions.AllowAll, string(v.ExportItem.URL)).ListingQuery(), st.ListingQuery()
+		r := httptest.NewRequest(v.ExportItem.Method, string(v.ExportItem.URL), strings.NewReader("q=body&sales.q=body"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		got, want := c.table.Bind(r).ListingQuery(), st.ListingQuery()
 		got.Limit, got.Offset, want.Limit, want.Offset = 0, 0, 0, 0
 		if g, w := fmt.Sprintf("%+v", got), fmt.Sprintf("%+v", want); g != w {
 			t.Errorf("%s: the export selects\n%s\nand the page\n%s", name, g, w)
@@ -394,14 +401,16 @@ func TestExportAs(t *testing.T) {
 }
 
 func TestExportAsMistakes(t *testing.T) {
-	func() {
-		defer func() {
-			if r := fmt.Sprint(recover()); !strings.Contains(r, "sales") || !strings.Contains(r, "doesn't post") {
-				t.Errorf("a GET export: %s", r)
-			}
+	for name, l := range map[string]ui.Link{"GET": ui.URL("/sales/export"), "PUT": putting("/sales/export")} {
+		func() {
+			defer func() {
+				if r := fmt.Sprint(recover()); !strings.Contains(r, "sales") || !strings.Contains(r, "doesn't post") {
+					t.Errorf("a %s export: %s", name, r)
+				}
+			}()
+			bindAt(salesAs(l), actions.AllowAll, "/sales").Page([]order{{ID: 1}}, 1)
 		}()
-		bindAt(salesAs(ui.URL("/sales/export")), actions.AllowAll, "/sales").Page([]order{{ID: 1}}, 1)
-	}()
+	}
 	if err := salesAs(posting("/x")).Exportable().Check(); err == nil || !strings.Contains(err.Error(), "ExportAs") {
 		t.Errorf("both: %v", err)
 	}
