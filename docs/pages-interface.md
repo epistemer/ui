@@ -125,7 +125,8 @@ func (t *tables.Table[R]) Serve(w http.ResponseWriter, r *http.Request,
 request, answers the CSV export of an `Exportable` table, runs the generated
 `List<Type>`, and gives `page` the view with the status to answer (422 for a
 filter that doesn't parse). `list`'s error is returned before anything is
-written. A page of two tables still binds each.
+written; in an export of more than one batch, a later one cuts the file off,
+as `WriteCSV` does. A page of two tables still binds each.
 
 ```go
 func (h *H) Orders(w http.ResponseWriter, r *http.Request) error {

@@ -17,6 +17,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   page is assumed to contain more *details* than the table columns"):
   `Table.Serve`, a cell's link that asks the gate, `ui.Zone`. Turned down: a
   record's page from its list's columns.
+  Neon's review of #82, before it merged: where the clocks change at midnight,
+  a filter's day began an hour off (Havana, Amman). How it got in: `time.Date`
+  was taken for the first moment of a day; why nothing caught it: the test's
+  zone had no change of the clocks. The test now walks each day by quarter
+  hours in seven zones.
 - **Decided for epistemer, overturnable:** a form's submit is an action, not
   a label; no preformatted-text element.
 - **Fixed:** the search box of a table with nothing searchable. How it got

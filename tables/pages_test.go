@@ -14,6 +14,7 @@ import (
 	"github.com/epistemer/models/listing"
 
 	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
 )
 
 // Amendment A17: Serve, ui.Zone.
@@ -101,5 +102,53 @@ func TestZone(t *testing.T) {
 	}
 	if got := exportCell(ctx, tb.cols[0], visit{1, at}); got != "2026-03-02T01:30:00+02:00" {
 		t.Errorf("the file has %s", got)
+	}
+}
+
+// A filter's day is every moment whose date in the zone is that day, also
+// where the clocks change at midnight.
+func TestAFiltersDayWhereTheClocksChange(t *testing.T) {
+	tb := visits()
+	for _, tc := range []struct{ zone, day string }{
+		{"America/Havana", "2026-03-08"},   // 00:00 is skipped
+		{"America/Santiago", "2026-09-06"}, // the same
+		{"Asia/Amman", "2021-10-29"},       // 00:00 comes twice
+		{"Asia/Gaza", "2020-10-24"},        // the same
+		{"Africa/Cairo", "2026-04-24"},     // 00:00 is skipped
+		{"Africa/Cairo", "2026-10-30"},     // 00:00 is the hour before's second
+		{"Europe/London", "2026-03-29"},
+		{"Pacific/Apia", "2011-12-31"}, // the day before doesn't exist
+		{"UTC", "2026-01-01"},
+	} {
+		zone, err := time.LoadLocation(tc.zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx := ui.Zone.With(context.Background(), zone)
+		r := httptest.NewRequest(http.MethodGet, "/visits?at.from="+tc.day+"&at.to="+tc.day, nil).WithContext(ctx)
+		fs := tb.Bind(r).ListingQuery().Filters
+		if len(fs) != 2 || fs[0].Op != listing.Ge || fs[1].Op != listing.Lt {
+			t.Fatalf("%s: %v", tc.zone, fs)
+		}
+		from, to := fs[0].Value.(time.Time), fs[1].Value.(time.Time)
+		day, _ := time.Parse(time.DateOnly, tc.day)
+		for at := day.Add(-30 * time.Hour); at.Before(day.Add(54 * time.Hour)); at = at.Add(15 * time.Minute) {
+			if got, want := !at.Before(from) && at.Before(to), at.In(zone).Format(time.DateOnly) == tc.day; got != want {
+				t.Errorf("%s on %s: %s is in the day: %v", tc.zone, tc.day, at.In(zone), got)
+				break
+			}
+		}
+	}
+}
+
+func TestACellWithNoAddressAsksNoGate(t *testing.T) {
+	tb := New("visits", visitID, Col(column.Column[visit]{Name: "name", Label: i18n.Key("t.name", "Name"), Kind: column.Text,
+		Get: func(visit) column.Value { return column.Value{Text: "x"} }}).Link(func(visit) ui.Link { return ui.URL("") })).Label(i18n.Static("Visits"))
+	ctx := actions.Gate.With(context.Background(), func(l interface{ URL() string }) bool {
+		t.Errorf("the gate was asked about %q", l.URL())
+		return true
+	})
+	if got := tb.Row(ctx, visit{ID: 1}).Cells[0].Link; got != "" {
+		t.Errorf("a link to %q", got)
 	}
 }

@@ -513,8 +513,11 @@ func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 		if c.link != nil {
 			// A link the viewer may not open is its text (A17). A page
 			// with no gate asks nobody.
-			if to, gate := c.link(r), actions.Gate.Value(ctx); gate == nil || to != nil && gate(to) {
-				cell.Link = links.Href(to)
+			to := c.link(r)
+			if href := links.Href(to); href != "" {
+				if gate := actions.Gate.Value(ctx); gate == nil || gate(to) {
+					cell.Link = href
+				}
 			}
 		}
 		if c.amount != nil {

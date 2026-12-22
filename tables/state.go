@@ -222,9 +222,32 @@ func (st *State[R]) ListingQuery() listing.Query {
 // or UTC.
 func (st *State[R]) dayStart(d time.Time) time.Time {
 	if z := ui.Zone.Value(st.ctx); z != nil {
-		return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, z)
+		return midnight(d, z)
 	}
 	return d
+}
+
+// midnight is the first moment of a date in zone. Where the clocks skip
+// midnight that is when they change (Havana, in March), and where they show
+// it twice the first of the two (Amman, in October): time.Date gives an hour
+// of the day before, or leaves one of the day out.
+func midnight(date time.Time, zone *time.Location) time.Time {
+	wall := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, time.UTC)
+	// No zone is a day from UTC, so its clock is behind wall here. From here
+	// on, each stretch between two changes of the clocks has one offset.
+	near := wall.Add(-24 * time.Hour).In(zone)
+	for {
+		_, offset := near.Zone()
+		_, end := near.ZoneBounds()
+		t := wall.Add(-time.Duration(offset) * time.Second)
+		if t.Before(near) {
+			return near // the clocks have just gone past it
+		}
+		if end.IsZero() || t.Before(end) {
+			return t.In(zone)
+		}
+		near = end
+	}
 }
 
 // active reports whether the search or any filter is set.
