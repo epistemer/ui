@@ -68,7 +68,7 @@ templ paragraph(attrs templ.Attributes, text string) {
 }
 
 templ list(items []templ.Component) {
-	<ul class="ui-list">
+	<ul class="ui-bullets">
 		for _, it := range items {
 			<li>
 				@it
