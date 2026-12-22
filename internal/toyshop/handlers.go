@@ -352,7 +352,8 @@ func (a *App) file(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// clerk stands in for the session: who is signed in, if anybody.
+// clerk stands in for the session, which this shop doesn't have: a name
+// nothing has checked. An app takes the person its sign-in proved.
 func clerk(r *http.Request) string {
 	name, _, _ := r.BasicAuth()
 	return name
