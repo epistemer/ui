@@ -136,6 +136,19 @@ func Fact(label i18n.Ter, value templ.Component) templ.Component {
 	return factTmpl(label, orEmpty(value))
 }
 
+// AllowedLink is a link to a page the viewer may open, else its text alone:
+// what a Link column shows, for a Cell or a Fact that has to word it itself.
+// It asks the request's actions.Gate, and panics without one. No link is the
+// text too, and a blank text elements.Empty.
+func AllowedLink(to ui.Link, text i18n.Ter) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		if links.Href(to) != "" && actions.Allowed(ctx, to) {
+			return elements.Link(to, text).Render(ctx, w)
+		}
+		return elements.Text(text).Render(ctx, w)
+	})
+}
+
 func orEmpty(value templ.Component) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		var b bytes.Buffer

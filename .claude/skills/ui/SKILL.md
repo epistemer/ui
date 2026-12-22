@@ -91,6 +91,8 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   adds what the view doesn't hold. `Searchable`, `Sortable`, `Filter`,
   `Remote`, `Hidden`, `Total` and `CSV` are refused: call `orderFacts.Check()`
   in a test. Take the columns of the record's own view, never its list's.
+- **`components.AllowedLink(to, text)`** (A26): the link a `Cell` or `Fact`
+  words itself; its text for a viewer who may not open it.
 - **`components.ActionTabs(label, items, current)`** (A26): a record's pages as
   tabs, from `actions.Resolve(ctx, viewOrder.To(…), …)`; `current` is the link
   of the page shown. A refused page has no tab, `Unless(err)` disables one.

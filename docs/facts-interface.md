@@ -98,6 +98,16 @@ func ActionTabs(label i18n.Ter, items []actions.Item, current ui.Link) templ.Com
   when its action has a reason: the viewer is already on that page.
 - An action that isn't a plain GET link panics. No items render nothing.
 
+## 5A. A link worded by the page (`components.AllowedLink`)
+
+```go
+func AllowedLink(to ui.Link, text i18n.Ter) templ.Component
+```
+
+A `Link` column asks the gate itself. A `Cell` or a `Fact` that words its own
+link uses `AllowedLink`: the link for a viewer who may open it, else its text.
+It asks nobody when there is no address, and a blank text is `elements.Empty`.
+
 ## 6. Choices
 
 | | Choice | Taken | Alternative |

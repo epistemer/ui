@@ -12,6 +12,8 @@ All notable changes to this module. The format follows
   with `Cell`, `Check` and `Of(record, more...)`; `components.Fact` for a value
   the view doesn't hold; `tables.Column.Fact`, which it reads (amendment A26,
   [facts-interface.md](docs/facts-interface.md)).
+- `components.AllowedLink(to, text)`: a link in a `Cell` or a `Fact`, which is
+  its text for a viewer who may not open it (A26).
 - `components.ActionTabs(label, items, current)`: a record's tabs from its
   actions, so a page the viewer may not open has none (A26).
 - `remote.New` takes a text column as its key, for records whose id is text

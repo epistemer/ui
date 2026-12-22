@@ -218,3 +218,16 @@ func TestActionTabs(t *testing.T) {
 		})
 	}
 }
+
+// A link that a page words itself asks the gate as a Link column does.
+func TestAllowedLink(t *testing.T) {
+	to, text := ui.URL("/o/1"), i18n.Static("Order <1>")
+	wants(t, rendered(t, refusing(), AllowedLink(to, text)), `<a class="ui-link" href="/o/1">Order &lt;1&gt;</a>`)
+	got := rendered(t, refusing("/o/1"), AllowedLink(to, text))
+	wants(t, got, "Order &lt;1&gt;")
+	lacks(t, got, "<a", "/o/1")
+	for _, none := range []ui.Link{nil, ui.URL(""), ui.URL("javascript:alert(1)")} {
+		lacks(t, rendered(t, refusing(), AllowedLink(none, text)), "<a", "href")
+	}
+	wants(t, rendered(t, refusing(), AllowedLink(to, i18n.Static(" "))), "ui-empty")
+}
