@@ -22,6 +22,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Fixed:** the search box of a table with nothing searchable. How it got
   in: the tools bar was written for tables that all search; why nothing
   caught it: every table in the stories and the shop has a searchable column.
+- **Fixed before it merged:** `elements.List` first took the class `ui-list`,
+  which a form's list field has had since A12, so each took on the other's
+  spacing. It is `ui-bullets`. How it got in: the name was chosen without
+  searching the other stylesheets; why nothing caught it: the CSS checks read
+  one declaration at a time and the goldens hold markup, not looks. A check
+  now refuses a class with rules of its own in two places.
   A test now has one with none.
 - **Not checked in a browser:** this session had none. The markup is covered
   by goldens and the ticking by a script test.
