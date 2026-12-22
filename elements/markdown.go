@@ -252,7 +252,7 @@ func (w *markdownWriter) enter(n ast.Node) (o opened, into bool) {
 		if n.AutoLinkType == ast.AutoLinkEmail {
 			addr = "mailto:" + addr
 		}
-		if !w.openLink(&o, string(util.URLEscape([]byte(addr), false)), "") {
+		if len(addr) > maxAddress || !w.openLink(&o, string(util.URLEscape([]byte(addr), false)), "") {
 			label = "<" + label + ">" // <soap:Envelope> is no address
 		}
 		w.show(label)
@@ -302,6 +302,9 @@ func (w *markdownWriter) raw(s []byte) string {
 // link opens a link or an image, whose text or alternative text are its
 // children.
 func (w *markdownWriter) link(o *opened, dest, title []byte, reused bool) {
+	if len(dest) > maxAddress { // a definition's, which markParser doesn't see
+		return
+	}
 	if reused {
 		// A long address defined once and used by many short links could
 		// make a page of any size.

@@ -433,6 +433,7 @@
 
 .ui-markdown-table {
 	inline-size: fit-content;
+	max-inline-size: 100%; /* in a list or a quote too: fit-content is no less than its longest words */
 	overflow-x: auto;
 	border: 1px solid var(--ui-color-border);
 	border-radius: var(--ui-radius-m);

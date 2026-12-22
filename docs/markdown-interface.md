@@ -78,7 +78,7 @@ faster. Past these, it shows as typed:
 | | At most |
 |---|---|
 | Quotes and lists in each other | 32. Emphasis too; deeper words show without theirs. |
-| A link's address | 2048 bytes |
+| A link's address | 2048 bytes. A longer one in a definition (`[a]: /b`) leaves the link's words. |
 | Marks of links (`[`, `![`, `]`) in one paragraph, heading or cell; and marks of emphasis | 1024 of each |
 | Lines of definitions in a row | 2048 |
 | Cells of a table with more cells than bytes | 1000 |

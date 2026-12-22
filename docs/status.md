@@ -17,6 +17,15 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   around `U+2028` and a `lang` of any string. How it got in and why nothing
   caught it: as A18 below says; `Markdown` copied `Prose`'s code for both.
   They share it now.
+- **Fixed in review, before it merged:** the limit on a link's address held
+  for `[a](/b)` alone, not for a definition or an address in brackets; a wide
+  table in a list or a quote was as wide as its words instead of scrolling;
+  and four of the hostile texts closed what their names said they left open.
+  How it got in: the limit was put where goldmark was slow, though the
+  document gives it for every link. Why nothing caught it: its test had one
+  way to write a link, and no test measures a page. A test now has every way
+  to write one, on both sides of the limit; the table's width is still only
+  read from the CSS.
 - **Not checked in a browser:** this session had none.
 - **Next:** the cross-model review.
 

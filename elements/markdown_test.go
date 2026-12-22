@@ -306,7 +306,8 @@ func TestMarkdownHostile(t *testing.T) {
 		"images in images":           r("![", n) + "a" + r("](b)", n),
 		"links never closed":         r("[a](", n),
 		"addresses never closed":     r("[a](<b", n),
-		"titles never closed":        r(`[a](b "`, n),
+		"titles never closed":        "[" + r("](b \"\n", 1000) + r("a\n", n),
+		"titles closed by the next":  r(`[a](b "`, n),
 		"links over many lines":      r("[a](\n", n),
 		"titles over many lines":     r("[a](b\n\"", n),
 		"definitions":                r("[a]: /b\n", n),
@@ -316,13 +317,19 @@ func TestMarkdownHostile(t *testing.T) {
 		"stars":                      r("*", n) + "a" + r("*", n),
 		"stars never closed":         r("*a _b ", n),
 		"backticks":                  r("a`b``", n),
+		"backticks never closed":     runs("`", 400),
 		"tags never closed":          r("<a b='", n),
+		"comments over many lines":   r("a <!--\n", n),
+		"instructions never closed":  r("a <?\n", n),
+		"CDATA never closed":         r("a <![CDATA[\n", n),
+		"declarations never closed":  r("a <!A \n", n),
 		"comments never closed":      "a " + r("<!--", n),
 		"entities":                   r("&", n) + r("&a", n),
 		"backslashes":                r("\\", n),
 		"a wide table of short rows": r("a|", n) + "b\n" + r("-|", n) + "-\n" + r("a\n", n),
 		"a long table":               "a|b\n-|-\n" + r("a|b\n", n),
-		"a long address, reused":     "[a]: /" + r("b", 50*n) + "\n\n" + r("[a]", n),
+		"a long address, reused":     "[a]: /" + r("b", 2000) + "\n\n" + r("[a]\n\n", n),
+		"a very long address":        "[a]: /" + r("b", 50*n) + "\n\n" + r("[a]", n),
 		"headings":                   r("# a\n", n),
 		"paragraphs":                 r("a\n\n", n),
 		"lines":                      r("a\n", n),
@@ -355,9 +362,34 @@ func TestMarkdownHostile(t *testing.T) {
 	if got := inMarkdown(t, r("[a](/b) ", 1000)); strings.Count(got, "<a") != 512 || strings.Count(got, "[a](/b)") != 1000-512 {
 		t.Errorf("1000 links in a paragraph: %d", strings.Count(got, "<a"))
 	}
-	if got := inMarkdown(t, "[a](/"+r("b", 1900)+")"); !strings.Contains(got, "<a") {
-		t.Error("a link of 1900 bytes isn't one")
+	// An address of 2048 bytes is a link's, and a longer one isn't, however
+	// it is written.
+	for name, link := range map[string]func(addr string) string{
+		"inline":   func(a string) string { return "[a](" + a + ")" },
+		"titled":   func(a string) string { return "[a](" + a + ` "b")` },
+		"image":    func(a string) string { return "![a](" + a + ")" },
+		"defined":  func(a string) string { return "[a]\n\n[a]: " + a },
+		"brackets": func(a string) string { return "<" + a + ">" },
+	} {
+		addr := "https://shop.example/"
+		addr += r("b", 2048-len(addr))
+		if got := inMarkdown(t, link(addr)); !strings.Contains(got, `href="`+addr+`"`) {
+			t.Errorf("%s: an address of 2048 bytes is no link", name)
+		}
+		if got := inMarkdown(t, link(addr+"b")); strings.Contains(got, "<a") || !strings.Contains(got, "a") {
+			t.Errorf("%s: an address of 2049 bytes is a link, or its words are gone", name)
+		}
 	}
+}
+
+// runs are runs of 1 to n of s, each of its own length, so none closes
+// another.
+func runs(s string, n int) string {
+	var b strings.Builder
+	for i := range n {
+		b.WriteString("a " + strings.Repeat(s, i+1) + " ")
+	}
+	return b.String()
 }
 
 func BenchmarkMarkdown(b *testing.B) {
