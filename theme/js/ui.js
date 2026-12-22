@@ -12,6 +12,7 @@ import "./palette.js";
 import "./repeat.js";
 import "./upload.js";
 import "./tristate.js";
+import "./secret.js";
 import "./extras.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no

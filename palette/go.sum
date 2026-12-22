@@ -8,8 +8,8 @@ github.com/epistemer/handlers v0.5.0 h1:szv5YcV0o+WxiaqNZddA2bRweF6+JTOWWp/RvJ3b
 github.com/epistemer/handlers v0.5.0/go.mod h1:QSmMauttLN0zeOojum0AEcM5bXR474b27f2F4tG4MRg=
 github.com/epistemer/i18n v0.3.1 h1:/Q+L4Yl8VRxutEhPrDE66Kj5DA/vftSo4BAUbFtUAP8=
 github.com/epistemer/i18n v0.3.1/go.mod h1:vd7+xIQSNyUiWTEAirccNZXTJ5IWyWpBWcaO2texdlM=
-github.com/epistemer/models v0.7.1-0.20261222224121-e7e544f51c36 h1:k971/qRydbWfgS+eAz2mi9A0kS3PrSMsAK1BIBuJAcw=
-github.com/epistemer/models v0.7.1-0.20261222224121-e7e544f51c36/go.mod h1:lmR4QjFtnikg3B94EIEuDr7RFchCIuHBTc2ko/CV0iY=
+github.com/epistemer/models v0.7.1-0.20261222231627-1ce678883de9 h1:UHMtxsaOfa7DasY3vRwdikqkdq3Ifd2ql3KX7F/f1Cw=
+github.com/epistemer/models v0.7.1-0.20261222231627-1ce678883de9/go.mod h1:lmR4QjFtnikg3B94EIEuDr7RFchCIuHBTc2ko/CV0iY=
 github.com/epistemer/ui v0.6.0 h1:k8qWm1iN/s/1NpkhSNAjyS5r1xLN+PN00ik0nzAVcXA=
 github.com/epistemer/ui v0.6.0/go.mod h1:F0PozzpfLYR9HWWlavVzGmro4u4fl2QQkpL9CFk35do=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=

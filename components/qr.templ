@@ -8,7 +8,7 @@ templ qrFigure(attrs templ.Attributes, picture templ.Component, secretLabel i18n
 		if secret != "" {
 			<figcaption class="ui-qr-caption">
 				<span>{ secretLabel.T(ctx) }</span>
-				<code class="ui-qr-secret">{ secret }</code>
+				<code class="ui-qr-secret" dir="ltr" translate="no">{ secret }</code>
 			</figcaption>
 		}
 	</figure>

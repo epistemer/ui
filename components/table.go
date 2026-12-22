@@ -38,6 +38,7 @@ var (
 	tableFiltersOf = i18n.Key("ui.components.table.filters_of", "Filters of %s")
 	tableCancel    = i18n.Key("ui.components.table.cancel", "Cancel")
 	tableExport    = i18n.Key("ui.components.table.export", "Download as CSV")
+	tableTotal     = i18n.Key("ui.components.table.total", "Total")
 	actionsLabel   = i18n.Key("ui.components.actions.label", "Actions")
 )
 
@@ -55,7 +56,8 @@ func TableOf[R any](t *tables.Table[R]) *TableView[R] {
 	return &TableView[R]{t: t, cells: map[string]func(R) templ.Component{}}
 }
 
-// Cell replaces one column's cell, as a toned Badge for an enum.
+// Cell replaces one column's cell, as a toned Badge for an enum. A Total
+// column's f gets the row of sums too (A19).
 func (tv *TableView[R]) Cell(c column.Column[R], f func(R) templ.Component) *TableView[R] {
 	tv.cells[c.Name] = f
 	return tv
@@ -67,11 +69,20 @@ func (tv *TableView[R]) Attrs(a templ.Attributes) *TableView[R] {
 	return tv
 }
 
-// Page renders the whole table.
+// Page renders the whole table. A table with a Total column needs its
+// totals (tables.View.Totals): a page with rows and without them panics,
+// since a forgotten total would look like a table that has none (A19).
 func (tv *TableView[R]) Page(v tables.View[R]) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if v.Err != nil {
 			return v.Err
+		}
+		if v.Foot == nil && !v.Rejected && v.Empty == tables.NotEmpty {
+			for _, h := range v.Columns {
+				if h.Total {
+					panic("components: Page of the table " + tv.t.ID() + ": the column " + strconv.Quote(h.Name) + " has a Total and the view has no totals: render State.Page(rows, n).Totals(sum)")
+				}
+			}
 		}
 		return tableTmpl(tv.data(v)).Render(ctx, w)
 	})
@@ -203,6 +214,7 @@ type tableData struct {
 	rejected   bool
 	heads      []tables.Head
 	rows       []rowData
+	foot       []footCell
 	search     tables.Search
 	filters    []forms.Control
 	chips      []tables.Chip
@@ -238,6 +250,14 @@ type cellData struct {
 	labelID string
 }
 
+// footCell is a cell of the row of totals: a total, the row's name, or
+// blank.
+type footCell struct {
+	cellData
+	name   bool
+	before bool // a total before the name, which its <th> doesn't head
+}
+
 func (tv *TableView[R]) ids() tableIDs {
 	n := tv.t.ID()
 	return tableIDs{n, n + "-state", n + "-results", n + "-select", n + "-caption", n + "-status", tv.t.SelectionName(), n + "-filters", n + "-filters-open"}
@@ -260,7 +280,31 @@ func (tv *TableView[R]) data(v tables.View[R]) tableData {
 		d.selectable = d.selectable || r.Selectable
 		d.hasActions = d.hasActions || r.Actions != nil
 	}
+	d.foot = tv.foot(v.Foot)
 	return d
+}
+
+// foot is the row of totals (A19). The first column with no total holds the
+// row's name; tables.Table.Check sees that there is one.
+func (tv *TableView[R]) foot(f *tables.Foot[R]) []footCell {
+	if f == nil {
+		return nil
+	}
+	var out []footCell
+	named := false
+	for _, c := range f.Cells {
+		fc := footCell{cellData: cellData{c: c}}
+		if c.Blank {
+			fc.name, named = !named, true
+		} else {
+			fc.before = !named
+			if custom, ok := tv.cells[c.Column]; ok {
+				fc.custom = custom(f.Sum)
+			}
+		}
+		out = append(out, fc)
+	}
+	return out
 }
 
 func (tv *TableView[R]) row(r tables.Row[R]) rowData {
@@ -380,6 +424,23 @@ func numberText(c tables.Cell) string {
 		return c.Value.Text
 	}
 	return strconv.FormatFloat(c.Value.Num, 'f', -1, 64)
+}
+
+// blankValue reports whether c has no value to show, though it isn't null.
+// It is a dash then, and no link.
+func blankValue(c tables.Cell) bool {
+	if c.Amount != nil {
+		return false
+	}
+	switch c.Kind {
+	case column.Text:
+		return strings.TrimSpace(c.Value.Text) == ""
+	case column.Date, column.Time:
+		return c.Value.Time.IsZero() && c.Value.Text == ""
+	case column.Enum:
+		return c.Value.Enum == nil
+	}
+	return false
 }
 
 type piece struct {

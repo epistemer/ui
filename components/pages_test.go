@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -216,6 +217,60 @@ func TestRows(t *testing.T) {
 	wants(t, got, `checked name="selected" type="checkbox" value="2"`, `name="selected" type="checkbox" value="1"`)
 	lacks(t, got, `form="`, `checked name="selected" type="checkbox" value="1"`)
 	lacks(t, rendered(t, refusing(), tv.Rows(nil).Selectable()), "checkbox")
+}
+
+// TestLinkOnEveryKind: a linked column of any kind shows in the link what it
+// shows without one.
+func TestLinkOnEveryKind(t *testing.T) {
+	day := time.Date(2026, 12, 22, 9, 30, 0, 0, time.UTC)
+	cell := func(t *testing.T, k column.Kind, v column.Value, linked bool) string {
+		col := column.Column[toy]{Name: "it", Label: i18n.Key("t.it", "It"), Kind: k, Get: func(toy) column.Value { return v }}
+		if k == column.Enum {
+			col.Options = []option.SelectOption{kind("wood")}
+		}
+		c := tables.Col(col)
+		if linked {
+			c = c.Link(func(toy) ui.Link { return ui.URL("/toys/1") })
+		}
+		got := rendered(t, refusing(), TableOf(tables.New("toys", toyID, c).Label(i18n.Static("Toys"))).Rows([]toy{{ID: 1}}))
+		_, got, _ = strings.Cut(got, "<tbody")
+		_, got, _ = strings.Cut(got, "<td")
+		_, got, _ = strings.Cut(got, ">")
+		got, _, ok := strings.Cut(got, "</td>")
+		if !ok {
+			t.Fatal("no cell")
+		}
+		return got
+	}
+	const open = `<a class="ui-link" href="/toys/1">`
+	for name, c := range map[string]struct {
+		kind  column.Kind
+		value column.Value
+	}{
+		"integer":           {column.Integer, column.Value{Int: 1001}},
+		"zero":              {column.Integer, column.Value{}},
+		"number":            {column.Number, column.Value{Num: 12.5}},
+		"numeric":           {column.Number, column.Numeric("12.50")},
+		"bool":              {column.Bool, column.Value{Bool: true}},
+		"date":              {column.Date, column.Value{Time: day}},
+		"date out of range": {column.Date, column.Value{Text: "infinity"}},
+		"time":              {column.Time, column.Value{Time: day}},
+		"time out of range": {column.Time, column.Value{Text: "-infinity"}},
+		"enum":              {column.Enum, column.Value{Enum: kind("wood")}},
+	} {
+		if got, want := cell(t, c.kind, c.value, true), open+cell(t, c.kind, c.value, false)+"</a>"; got != want {
+			t.Errorf("%s: got %s, want %s", name, got, want)
+		}
+	}
+	if got := cell(t, column.Text, column.Value{Text: "Bear"}, true); got != open+"Bear</a>" {
+		t.Errorf("text: %s", got)
+	}
+	// With nothing to show there is nothing to click.
+	for _, k := range []column.Kind{column.Text, column.Date, column.Time, column.Enum} {
+		if got := cell(t, k, column.Value{}, true); strings.Contains(got, "<a") || !strings.Contains(got, "ui-empty") {
+			t.Errorf("an empty value of kind %v: %s", k, got)
+		}
+	}
 }
 
 func TestRowsSelectableNeedsALabel(t *testing.T) {
