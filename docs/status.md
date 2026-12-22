@@ -164,11 +164,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   beside one goes with it (2026-12-22).
 - **Landed:** twelve lines. Tests take text in Arabic letters from
   `internal/testtext`, which makes it from another text. The gallery's locale
-  menu names its languages in English, and its goldens changed with it. The
+  menu names Arabic in English, and its goldens changed with it. The
   byte-order mark of a CSV file is a named constant, with the same bytes.
 - **How it got in:** each test that needed text in another script wrote some
-  by hand, and nothing looked for it. neozp's `tools/agents/check` gets that
-  check once every package is clean.
+  by hand, and nothing looked for it. neozp's `tools/agents/check` has that
+  check now.
 - **Again, the same day:** the prose and Markdown work, merged meanwhile, had
   brought 20 lines more: two stories' texts, their goldens, the toy shop's note
   and an escape in a test. The stories take theirs from `testtext` too, in
