@@ -72,12 +72,15 @@ func (c Column[R]) Searchable() Column[R] { c.searchable = true; return c }
 // Sortable makes its head sort.
 func (c Column[R]) Sortable() Column[R] { c.sortable = true; return c }
 
-// Filter gives it a filter, by its kind (§3.4).
+// Filter gives it a filter, by its kind (§3.4). A column of many values, which
+// is Hidden, keeps the rows that hold the value picked (A24): text and integers
+// need Remote, an enum is a select of its options.
 func (c Column[R]) Filter() Column[R] { c.filter = true; return c }
 
-// Remote makes the column's filter a remote select with listing.Eq; the
-// chip names the value through l (R13). Legal on a Text or Integer column
-// with Filter(); a nil search link or Labeler panics at once.
+// Remote makes the column's filter a remote select with listing.Eq, or
+// listing.Has on a column of many values; the chip names the value through l
+// (R13). Legal on a Text or Integer column, or many of either, with Filter();
+// a nil search link or Labeler panics at once.
 func (c Column[R]) Remote(search ui.Link, l listing.Labeler) Column[R] {
 	if search == nil {
 		panic(fmt.Sprintf("tables: Remote on %q with a nil search link", c.c.Name))
@@ -87,6 +90,17 @@ func (c Column[R]) Remote(search ui.Link, l listing.Labeler) Column[R] {
 	}
 	c.search, c.labeler = search, l
 	return c
+}
+
+// many reports whether each row holds several values of it (A24).
+func (c Column[R]) many() bool { return c.c.Kind == column.Many }
+
+// valueKind is the kind of one value: its kind, or of many values, theirs.
+func (c Column[R]) valueKind() column.Kind {
+	if c.many() {
+		return c.c.Elem
+	}
+	return c.c.Kind
 }
 
 // Hidden keeps it for a filter or a sort without showing it.
@@ -278,7 +292,8 @@ func (t *Table[R]) labelColumn() string {
 
 // Check reports what needs the whole declaration: no Label, a column
 // without a label, Remote on a column without Filter() or of a kind other
-// than Text or Integer, or a table with actions or bulk actions and no row
+// than Text or Integer, a column of many values that is shown, sorted, or
+// filtered by text or integers without Remote (A24), or a table with actions or bulk actions and no row
 // label, which names a row's controls; and an Exportable table whose
 // integer Amount column has no CSV (A16).
 func (t *Table[R]) Check() error {
@@ -293,15 +308,43 @@ func (t *Table[R]) Check() error {
 			if !c.filter {
 				return fmt.Errorf("tables: %s: Remote on %q without Filter()", t.name, c.c.Name)
 			}
-			if c.c.Kind != column.Text && c.c.Kind != column.Integer {
+			if k := c.valueKind(); k != column.Text && k != column.Integer {
 				return fmt.Errorf("tables: %s: Remote on %q, which isn't text or an integer", t.name, c.c.Name)
 			}
+		}
+		if err := c.checkMany(t.name); err != nil {
+			return err
 		}
 	}
 	if (t.actions != nil || t.bulk != nil) && t.labelColumn() == "" {
 		return fmt.Errorf("tables: %s has actions and no row label: RowLabel a shown text column, or show one", t.name)
 	}
 	return t.checkExport()
+}
+
+// checkMany reports what a column of many values can't do. New has refused
+// Searchable and Amount by its kind.
+func (c Column[R]) checkMany(table string) error {
+	if !c.many() {
+		return nil
+	}
+	if !c.hidden {
+		return fmt.Errorf("tables: %s: %q holds many values, which a cell can't show: make it Hidden()", table, c.c.Name)
+	}
+	if c.sortable {
+		return fmt.Errorf("tables: %s: Sortable on %q, which holds many values", table, c.c.Name)
+	}
+	if !c.filter || c.labeler != nil {
+		return nil
+	}
+	switch c.c.Elem {
+	case column.Enum:
+		return nil
+	case column.Text, column.Integer:
+		return fmt.Errorf("tables: %s: a filter on %q, which holds many values, needs Remote", table, c.c.Name)
+	}
+	return fmt.Errorf("tables: %s: a filter on %q, whose values are %s: they are %s, %s or %s",
+		table, c.c.Name, c.c.Elem, column.Text, column.Integer, column.Enum)
 }
 
 // use seals the table and panics on what Check reports.
@@ -427,13 +470,13 @@ func (t *Table[R]) filterForm() (*forms.Form, []filter[R]) {
 			x := filter[R]{c: c}
 			n, l := c.c.Name, c.c.Label
 			switch {
-			case c.labeler != nil && c.c.Kind == column.Text:
+			case c.labeler != nil && c.valueKind() == column.Text:
 				x.text = g.Text(n).Label(l).Remote(c.search, c.labeler)
-			case c.labeler != nil && c.c.Kind == column.Integer:
+			case c.labeler != nil && c.valueKind() == column.Integer:
 				x.i64 = g.Number[int64](n).Label(l).Remote(c.search, c.labeler)
 			case c.c.Kind == column.Text:
 				x.text = g.Text(n).Label(l)
-			case c.c.Kind == column.Enum:
+			case c.valueKind() == column.Enum:
 				// A select of the column's options, which refuses a value not
 				// offered; the value is the option's string (finding 11).
 				x.text = g.Text(n).Label(l).Options(c.c.Options...)
