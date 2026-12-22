@@ -428,6 +428,9 @@ func numberText(c tables.Cell) string {
 // blankValue reports whether c has no value to show, though it isn't null.
 // It is a dash then, and no link.
 func blankValue(c tables.Cell) bool {
+	if c.Amount != nil {
+		return false
+	}
 	switch c.Kind {
 	case column.Text:
 		return strings.TrimSpace(c.Value.Text) == ""

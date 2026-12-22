@@ -1504,9 +1504,9 @@ func footTmpl(d tableData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var71 string
-					templ_7745c5c3_Var71, templ_7745c5c3_Err = templ.JoinStringErrs(tableTotal.T(ctx))
+					templ_7745c5c3_Var71, templ_7745c5c3_Err = templ.JoinStringErrs(tableTotal.T(ctx) + " ")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/table.templ`, Line: 221, Col: 59}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/table.templ`, Line: 221, Col: 65}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var71))
 					if templ_7745c5c3_Err != nil {
@@ -1694,7 +1694,7 @@ func cellTmpl(c cellData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		case c.c.Link != "" && c.c.Kind == column.Text && c.c.Mark == "":
+		case c.c.Link != "" && c.c.Kind == column.Text && c.c.Mark == "" && c.c.Amount == nil:
 			templ_7745c5c3_Err = elements.Link(imageLink(c.c.Link), i18n.Static(v.Text)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1735,11 +1735,6 @@ func cellTmpl(c cellData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		case c.c.Amount != nil:
-			templ_7745c5c3_Err = elements.Amount(c.c.Amount).Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
 		default:
 			templ_7745c5c3_Err = valueTmpl(c.c).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -1770,6 +1765,11 @@ func valueTmpl(c tables.Cell) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		v := c.Value
 		switch {
+		case c.Amount != nil:
+			templ_7745c5c3_Err = elements.Amount(c.Amount).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		case blankValue(c):
 			templ_7745c5c3_Err = elements.Empty().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
