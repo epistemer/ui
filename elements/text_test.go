@@ -28,12 +28,12 @@ func TestParagraphAndList(t *testing.T) {
 	if !strings.Contains(got, "data-muted") || !strings.Contains(got, `id="note"`) {
 		t.Errorf("Muted: %s", got)
 	}
-	for _, c := range []templ.Component{Paragraph(nil), Paragraph(i18n.Static(" ")), List()} {
+	for _, c := range []templ.Component{Paragraph(nil), Paragraph(i18n.Static(" ")), List(), List(nil), List(Paragraph(nil), templ.NopComponent)} {
 		if got := text(t, ctx, c); got != "" {
 			t.Errorf("nothing to say wrote %s", got)
 		}
 	}
-	if got := text(t, ctx, List(Text(i18n.Static("a")), Text(i18n.Static("b")))); strings.Count(got, "<li>") != 2 {
+	if got := text(t, ctx, List(Text(i18n.Static("a")), nil, Text(i18n.Static("b")))); strings.Count(got, "<li>") != 2 {
 		t.Errorf("List: %s", got)
 	}
 }

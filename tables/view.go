@@ -53,6 +53,7 @@ type Head struct {
 	Desc     bool
 	Link     templ.SafeURL // sorts by it next
 	ID       string        // "<table>-sort-<name>"
+	RowLabel bool          // its text names the row (Rows only)
 }
 
 // Row is one row.
@@ -180,9 +181,10 @@ func (st *State[R]) base(withChips bool) View[R] {
 		CaptionID: t.name + "-caption", StatusID: t.name + "-status",
 		Label: t.label,
 		URL:   st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
-		Own:   []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
+		Own:   []string{t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
 	}
-	if slices.ContainsFunc(t.cols, func(c Column[R]) bool { return c.searchable }) {
+	if t.searches() {
+		v.Own = append([]string{t.param("q")}, v.Own...)
 		v.Search = Search{Name: t.param("q"), Text: st.search}
 	}
 	if t.export {
@@ -241,7 +243,10 @@ func (st *State[R]) base(withChips bool) View[R] {
 		}
 	}
 	if st.active() {
-		clear := map[string]string{t.param("q"): ""}
+		clear := map[string]string{}
+		if t.searches() {
+			clear[t.param("q")] = ""
+		}
 		for _, f := range st.filters {
 			for _, p := range f.params(t) {
 				clear[p] = ""
@@ -461,7 +466,7 @@ func (t *Table[R]) Rows(ctx context.Context, rows []R) View[R] {
 	v := View[R]{ID: t.ID(), CaptionID: t.name + "-caption", Label: t.label}
 	for _, c := range t.cols {
 		if !c.hidden {
-			v.Columns = append(v.Columns, Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind})
+			v.Columns = append(v.Columns, Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind, RowLabel: c.c.Name == t.labelColumn()})
 		}
 	}
 	for _, r := range rows {

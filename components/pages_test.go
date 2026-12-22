@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -108,6 +110,9 @@ func TestForm(t *testing.T) {
 		if f.Submit(r.Context(), r) {
 			t.Fatal("an empty required field submitted")
 		}
+		got := rendered(t, refusing(), Form(saveToy.To(post), f))
+		wants(t, got, `aria-invalid="true"`) // the field says it, and nothing above does
+		lacks(t, got, "ui-alert")
 		f.Fail(errors.Key("test.taken", "another toy has this name", errors.Conflict))
 		wants(t, rendered(t, refusing(), Form(saveToy.To(post), f)), "ui-alert", "another toy has this name", `aria-invalid="true"`)
 	})
@@ -142,11 +147,19 @@ func TestForm(t *testing.T) {
 		wants(t, rendered(t, refusing(), Form(del.To(post), nameForm())), `data-tone="danger"`, `data-ui-confirm="Delete it?"`)
 		got := rendered(t, refusing(), Form(del.To(post).Unless(errors.Key("test.sold", "it is sold", errors.Conflict)), nameForm()))
 		wants(t, got, `aria-disabled="true"`, "it is sold")
-		lacks(t, got, `type="submit"`)
+		// Enter in the field presses the first submit button, which refuses.
+		if at := strings.Index(got, `<button type="submit" disabled hidden>`); at < 0 || strings.Count(got, `type="submit"`) != 1 {
+			t.Errorf("an unavailable form can be submitted: %s", got)
+		}
 	})
 	t.Run("the address stays the action's", func(t *testing.T) {
 		got := rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(templ.Attributes{"action": "/elsewhere", "id": "toy"}))
 		wants(t, got, `action="/toys/new"`, `id="toy"`)
+		at := templ.Attributes{"hx-post": "/elsewhere", "hx-target": "#other", "hx-delete": "/toys/1"}
+		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(at)), "/elsewhere", "/toys/1")
+		got = rendered(t, refusing(), Form(saveToy.To(post), nameForm()).InDialog(true).Attrs(at))
+		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
+		lacks(t, got, "/elsewhere", "#other")
 	})
 	t.Run("what no form can send panics", func(t *testing.T) {
 		mustPanic(t, "GET or POST", func() { rendered(t, refusing(), Form(saveToy.To(methodLink{"/toys/1", "DELETE"}), nameForm())) })
@@ -207,6 +220,35 @@ func TestRows(t *testing.T) {
 func TestRowsSelectableNeedsALabel(t *testing.T) {
 	tv := TableOf(tables.New("kinds", toyID, tables.Col(toyKind)).Label(i18n.Static("Kinds")))
 	mustPanic(t, "no row label", func() { rendered(t, refusing(), tv.Rows([]toy{{ID: 1}}).Selectable()) })
+	mustPanic(t, "no row label", func() { rendered(t, refusing(), tv.Rows(nil).Selectable()) }) // before there is a row
+}
+
+// A row action's answer has the shape of the rows it goes into.
+func TestARowOfRows(t *testing.T) {
+	tv := TableOf(toysTable())
+	bear := toy{ID: 1, Name: "Bear", Kind: "tin"}
+	rows := tv.Rows([]toy{bear}).Selectable("1")
+	page, row := rendered(t, refusing(), rows), rendered(t, refusing(), rows.Row(bear))
+	if !strings.Contains(page, row) {
+		t.Errorf("the row alone isn't the row in the table:\n%s\n%s", row, page)
+	}
+	wants(t, row, `type="checkbox"`, "checked", `id="`+rows.RowID("1")+`"`)
+	lacks(t, rendered(t, refusing(), tv.Rows(nil).Row(bear)), "checkbox")
+
+	// Under a key a record can be on the page twice: no id repeats.
+	keyed := rows.Key("chosen")
+	if keyed.RowID("1") == rows.RowID("1") {
+		t.Error("a key doesn't set its rows' ids apart")
+	}
+	both := page + rendered(t, refusing(), keyed)
+	seen := map[string]bool{}
+	for _, m := range regexp.MustCompile(`\bid="([^"]+)"`).FindAllStringSubmatch(both, -1) {
+		if seen[m[1]] {
+			t.Errorf("the id %s is there twice", m[1])
+		}
+		seen[m[1]] = true
+	}
+	wants(t, rendered(t, refusing(), keyed.Row(bear)), `id="`+keyed.RowID("1")+`"`)
 }
 
 func TestATableWithNothingToSearchHasNoSearchBox(t *testing.T) {
@@ -215,4 +257,11 @@ func TestATableWithNothingToSearchHasNoSearchBox(t *testing.T) {
 	got := rendered(t, r.Context(), TableOf(tb).Page(tb.Bind(r).Page([]toy{{ID: 1, Name: "Bear"}}, 1)))
 	lacks(t, got, `type="search"`, "ui-table-tools", "Search")
 	wants(t, got, `id="toys-state"`)
+
+	// Nor does it take the q of another search on the page for its own.
+	r = httptest.NewRequest(http.MethodGet, "/toys?q=bear", nil).WithContext(refusing())
+	v := toysTable().Bind(r).Page([]toy{{ID: 1, Name: "Bear"}}, 1)
+	if slices.Contains(v.Own, "q") || !slices.Contains(v.Hidden, [2]string{"q", "bear"}) || v.Clear != "" {
+		t.Errorf("another search's q: own %v, hidden %v, clear %q", v.Own, v.Hidden, v.Clear)
+	}
 }
