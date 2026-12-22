@@ -31,6 +31,14 @@ All notable changes to this module. The format follows
   ([ADR 0022](docs/adr/0022-markdown.md)). New keys:
   `ui.elements.markdown.code` and `ui.elements.markdown.table`.
 
+### Fixed
+- `Column.Link` on an integer, number, bool, date, time or enum column: the
+  cell was a dash, with no link. The link now holds the value as its column
+  shows it.
+- The key beside `components.QR(…).Secret` keeps its order on a right-to-left
+  page, isn't offered for translation, and is selected by one click in Safari
+  too.
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendment A17, ui#79):

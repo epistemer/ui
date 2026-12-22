@@ -4,6 +4,20 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A link on a column that isn't text, and a QR code's key
+
+- **Fixed:** a cell of a linked integer, number, bool, date, time or enum
+  column was a dash. How it got in: the link took the value's `Text`, which
+  only a text column fills; why nothing caught it: every linked column in the
+  tests, the stories and the shop is a text one. The new test links a column
+  of every kind, and fails without the fix (checked).
+- **Fixed:** the key beside a QR code had no `dir`, and its one-click select
+  no Safari prefix. How it got in: both were seen only when `Secret` (A20)
+  drew the same kind of value; why nothing caught it: the stories hold a
+  left-to-right page's key alone, and no check knows which CSS properties
+  Safari still wants a prefix for. The markup is tested now. Not checked in
+  Safari.
+
 ## 2026-12-22 — A21: text in Markdown
 
 - **Approved by epistemer** (2026-12-22). **Landed:** `elements.Markdown`

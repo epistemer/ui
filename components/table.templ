@@ -250,7 +250,13 @@ templ cellTmpl(c cellData) {
 		case (c.c.Kind == column.Date || c.c.Kind == column.Time) && v.Time.IsZero() && v.Text != "":
 			@elements.Text(i18n.Static(v.Text))
 		case c.c.Link != "":
-			@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
+			if c.c.Kind == column.Text {
+				@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
+			} else {
+				<a class="ui-link" href={ c.c.Link }>
+					@valueTmpl(c.c)
+				</a>
+			}
 		case c.c.Src != "" && c.c.Zoom:
 			@elements.ImageOf(imageLink(c.c.Src), c.c.Alt).Zoom()
 		case c.c.Src != "":
@@ -267,15 +273,24 @@ templ cellTmpl(c cellData) {
 					}
 				}
 			</span>
-		case c.c.Kind == column.Integer || c.c.Kind == column.Number:
-			@elements.Text(i18n.Static(numberText(c.c)))
-		case c.c.Kind == column.Bool:
+		default:
+			@valueTmpl(c.c)
+	}
+}
+
+// valueTmpl is a cell's value as its kind is shown, with or without a link.
+templ valueTmpl(c tables.Cell) {
+	{{ v := c.Value }}
+	switch {
+		case c.Kind == column.Integer || c.Kind == column.Number:
+			@elements.Text(i18n.Static(numberText(c)))
+		case c.Kind == column.Bool:
 			@elements.Bool(v.Bool)
-		case c.c.Kind == column.Date:
+		case c.Kind == column.Date:
 			@elements.Date(v.Time)
-		case c.c.Kind == column.Time:
+		case c.Kind == column.Time:
 			@elements.DateTime(v.Time)
-		case c.c.Kind == column.Enum:
+		case c.Kind == column.Enum:
 			@elements.Enum(v.Enum)
 		default:
 			@elements.Text(i18n.Static(v.Text))

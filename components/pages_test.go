@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -215,6 +216,37 @@ func TestRows(t *testing.T) {
 	wants(t, got, `checked name="selected" type="checkbox" value="2"`, `name="selected" type="checkbox" value="1"`)
 	lacks(t, got, `form="`, `checked name="selected" type="checkbox" value="1"`)
 	lacks(t, rendered(t, refusing(), tv.Rows(nil).Selectable()), "checkbox")
+}
+
+// TestLinkOnEveryKind: a linked column of any kind shows its value in the
+// link, as it would without one.
+func TestLinkOnEveryKind(t *testing.T) {
+	day := time.Date(2026, 12, 22, 9, 30, 0, 0, time.UTC)
+	for name, c := range map[string]struct {
+		kind  column.Kind
+		value column.Value
+		shows string
+	}{
+		"text":    {column.Text, column.Value{Text: "Bear"}, "Bear"},
+		"integer": {column.Integer, column.Value{Int: 1001}, "1001"},
+		"number":  {column.Number, column.Value{Text: "12.50"}, "12.50"},
+		"bool":    {column.Bool, column.Value{Bool: true}, "ui-bool"},
+		"date":    {column.Date, column.Value{Time: day}, `datetime="2026-12-22"`},
+		"time":    {column.Time, column.Value{Time: day}, "2026-12-22 09:30"},
+		"enum":    {column.Enum, column.Value{Enum: kind("wood")}, "wood"},
+	} {
+		col := column.Column[toy]{Name: "it", Label: i18n.Key("t.it", "It"), Kind: c.kind, Get: func(toy) column.Value { return c.value }}
+		if c.kind == column.Enum {
+			col.Options = []option.SelectOption{kind("wood")}
+		}
+		tv := TableOf(tables.New("toys", toyID, tables.Col(col).Link(func(toy) ui.Link { return ui.URL("/toys/1") })).Label(i18n.Static("Toys")))
+		got := rendered(t, refusing(), tv.Rows([]toy{{ID: 1}}))
+		_, in, ok := strings.Cut(got, `<a class="ui-link" href="/toys/1">`)
+		in, _, _ = strings.Cut(in, "</a>")
+		if !ok || !strings.Contains(in, c.shows) {
+			t.Errorf("%s: the link holds %q, want %s in it", name, in, c.shows)
+		}
+	}
 }
 
 func TestRowsSelectableNeedsALabel(t *testing.T) {
