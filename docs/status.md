@@ -4,6 +4,18 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A21: text in Markdown
+
+- **Approved by epistemer** (2026-12-22). **Landed:** `elements.Markdown`
+  ([markdown-interface.md](markdown-interface.md)). goldmark reads the text
+  and ui writes the markup ([ADR 0022](adr/0022-markdown.md)).
+- **Decided for epistemer, overturnable:** goldmark in the root module, not a
+  nested one: an app that never calls `Markdown` pays 96 KiB and a line in
+  its go.mod. Limits on hostile texts, which stock goldmark takes seconds or
+  hundreds of megabytes over. Images are links. Headings have no ids.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A20: a secret shown one time
 
 - **Approved by epistemer** (2026-12-22). **Landed:** `components.Secret` and

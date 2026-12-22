@@ -901,6 +901,7 @@ entry in status.md.
 | A18 | 2026-12-22 | visual-interface.md §5; [pages-interface.md](pages-interface.md) §4A | Long text: `elements.Prose`, with `Lang` and `Attrs`. Approved by epistemer on 2026-12-22. Additive |
 | A19 | 2026-12-22 | server-state-interface.md §3, §4.1; [totals-interface.md](totals-interface.md) | A row of totals under a table: `Column.Total`, `View.Totals`, `View.Foot` with `Foot`, `Head.Total`, `Cell.Blank`, [ADR 0021](adr/0021-totals.md). Approved by epistemer on 2026-12-22. Additive |
 | A20 | 2026-12-22 | visual-interface.md §7; [secret-interface.md](secret-interface.md) | A key shown one time, with a copy button: `components.Secret`. Approved by epistemer on 2026-12-22. Additive |
+| A21 | 2026-12-22 | visual-interface.md §5; [markdown-interface.md](markdown-interface.md) | A text written in Markdown: `elements.Markdown`, with `Lang` and `Attrs`, read by goldmark, [ADR 0022](adr/0022-markdown.md). Approved by epistemer on 2026-12-22. Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

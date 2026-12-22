@@ -22,6 +22,14 @@ All notable changes to this module. The format follows
   [secret-interface.md](docs/secret-interface.md)): a new key or password,
   shown one time, with a copy button that says "Copied" only once the browser
   has copied, and selects the value where it can't.
+- **`elements.Markdown(text).Lang(code)`** (amendment A21,
+  [markdown-interface.md](docs/markdown-interface.md)): a text kept as data
+  and written in Markdown, such as an API's document, with headings one level
+  down, lists, tables, code, quotes and links. HTML in it shows as typed,
+  images are links, and an address `ui.Link` refuses is text. ui's go.mod
+  gains `github.com/yuin/goldmark` v1.8.8, which only reads the text
+  ([ADR 0022](docs/adr/0022-markdown.md)). New keys:
+  `ui.elements.markdown.code` and `ui.elements.markdown.table`.
 
 ## [v0.12.0] - 2026-12-22
 
