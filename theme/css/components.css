@@ -293,11 +293,49 @@
 	color: var(--ui-color-text-muted);
 }
 
-.ui-qr-secret {
+/* A key as text: beside a QR code, and in a Secret. */
+.ui-qr-secret,
+.ui-secret-value {
 	font-family: var(--ui-font-mono);
 	color: var(--ui-color-text);
 	overflow-wrap: anywhere;
 	user-select: all;
+}
+
+/* A new key or password, shown one time (A20). */
+.ui-secret {
+	display: grid;
+	gap: var(--ui-space-1);
+}
+
+.ui-secret-label {
+	font-weight: 600;
+}
+
+/* The button follows the value, or goes under a long one. */
+.ui-secret-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-2);
+}
+
+.ui-secret-value {
+	min-inline-size: 0;
+	padding-block: var(--ui-space-2);
+	padding-inline: var(--ui-space-3);
+	border: 1px solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
+	background-color: var(--ui-color-surface);
+	/* Spaces and line ends are part of the value: a selection copies what
+	   is drawn. */
+	white-space: pre-wrap;
+	-webkit-user-select: all; /* Safari has no other */
+}
+
+.ui-secret-status {
+	margin: 0;
+	color: var(--ui-color-text-muted);
 }
 
 /* A page's form and its last row (A17). */

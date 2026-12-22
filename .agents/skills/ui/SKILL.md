@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A19, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A20, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -381,6 +381,20 @@ element asks first; render `ConfirmDialog()` once per page (the shells do).
 code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
 toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`.
+
+**A key shown one time** (A20, docs/secret-interface.md):
+`components.Secret(label, key)`: the label, the key in fixed-width text and a
+copy button. Without script it is text to select. A blank label or value
+panics.
+- Render it in the answer to the POST that made it, with
+  `w.Header().Set("Cache-Control", "no-store")`. Never redirect with the
+  value, and never put it in an address, a flash, a toast or a log. Store
+  only its hash.
+- Make the key with a form: a `Dialog()` action whose form posts with
+  `.InDialog(components.InActionDialog(r))`, or a page. A POST action in
+  `ActionButtons` or a menu swaps nothing in, so its key would be lost.
+- A value that can be read again is a `DetailRow`; an authenticator's key is
+  `QR(…).Secret(…)`. The handler to copy is the toy shop's `newStoreKey`.
 
 **Layout.**
 

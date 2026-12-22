@@ -18,6 +18,10 @@ All notable changes to this module. The format follows
   of such a table panics when `Totals` was forgotten. New with it:
   `View.Foot`, `tables.Foot`, `Head.Total`, `Cell.Blank` and the key
   `ui.components.table.total`.
+- **`components.Secret(label, value)`** (amendment A20,
+  [secret-interface.md](docs/secret-interface.md)): a new key or password,
+  shown one time, with a copy button that says "Copied" only once the browser
+  has copied, and selects the value where it can't.
 
 ### Changed
 - A column's `Amount`, `Link` and `Image` functions aren't called for a null
