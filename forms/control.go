@@ -308,8 +308,8 @@ func (c Control) Children() iter.Seq[Control] {
 }
 
 // Template returns a list's blank row, built at IndexPlaceholder, for a
-// client to clone. It is built on first use, so like the rest of a form
-// it is not safe for concurrent use.
+// client to clone. Form.List builds it when the list is declared; like the
+// rest of a form it is not safe for concurrent use.
 func (c Control) Template() (Control, bool) {
 	if c.l == nil {
 		return Control{}, false
