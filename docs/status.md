@@ -62,8 +62,17 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   places: filter, sort and CSV are exact up to 15 significant digits. The
   filter's ends are a float64, so past that they can be off by the last
   digit; sort and CSV stay exact.
+- **Fixed in review, before it merged:** words on both sides of a `U+2028`,
+  `U+2029`, `\v` or `U+0085` ran together; `Lang` wrote any string into
+  `lang`; `ar-Latn` took Arabic's direction; the toy shop drew an empty row
+  for a note of spaces. How it got in: the line ends were those a browser
+  posts for typed text, and the code was taken as the app's own locale code,
+  though the text and the code are both data somebody else wrote. Why nothing
+  caught it: the tests held only text and codes that a careful writer types.
+  They now hold every line end Unicode has, and codes that aren't language
+  tags.
 - **Not checked in a browser:** this session had none.
-- **Next:** the cross-model review.
+- **Next:** the cross-model review of these fixes.
 
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 

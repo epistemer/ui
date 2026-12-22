@@ -3,6 +3,7 @@ package toyshop
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/epistemer/i18n"
 
@@ -62,7 +63,7 @@ templ orderPage(o OrderListView, items []actions.Item) {
 				@components.DetailRow(i18n.Static("Total")) {
 					@elements.Amount(money(o))
 				}
-				if o.Note != "" {
+				if strings.TrimSpace(o.Note) != "" {
 					@components.DetailRow(i18n.Static("Note")) {
 						@elements.Prose(o.Note).Lang(o.NoteLang)
 					}
