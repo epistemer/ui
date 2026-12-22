@@ -1,0 +1,219 @@
+<ui-table class="ui-table" data-ui-own="q sort page size size.was" data-ui-selected="%d selected" id="stock">
+  <p class="ui-table-status ui-visually-hidden" id="stock-status" role="status"></p>
+  <form action="/shop/stock" class="" hx-get="/shop/stock" hx-push-url="true" hx-select="#stock" hx-swap="outerHTML" hx-sync="#stock:replace" hx-target="#stock" id="stock-state" method="get" novalidate=""></form>
+  <div class="ui-table-results" data-ui-status="6–10 of 12" data-ui-url="/shop/stock?page=2" id="stock-results">
+    <div aria-labelledby="stock-caption" class="ui-table-scroll" role="region" tabindex="0">
+      <table class="ui-table-grid">
+        <caption id="stock-caption">
+          Stock
+        </caption>
+        <thead>
+          <tr>
+            <th data-kind="text" scope="col">
+              Name
+            </th>
+            <th data-kind="number" scope="col">
+              Stock
+            </th>
+            <th data-kind="bool" scope="col">
+              Electric
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="stock-row-6">
+            <td data-kind="text" id="stock-row-6-label">
+              <span class="ui-text">
+                Drum
+              </span>
+            </td>
+            <td data-kind="number">
+              <span class="ui-text">
+                5
+              </span>
+            </td>
+            <td data-kind="bool">
+              <span class="ui-bool" data-value="false">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M18 6 6 18"></path>
+                  <path d="m6 6 12 12"></path>
+                </svg>
+                <span class="ui-visually-hidden">
+                  No
+                </span>
+              </span>
+            </td>
+          </tr>
+          <tr id="stock-row-7">
+            <td data-kind="text" id="stock-row-7-label">
+              <span class="ui-text">
+                Yo-yo
+              </span>
+            </td>
+            <td data-kind="number">
+              <span class="ui-text">
+                42
+              </span>
+            </td>
+            <td data-kind="bool">
+              <span class="ui-bool" data-value="false">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M18 6 6 18"></path>
+                  <path d="m6 6 12 12"></path>
+                </svg>
+                <span class="ui-visually-hidden">
+                  No
+                </span>
+              </span>
+            </td>
+          </tr>
+          <tr id="stock-row-8">
+            <td data-kind="text" id="stock-row-8-label">
+              <span class="ui-text">
+                Blocks
+              </span>
+            </td>
+            <td data-kind="number">
+              <span class="ui-text">
+                19
+              </span>
+            </td>
+            <td data-kind="bool">
+              <span class="ui-bool" data-value="true">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M20 6 9 17l-5-5"></path>
+                </svg>
+                <span class="ui-visually-hidden">
+                  Yes
+                </span>
+              </span>
+            </td>
+          </tr>
+          <tr id="stock-row-9">
+            <td data-kind="text" id="stock-row-9-label">
+              <span class="ui-text">
+                Car
+              </span>
+            </td>
+            <td data-kind="number">
+              <span class="ui-text">
+                56
+              </span>
+            </td>
+            <td data-kind="bool">
+              <span class="ui-bool" data-value="false">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M18 6 6 18"></path>
+                  <path d="m6 6 12 12"></path>
+                </svg>
+                <span class="ui-visually-hidden">
+                  No
+                </span>
+              </span>
+            </td>
+          </tr>
+          <tr id="stock-row-10">
+            <td data-kind="text" id="stock-row-10-label">
+              <span class="ui-text">
+                Doll
+              </span>
+            </td>
+            <td data-kind="number">
+              <span class="ui-text">
+                33
+              </span>
+            </td>
+            <td data-kind="bool">
+              <span class="ui-bool" data-value="false">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M18 6 6 18"></path>
+                  <path d="m6 6 12 12"></path>
+                </svg>
+                <span class="ui-visually-hidden">
+                  No
+                </span>
+              </span>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">
+              Total
+            </th>
+            <td data-kind="number">
+              <span class="ui-text">
+                342
+              </span>
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <nav aria-label="Pages of Stock" class="ui-pagination">
+      <p class="ui-pagination-range">
+        6–10 of 12
+      </p>
+      <ul class="ui-pagination-pages">
+        <li>
+          <button class="ui-pagination-end" form="stock-state" id="stock-page-first" name="page" type="submit" value="1">
+            First
+          </button>
+        </li>
+        <li>
+          <button class="ui-pagination-end" form="stock-state" id="stock-page-prev" name="page" type="submit" value="1">
+            Previous
+          </button>
+        </li>
+        <li>
+          <button class="ui-pagination-page" form="stock-state" id="stock-page-1" name="page" type="submit" value="1">
+            <span class="ui-visually-hidden">
+              Page 1
+            </span>
+            <span aria-hidden="true">
+              1
+            </span>
+          </button>
+        </li>
+        <li>
+          <button aria-current="page" class="ui-pagination-page" form="stock-state" id="stock-page-2" name="page" type="submit" value="2">
+            <span class="ui-visually-hidden">
+              Page 2
+            </span>
+            <span aria-hidden="true">
+              2
+            </span>
+          </button>
+        </li>
+        <li>
+          <button class="ui-pagination-page" form="stock-state" id="stock-page-3" name="page" type="submit" value="3">
+            <span class="ui-visually-hidden">
+              Page 3
+            </span>
+            <span aria-hidden="true">
+              3
+            </span>
+          </button>
+        </li>
+        <li>
+          <button class="ui-pagination-end" form="stock-state" id="stock-page-next" name="page" type="submit" value="3">
+            Next
+          </button>
+        </li>
+        <li>
+          <button class="ui-pagination-end" form="stock-state" id="stock-page-last" name="page" type="submit" value="3">
+            Last
+          </button>
+        </li>
+      </ul>
+      <p class="ui-pagination-sizes">
+        <label for="stock-size">
+          Rows a page
+        </label>
+        <input class="ui-input ui-pagination-size-input" form="stock-state" id="stock-size" inputmode="numeric" max="5" min="1" name="size" type="number" value="5">
+        <input form="stock-state" name="size.was" type="hidden" value="5">
+      </p>
+    </nav>
+  </div>
+</ui-table>

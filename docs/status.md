@@ -4,6 +4,20 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A19: a table's totals
+
+- **Approved by epistemer** (2026-12-22): `Total()` on a column and
+  `Totals(sum)` on the page's view. **Landed** as
+  [totals-interface.md](totals-interface.md) and [ADR
+  0021](adr/0021-totals.md) say; the toy shop's orders total their amount.
+- **Decided for epistemer, overturnable:** a forgotten `Totals` panics at
+  render; `Foot` holds the row of sums beside its cells, since a custom cell
+  is a function of a row; the foot doesn't stick.
+- **A trap for the app, written down:** a state is a listing source with the
+  page's limit and offset. A query of sums built from it has to clear both.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A18: long text
 
 - **Approved by epistemer** (2026-12-22, "Yes, all eight"), on the terms that

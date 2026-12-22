@@ -142,7 +142,11 @@ func (a *App) orders(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		ov = st.Page(rows, total)
+		sum, err := a.Store.SumOrderListView(r.Context(), st)
+		if err != nil {
+			return err
+		}
+		ov = st.Page(rows, total).Totals(sum)
 	} else {
 		ov = st.Rejected()
 	}
@@ -196,7 +200,8 @@ func (a *App) delete(w http.ResponseWriter, r *http.Request) error {
 		http.NotFound(w, r)
 		return nil
 	}
-	return components.Reply(w, r).Toast(deleted).Remove(Orders.RowID(r.PathValue("id"))).Else(OrdersRoute())
+	// Refresh, not Remove: the orders' total changes with the row (A19).
+	return components.Reply(w, r).Toast(deleted).Refresh(Orders.ID()).Else(OrdersRoute())
 }
 
 func reassignForm() (*forms.Form, *forms.Field[string]) {

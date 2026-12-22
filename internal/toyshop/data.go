@@ -306,6 +306,23 @@ func (s *Store) ListOrderListView(_ context.Context, src listing.Source) ([]Orde
 	return rows, total, nil
 }
 
+// SumOrderListView is a row of sums over every order src's search and
+// filters select, for the orders' foot (A19): its Total, and nothing else.
+// The app writes such a query itself. src asks for a page, so its limit and
+// offset go first: a sum with them would be the page's.
+func (s *Store) SumOrderListView(_ context.Context, src listing.Source) (OrderListView, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	q := src.ListingQuery()
+	q.Limit, q.Offset = 0, 0
+	rows, _ := apply(s.orders, orderCols, q)
+	var sum OrderListView
+	for _, o := range rows {
+		sum.Total += o.Total
+	}
+	return sum, nil
+}
+
 // ListToyListView is the generated List method of the toys' view.
 func (s *Store) ListToyListView(_ context.Context, src listing.Source) ([]ToyListView, int64, error) {
 	s.mu.Lock()

@@ -11,6 +11,13 @@ All notable changes to this module. The format follows
   in paragraphs, all of it escaped; `Lang(code)` gives it its own language
   and direction (amendment A18, [pages-interface.md](docs/pages-interface.md)
   §4A).
+- **Totals** (amendment A19, [totals-interface.md](docs/totals-interface.md)):
+  `tables.Column.Total` and `tables.View.Totals(sum)` give a table a foot,
+  with each total in its column's own format. The app's query adds up, over
+  every page; ui never does, and the CSV has no total line. A page with rows
+  of such a table panics when `Totals` was forgotten. New with it:
+  `View.Foot`, `tables.Foot`, `Head.Total`, `Cell.Blank` and the key
+  `ui.components.table.total`.
 
 ## [v0.12.0] - 2026-12-22
 
