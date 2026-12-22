@@ -48,6 +48,7 @@ func CustomerSearchRoute() route       { return get("/customers/search") }
 func ProductSearchRoute() route        { return get("/products/search") }
 func FileRoute(key string) route       { return get("/files/%s", key) }
 func OrdersRoute() route               { return get("/orders") }
+func ToysExport() route                { return post("/toys/export") }
 func StoreKeyNew() route               { return get("/keys/new") }
 func StoreKeyNewPost() route           { return post("/keys/new") }
 
@@ -75,6 +76,7 @@ var (
 	Ship     = actions.New(i18n.Key("page.orders.ship", "Mark shipped")).Primary().Confirm(i18n.Key("page.orders.ship_question", "Mark the selected orders shipped?"))
 	Tag      = actions.New(i18n.Key("page.orders.tag", "Tag")).Dialog()
 
+	ExportToys  = actions.New(i18n.Key("page.toys.export", "Export toys")).Icon(icons.Download())
 	NewStoreKey = actions.New(i18n.Key("page.keys.new", "New store key")).Dialog()
 
 	// Each form's submit is an action too, behind the same gate.
@@ -129,6 +131,7 @@ var Toys = tables.New("toys", tc.ID,
 ).
 	Label(i18n.Key("page.toys.title", "Toys")).
 	Sizes(5, 10).
+	ExportAs(func(context.Context) actions.Bound { return ExportToys.To(ToysExport()) }).
 	Prefixed()
 
 // Chosen is the orders a bulk form is about: a few rows the handler

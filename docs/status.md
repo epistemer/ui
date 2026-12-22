@@ -4,6 +4,20 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A22: an export that is an action
+
+- **Approved by epistemer** (2026-12-22), and then that the file is saved
+  first. **Landed:** `ExportAs`, `ExportItem` and `WriteFile`
+  ([export-interface.md](export-interface.md), [ADR
+  0023](adr/0023-export-actions.md)); the toy shop's toys export this way.
+- **Decided for epistemer, overturnable:** a table has this or `Exportable`,
+  not both; the action has to post, so no `Dialog` before an export yet.
+- **`WriteCSV` and `WriteFile` share their code**; `WriteCSV`'s tests passed
+  unchanged.
+- **Not checked in a browser:** this session had none. That the page stays
+  when it is led to a file is how browsers treat an attachment.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A link on a column that isn't text, and a QR code's key
 
 - **Fixed:** a cell of a linked integer, number, bool, date, time or enum

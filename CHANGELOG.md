@@ -30,6 +30,12 @@ All notable changes to this module. The format follows
   gains `github.com/yuin/goldmark` v1.8.8, which only reads the text
   ([ADR 0022](docs/adr/0022-markdown.md)). New keys:
   `ui.elements.markdown.code` and `ui.elements.markdown.table`.
+- **`Table.ExportAs(action)`** (amendment A22,
+  [export-interface.md](docs/export-interface.md)): a table's CSV export
+  through an action, for one that is recorded, has a permission of its own or
+  asks first. The action's address carries the table's search, filters and
+  sort. `State.WriteFile(w, list)` writes the file to any writer, to save it
+  and lead to it with `Reply`'s `Go`. New with it: `View.ExportItem`.
 
 ### Changed
 - A column's `Amount`, `Link` and `Image` functions aren't called for a null

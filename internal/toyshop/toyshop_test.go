@@ -309,6 +309,50 @@ func TestOrdersExport(t *testing.T) {
 	}
 }
 
+// TestToysExport: the action saves the file of what the page shows, and leads
+// to it, with script and without (A22).
+func TestToysExport(t *testing.T) {
+	h, s := server(t)
+	html := do(h, "GET", "/shop/orders?q=layla&toys.electric=true&toys.sort=-stock&toys.size=5", "", nil).Body.String()
+	_, button, _ := strings.Cut(html, `<div class="ui-table-export">`)
+	button, _, _ = strings.Cut(button, "</div>")
+	at := regexp.MustCompile(`formaction="([^"]+)"`).FindStringSubmatch(button)
+	if at == nil || !strings.Contains(button, `id="toys-export"`) || !strings.Contains(button, `hx-post="`+at[1]+`"`) {
+		t.Fatalf("no export button:\n%s", button)
+	}
+	address := strings.ReplaceAll(at[1], "&amp;", "&")
+	if address != "/shop/toys/export?toys.electric=true&toys.sort=-stock" {
+		t.Errorf("address %q", address)
+	}
+	for name, c := range map[string]struct {
+		headers map[string]string
+		code    int
+		leads   string
+	}{"script": {hx, 204, "HX-Redirect"}, "no script": {nil, 303, "Location"}} {
+		w := do(h, "POST", address, "", c.headers)
+		file := do(h, "GET", w.Header().Get(c.leads), "", nil)
+		if w.Code != c.code || file.Code != 200 || file.Header().Get("Content-Disposition") != `attachment; filename="toys.csv"` {
+			t.Fatalf("%s: %d %v, then %d %v", name, w.Code, w.Header(), file.Code, file.Header())
+		}
+		lines := strings.Split(strings.TrimSuffix(file.Body.String(), "\r\n"), "\r\n")
+		want := 0
+		for _, toy := range s.toys {
+			if toy.Electric {
+				want++
+			}
+		}
+		if len(lines)-1 != want || want == 0 {
+			t.Errorf("%s: %d toys in the file, want %d", name, len(lines)-1, want)
+		}
+	}
+	if w := do(h, "POST", "/shop/toys/export?toys.stock.from=x", "", hx); w.Code != 422 || !strings.Contains(w.Body.String(), `data-tone="danger"`) {
+		t.Errorf("rejected: %d %s", w.Code, w.Body.String())
+	}
+	if w := do(h, "GET", "/shop/files/export-guess", "", nil); w.Code != 404 {
+		t.Errorf("a guessed key: %d", w.Code)
+	}
+}
+
 func postMultipart(h http.Handler, target string, fields [][2]string, files []struct {
 	field, name string
 	data        []byte

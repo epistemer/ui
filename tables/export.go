@@ -7,33 +7,59 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
+
+	"github.com/epistemer/ui/actions"
 )
 
 // The CSV export (amendment A16, ADR 0019, neozp#28).
 
 var (
-	// ErrNotExportable is WriteCSV on a table that isn't Exportable.
+	// ErrNotExportable is WriteCSV on a table that isn't Exportable, or
+	// WriteFile on one that has no ExportAs either.
 	ErrNotExportable = errors.Key("errors.tables.not_exportable", "this table can't be exported", errors.Invalid)
-	// ErrExportRejected is WriteCSV on a state that isn't valid: answer
-	// it as the page does, with Answer and Rejected.
+	// ErrExportRejected is WriteCSV or WriteFile on a state that isn't
+	// valid: answer it as the page does, with Answer and Rejected, or an
+	// action with Reply's Fail.
 	ErrExportRejected = errors.Key("errors.tables.export_rejected", "the filters aren't valid", errors.Invalid)
 )
 
-// exportBatch is how many rows WriteCSV asks list for at a time.
+// exportBatch is how many rows an export asks list for at a time.
 const exportBatch = 1000
 
 // Exportable offers the table as a CSV file: every row its search and
 // filters select, in its sort, with the columns it shows. The view's
 // Export link asks for it, and WriteCSV writes it.
 func (t *Table[R]) Exportable() *Table[R] { t.builder("Exportable"); t.export = true; return t }
+
+// ExportAs offers the same file through an action (amendment A22), for an
+// export that is recorded, needs a permission of its own or asks a question
+// first, none of which Exportable's link can do. The view's ExportItem is
+// the action where that link would be, and its address carries the table's
+// search, filters and sort, so the handler binds the table to its own
+// request, writes the file with WriteFile, saves it and leads to it:
+//
+//	st := Payments.Bind(r)
+//	err := st.WriteFile(file, q.ListPaymentView)
+//	…
+//	return components.Reply(w, r).Go(link)
+//
+// f binds the action, in the page's request. The action's link takes
+// another method than GET: a GET changes nothing, and Exportable is that.
+func (t *Table[R]) ExportAs(f func(context.Context) actions.Bound) *Table[R] {
+	t.builder("ExportAs")
+	t.exportAs = f
+	return t
+}
 
 // CSV sets the text a CSV export writes for the column, in place of its
 // value. An Amount column over an integer (minor units) needs it, since
@@ -51,6 +77,107 @@ func (t *Table[R]) exportParam() string { return t.param("export.as") }
 // same permission check as the page.
 func (st *State[R]) Exporting() bool {
 	return st.t.export && st.rawExport == "csv"
+}
+
+// exportItem is ExportAs's action for the rows the state selects, or nil
+// when the gate, or its own If, leaves it out.
+func (st *State[R]) exportItem() *actions.Item {
+	t := st.t
+	items := actions.Resolve(st.ctx, t.exportAs(st.ctx))
+	if len(items) == 0 {
+		return nil
+	}
+	it := items[0]
+	if it.Kind != actions.Request {
+		panic("tables: " + t.name + ": ExportAs's action " + it.Label.T(st.ctx) + " doesn't post: bind it to a POST link, or offer the file with Exportable")
+	}
+	u, err := url.Parse(string(it.URL))
+	if err != nil {
+		panic("tables: " + t.name + ": ExportAs's address: " + err.Error())
+	}
+	q := u.Query()
+	own := []string{t.param("sort")}
+	if t.searches() {
+		own = append(own, t.param("q"))
+	}
+	for _, f := range st.filters {
+		own = append(own, f.params(t)...)
+	}
+	for _, p := range own {
+		if v, ok := st.query[p]; ok {
+			q[p] = v
+		}
+	}
+	u.RawQuery = q.Encode()
+	it.URL = templ.SafeURL(u.String())
+	return &it
+}
+
+// WriteFile writes the file WriteCSV writes to any writer, such as one that
+// saves it: every row the state's search and filters select, in its sort,
+// asking list for them a thousand at a time. Run it in one read-only,
+// repeatable-read transaction for a file of one moment.
+//
+// It returns every error, so what w holds is the whole file only when it
+// returns nil. It writes nothing when the table has neither ExportAs nor
+// Exportable (ErrNotExportable), the state isn't valid (ErrExportRejected)
+// or the first call to list fails. It is for a request, as Bind is, and ends
+// with it.
+func (st *State[R]) WriteFile(w io.Writer, list func(context.Context, listing.Source) ([]R, int64, error)) error {
+	if !st.t.export && st.t.exportAs == nil {
+		return ErrNotExportable
+	}
+	if !st.valid {
+		return ErrExportRejected
+	}
+	rows, err := st.batch(list, 0)
+	if err != nil {
+		return err
+	}
+	_, err = st.writeRows(w, list, rows)
+	return err
+}
+
+// batch is the export's rows from offset.
+func (st *State[R]) batch(list func(context.Context, listing.Source) ([]R, int64, error), offset int) ([]R, error) {
+	q := st.ListingQuery()
+	q.Limit, q.Offset, q.NoTotal = exportBatch, offset, true
+	rows, _, err := list(st.ctx, q)
+	return rows, err
+}
+
+// writeRows writes the head and every row, of which rows are the first
+// batch, and returns how many rows were read before it ended.
+func (st *State[R]) writeRows(w io.Writer, list func(context.Context, listing.Source) ([]R, int64, error), rows []R) (n int, err error) {
+	out := NewCSVWriter(w)
+	cols := st.t.shown()
+	cells := make([]string, len(cols))
+	for i, c := range cols {
+		cells[i] = c.c.Label.T(st.ctx)
+	}
+	if err := out.Write(cells...); err != nil {
+		return 0, err
+	}
+	for {
+		for _, r := range rows {
+			for i, c := range cols {
+				cells[i] = exportCell(st.ctx, c, r)
+			}
+			if err := out.Write(cells...); err != nil {
+				return n, err
+			}
+		}
+		if err := out.Flush(); err != nil {
+			return n, err
+		}
+		if len(rows) < exportBatch {
+			return n + len(rows), nil
+		}
+		n += len(rows)
+		if rows, err = st.batch(list, n); err != nil {
+			return n, err
+		}
+	}
 }
 
 // WriteCSV writes the file of every row the state's search and filters
@@ -72,14 +199,7 @@ func (st *State[R]) WriteCSV(w http.ResponseWriter, list func(context.Context, l
 	if !st.valid {
 		return ErrExportRejected
 	}
-	base := st.ListingQuery()
-	batch := func(offset int) ([]R, error) {
-		q := base
-		q.Limit, q.Offset, q.NoTotal = exportBatch, offset, true
-		rows, _, err := list(st.ctx, q)
-		return rows, err
-	}
-	rows, err := batch(0)
+	rows, err := st.batch(list, 0)
 	if err != nil {
 		return err
 	}
@@ -90,38 +210,13 @@ func (st *State[R]) WriteCSV(w http.ResponseWriter, list func(context.Context, l
 	h.Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 
-	out := NewCSVWriter(w)
-	cols := t.shown()
-	head := make([]string, len(cols))
-	for i, c := range cols {
-		head[i] = c.c.Label.T(st.ctx)
+	if n, err := st.writeRows(w, list, rows); err != nil {
+		// net/http logs nothing for http.ErrAbortHandler, so the cause is
+		// logged here.
+		slog.ErrorContext(st.ctx, "tables: the CSV export failed after it started", "table", t.name, "rows", n, "err", err)
+		panic(http.ErrAbortHandler)
 	}
-	offset := 0
-	// abort ends a download that has started. net/http logs nothing for
-	// http.ErrAbortHandler, so the cause is logged here.
-	abort := func(err error) {
-		if err != nil {
-			slog.ErrorContext(st.ctx, "tables: the CSV export failed after it started", "table", t.name, "rows", offset, "err", err)
-			panic(http.ErrAbortHandler)
-		}
-	}
-	abort(out.Write(head...))
-	cells := make([]string, len(cols))
-	for {
-		for _, r := range rows {
-			for i, c := range cols {
-				cells[i] = exportCell(st.ctx, c, r)
-			}
-			abort(out.Write(cells...))
-		}
-		abort(out.Flush())
-		if len(rows) < exportBatch {
-			return nil
-		}
-		offset += len(rows)
-		rows, err = batch(offset)
-		abort(err)
-	}
+	return nil
 }
 
 // shown is the columns a page shows, in order: the export's columns.
@@ -179,7 +274,10 @@ func exportCell[R any](ctx context.Context, c Column[R], r R) string {
 
 // checkExport is what Check reports of an exportable table.
 func (t *Table[R]) checkExport() error {
-	if !t.export {
+	if t.export && t.exportAs != nil {
+		return fmt.Errorf("tables: %s is Exportable and has ExportAs: the link would get round what the action records or asks", t.name)
+	}
+	if !t.export && t.exportAs == nil {
 		return nil
 	}
 	for _, c := range t.shown() {

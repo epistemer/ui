@@ -135,6 +135,7 @@ type Store struct {
 	toys      []ToyListView
 	customers []CustomerListView
 	keys      map[[sha256.Size]byte]string // a till's name by its key's hash
+	exports   map[string][]byte            // the files people asked for, by a key nobody can guess
 
 	customerSrc *remote.Source[CustomerListView]
 	productSrc  *remote.Source[ToyListView]
@@ -407,6 +408,27 @@ func (s *Store) NewKey(till string) string {
 	defer s.mu.Unlock()
 	s.keys[sha256.Sum256([]byte(key))] = till
 	return key
+}
+
+// SaveExport keeps a file somebody exported, and returns its key. An app
+// records who asked for it in the same transaction, and keeps it for a while.
+func (s *Store) SaveExport(file []byte) string {
+	key := "export-" + rand.Text()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.exports == nil {
+		s.exports = map[string][]byte{}
+	}
+	s.exports[key] = file
+	return key
+}
+
+// Export returns a file SaveExport kept.
+func (s *Store) Export(key string) ([]byte, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	file, ok := s.exports[key]
+	return file, ok
 }
 
 // KeyOf returns the till that signs in with key.
