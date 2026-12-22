@@ -3,11 +3,9 @@ package toyshop
 import (
 	"context"
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 
-	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
 
@@ -44,6 +42,7 @@ func OrdersShip() route                { return post("/orders/ship") }
 func OrdersTag() route                 { return get("/orders/tag") }
 func OrdersTagPost() route             { return post("/orders/tag") }
 func CustomerRoute(id int64) route     { return get("/customers/%d", id) }
+func CustomersRoute() route            { return get("/customers") }
 func CustomerSearchRoute() route       { return get("/customers/search") }
 func ProductSearchRoute() route        { return get("/products/search") }
 func FileRoute(key string) route       { return get("/files/%s", key) }
@@ -145,16 +144,31 @@ func orderKeys(rows []OrderListView) []string {
 	return out
 }
 
-// Toned badges for the status, through Cell.
-func statusCell(o OrderListView) templ.Component {
-	tone := map[OrderStatus]elements.Tone{Paid: elements.Success, Pending: elements.Warning, Refunded: elements.Neutral, Shipped: elements.Info}[o.Status]
-	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		return elements.Badge().Tone(tone).Render(templ.WithChildren(ctx, templ.Raw(templ.EscapeString(o.Status.Label().T(ctx)))), w)
-	})
+// Order is one order's page: the same columns, as labelled rows.
+var Order = tables.New("order", oc.ID,
+	tables.Col(oc.Customer).Link(func(o OrderListView) ui.Link { return CustomerRoute(o.CustomerID) }),
+	tables.Col(oc.Status),
+	tables.Col(oc.Total).Amount(money),
+	tables.Col(oc.PlacedAt),
+	tables.Col(oc.Assignee),
+).Label(i18n.Key("page.orders.order", "Order"))
+
+// Customers is a page of one table, which Serve answers whole.
+var Customers = tables.New("customers", cc.ID,
+	tables.Col(cc.Name).Searchable().Sortable().Link(func(c CustomerListView) ui.Link { return CustomerRoute(c.ID) }),
+	tables.Col(cc.Email).Searchable(),
+).
+	Label(customersTitle).
+	Exportable()
+
+func statusTone(o OrderListView) elements.Tone {
+	return map[OrderStatus]elements.Tone{Paid: elements.Success, Pending: elements.Warning, Refunded: elements.Neutral, Shipped: elements.Info}[o.Status]
 }
 
 var (
-	OrdersView = components.TableOf(Orders).Cell(oc.Status, statusCell)
-	ToysView   = components.TableOf(Toys)
-	ChosenView = components.TableOf(Chosen)
+	OrdersView    = components.TableOf(Orders).Tone(oc.Status, statusTone)
+	OrderView     = components.TableOf(Order).Tone(oc.Status, statusTone)
+	CustomersView = components.TableOf(Customers)
+	ToysView      = components.TableOf(Toys)
+	ChosenView    = components.TableOf(Chosen)
 )

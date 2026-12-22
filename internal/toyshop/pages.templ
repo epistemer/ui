@@ -25,6 +25,9 @@ templ pageTmpl(th *theme.Theme, title i18n.Ter, body templ.Component) {
 				@layout.NavItem(OrdersRoute()) {
 					Orders
 				}
+				@layout.NavItem(CustomersRoute()) {
+					Customers
+				}
 				@layout.NavItem(OrderNewRoute()) {
 					New order
 				}
@@ -51,22 +54,18 @@ templ orderPage(o OrderListView, items []actions.Item) {
 	}
 	@elements.Card() {
 		@elements.CardBody {
-			@components.DetailList() {
-				@components.DetailRow(i18n.Static("Customer")) {
-					@elements.Link(CustomerRoute(o.CustomerID), i18n.Static(o.Customer))
-				}
-				@components.DetailRow(i18n.Static("Status")) {
-					@statusCell(o)
-				}
-				@components.DetailRow(i18n.Static("Total")) {
-					@elements.Amount(money(o))
-				}
-			}
+			@OrderView.Details(o)
 		}
 		@elements.CardFooter {
 			@components.ActionButtons(items)
 		}
 	}
+}
+
+templ customersPage(customers templ.Component) {
+	@layout.PageHeader(customersTitle) {
+	}
+	@customers
 }
 
 templ customerPage(id string) {

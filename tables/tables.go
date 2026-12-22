@@ -92,7 +92,8 @@ func (c Column[R]) Remote(search ui.Link, l listing.Labeler) Column[R] {
 // Hidden keeps it for a filter or a sort without showing it.
 func (c Column[R]) Hidden() Column[R] { c.hidden = true; return c }
 
-// Link makes its text a link to another record.
+// Link makes its text a link to another record. Where the request's gate
+// (actions.Gate) refuses the address, the cell is the text alone (A17).
 func (c Column[R]) Link(f func(R) ui.Link) Column[R] { c.link = f; return c }
 
 // Amount shows it as money, formatted by f: ui imports no decimal library,

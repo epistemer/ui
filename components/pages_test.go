@@ -17,6 +17,7 @@ import (
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
+	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/tables"
 )
@@ -207,6 +208,34 @@ func TestRows(t *testing.T) {
 func TestRowsSelectableNeedsALabel(t *testing.T) {
 	tv := TableOf(tables.New("kinds", toyID, tables.Col(toyKind)).Label(i18n.Static("Kinds")))
 	mustPanic(t, "no row label", func() { rendered(t, refusing(), tv.Rows([]toy{{ID: 1}}).Selectable()) })
+}
+
+func TestDetails(t *testing.T) {
+	tv := TableOf(toysTable()).Tone(toyKind, func(r toy) elements.Tone { return elements.Success })
+	bear := toy{ID: 1, Name: "Bear", Kind: "tin"}
+
+	got := rendered(t, refusing(), tv.Details(bear))
+	wants(t, got, "<dl", "Name", "Kind", `href="/makers/1"`, `data-tone="success"`, "tin")
+	if strings.Index(got, "Name") > strings.Index(got, "Kind") {
+		t.Error("the rows aren't in the columns' order")
+	}
+	got = rendered(t, templ.WithChildren(refusing(), DetailRow(i18n.Static("Age"))), tv.Details(bear, toyKind))
+	wants(t, got, "Kind", "Age")
+	lacks(t, got, "Bear")
+
+	// No value, no badge; and a column the table doesn't show is a mistake.
+	lacks(t, rendered(t, refusing(), tv.Details(toy{ID: 2, Name: "Kite"})), "ui-badge")
+	mustPanic(t, "doesn't show", func() { rendered(t, refusing(), tv.Details(bear, toyID)) })
+	mustPanic(t, "not an enum", func() { TableOf(toysTable()).Tone(toyName, nil) })
+}
+
+func TestALinkTheGateRefusesIsText(t *testing.T) {
+	tv := TableOf(toysTable())
+	rows := []toy{{ID: 1, Name: "Bear"}}
+	wants(t, rendered(t, refusing(), tv.Rows(rows)), `href="/makers/1"`)
+	got := rendered(t, refusing("/makers/1"), tv.Rows(rows))
+	wants(t, got, "Bear")
+	lacks(t, got, "href=")
 }
 
 func TestATableWithNothingToSearchHasNoSearchBox(t *testing.T) {

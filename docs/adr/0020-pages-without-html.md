@@ -25,7 +25,8 @@ that an app is nearly all business logic.
    another name. The page still lays out rows, labels and buttons by hand.
 3. **Render what is already declared** (chosen). `forms.Form`,
    `tables.Table` and `actions.Action` hold everything the markup needs, so
-   ui renders the whole of each: a form with its submit, a table's rows.
+   ui renders the whole of each: a form with its submit, a table's rows, a
+   record from its columns.
 
 For the submit button: a label parameter would leave the permission, the
 question and the reason to the page. An action has them, and the page already
@@ -34,16 +35,21 @@ declares actions.
 For the rows alone: a flag on `Page` would need an address and a query it
 doesn't have, so `Rows` is its own renderer over the same cells.
 
+For `Serve`: every list handler had the same fourteen lines, and leaving out
+one (the rejected export, the 422) is a bug nobody sees.
+
 ## Decision
 
-`components.Form`, `TableView.Rows`, `Table.Empty`, `elements.Paragraph` and
-`List`, as
+`components.Form`, `TableView.Rows`, `Details` and `Tone`, `Table.Serve` and
+`Empty`, `elements.Paragraph` and `List`, and `ui.Zone`, as
 [pages-interface.md](../pages-interface.md) says. No preformatted-text
 element: the one use found shows settings that belong in a `DetailList`.
 
 ## Consequences
 
 - An app can refuse HTML elements in CI, and point at the table in §1.
+- A cell's link is asked of the gate, so apps drop their own "link or text"
+  cells.
 - A page that wants a layout ui doesn't have asks for it here.
 - `examples/shop`, which shows the kernel and forms without the visual
   packages, still writes its own markup, as its own component library.

@@ -61,6 +61,51 @@ func (tv *TableView[R]) Cell(c column.Column[R], f func(R) templ.Component) *Tab
 	return tv
 }
 
+// Tone tones an enum column's badge by the row: Success for paid, Danger
+// for refused (amendment A17). Any other kind panics.
+func (tv *TableView[R]) Tone(c column.Column[R], tone func(R) elements.Tone) *TableView[R] {
+	if c.Kind != column.Enum {
+		panic("components: Tone on the column " + c.Name + ", which is not an enum")
+	}
+	return tv.Cell(c, func(r R) templ.Component {
+		v := c.Get(r)
+		if v.Null || v.Enum == nil {
+			return elements.Empty()
+		}
+		return tonedBadge(tone(r), v.Enum.Label())
+	})
+}
+
+// Details renders one record as a detail list: a labelled row for each
+// column the table shows, its value as in the table's cell, so a record's
+// page is declared with its columns as its list is (amendment A17,
+// pages-interface.md §5). With cols, only those, in that order; a column
+// the table doesn't show panics. Children, DetailRow components, follow
+// them, for a fact no column holds.
+//
+//	@orderRecord.Details(o)
+func (tv *TableView[R]) Details(row R, cols ...column.Column[R]) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		children, ctx := templ.GetChildren(ctx), templ.ClearChildren(ctx)
+		v := tv.t.Rows(ctx, []R{row})
+		rd := tv.row(v.Rows[0])
+		var at []int
+		for _, c := range cols {
+			i := slices.IndexFunc(v.Columns, func(h tables.Head) bool { return h.Name == c.Name })
+			if i < 0 {
+				panic("components: Details of the table " + tv.t.ID() + " names the column " + c.Name + ", which it doesn't show")
+			}
+			at = append(at, i)
+		}
+		if len(cols) == 0 {
+			for i := range v.Columns {
+				at = append(at, i)
+			}
+		}
+		return detailsTmpl(v.Columns, rd.cells, at, children).Render(ctx, w)
+	})
+}
+
 // Attrs adds attributes to <ui-table>, merged as elements.Merge does.
 func (tv *TableView[R]) Attrs(a templ.Attributes) *TableView[R] {
 	tv.attrs = elements.Merge(tv.attrs, nil, a)

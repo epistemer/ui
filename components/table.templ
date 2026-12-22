@@ -252,6 +252,23 @@ templ cellTmpl(c cellData) {
 	}
 }
 
+templ detailsTmpl(heads []tables.Head, cells []cellData, at []int, more templ.Component) {
+	@DetailList() {
+		for _, i := range at {
+			@DetailRow(heads[i].Label) {
+				@cellTmpl(cells[i])
+			}
+		}
+		@more
+	}
+}
+
+templ tonedBadge(tone elements.Tone, label i18n.Ter) {
+	@elements.Badge().Tone(tone) {
+		{ label.T(ctx) }
+	}
+}
+
 templ emptyLink(id string, href templ.SafeURL, attrs templ.Attributes, text i18n.Ter) {
 	<a id={ id } href={ href } { attrs... }>{ text.T(ctx) }</a>
 }
