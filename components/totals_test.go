@@ -63,7 +63,7 @@ func headAndFoot(t *testing.T, html string) (head, foot []string) {
 
 func TestTableTotals(t *testing.T) {
 	const blank, name = "<td></td>", `<th scope="row">Total</th>`
-	const before = `<td data-kind="number"><span class="ui-visually-hidden">Total</span>`
+	const before = `<td data-kind="number"><span class="ui-visually-hidden">Total </span>`
 	view := actions.New(i18n.Static("View"))
 	rowActions := func(ctx context.Context, s sale) []actions.Item {
 		return actions.Resolve(ctx, view.To(ui.URL("/sales/1")))

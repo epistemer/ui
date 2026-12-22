@@ -426,6 +426,23 @@ func numberText(c tables.Cell) string {
 	return strconv.FormatFloat(c.Value.Num, 'f', -1, 64)
 }
 
+// blankValue reports whether c has no value to show, though it isn't null.
+// It is a dash then, and no link.
+func blankValue(c tables.Cell) bool {
+	if c.Amount != nil {
+		return false
+	}
+	switch c.Kind {
+	case column.Text:
+		return strings.TrimSpace(c.Value.Text) == ""
+	case column.Date, column.Time:
+		return c.Value.Time.IsZero() && c.Value.Text == ""
+	case column.Enum:
+		return c.Value.Enum == nil
+	}
+	return false
+}
+
 type piece struct {
 	Text string
 	Hit  bool

@@ -299,6 +299,7 @@
 	font-family: var(--ui-font-mono);
 	color: var(--ui-color-text);
 	overflow-wrap: anywhere;
+	-webkit-user-select: all; /* Safari has no other */
 	user-select: all;
 }
 
@@ -330,7 +331,6 @@
 	/* Spaces and line ends are part of the value: a selection copies what
 	   is drawn. */
 	white-space: pre-wrap;
-	-webkit-user-select: all; /* Safari has no other */
 }
 
 .ui-secret-status {
