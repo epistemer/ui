@@ -91,5 +91,5 @@ is no limit on the text's length: the form that takes it sets one, with
 ## 5. Tests
 
 `catalogtest` renders the story `elements/markdown`: a text with everything
-above, and one in Arabic. `FuzzMarkdown` holds the output to the elements and
-attributes of §2, and to the tree a browser reads from it.
+above, and one written right to left. `FuzzMarkdown` holds the output to the
+elements and attributes of §2, and to the tree a browser reads from it.
