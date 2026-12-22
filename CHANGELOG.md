@@ -6,6 +6,12 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+- `elements.Prose(text)`: a long text kept as data, such as terms or a note,
+  in paragraphs, all of it escaped; `Lang(code)` gives it its own language
+  and direction (amendment A18, [pages-interface.md](docs/pages-interface.md)
+  §4A).
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendment A17, ui#79):

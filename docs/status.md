@@ -4,6 +4,35 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A18: long text
+
+- **Approved by epistemer** (2026-12-22, "Yes, all eight"), on the terms that
+  each piece is first checked against his own earlier app and what neozp has.
+- **Landed:** `elements.Prose` ([pages-interface.md](pages-interface.md)
+  §4A), with a story in two languages, and a customer's note on the toy
+  shop's order page.
+- **Checked against A17:** `Paragraph` doesn't cover it. It takes the page's
+  own words as a translation key, in one `<p>`, where line breaks are lost.
+  `Prose` draws its paragraphs with `Paragraph`'s own markup and class.
+- **Not needed after the check: an amount filter in money.** A view that
+  gives the amount as a `numeric` in the currency's own unit has it already:
+  a number column's `Filter` is typed as it is shown. Tried on PostgreSQL 16
+  through `Bind`, `listing.Build` and pgx, for currencies of 0 to 6 decimal
+  places: filter, sort and CSV are exact up to 15 significant digits. The
+  filter's ends are a float64, so past that they can be off by the last
+  digit; sort and CSV stay exact.
+- **Fixed in review, before it merged:** words on both sides of a `U+2028`,
+  `U+2029`, `\v` or `U+0085` ran together; `Lang` wrote any string into
+  `lang`; `ar-Latn` took Arabic's direction; the toy shop drew an empty row
+  for a note of spaces. How it got in: the line ends were those a browser
+  posts for typed text, and the code was taken as the app's own locale code,
+  though the text and the code are both data somebody else wrote. Why nothing
+  caught it: the tests held only text and codes that a careful writer types.
+  They now hold every line end Unicode has, and codes that aren't language
+  tags.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review of these fixes.
+
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 
 - **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app

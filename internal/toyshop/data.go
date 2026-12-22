@@ -6,6 +6,7 @@ package toyshop
 import (
 	"cmp"
 	"context"
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -19,6 +20,11 @@ import (
 
 	"github.com/epistemer/ui/remote"
 )
+
+// noteArabic is a customer's note in a language other than the shop's.
+//
+//go:embed note-ar.txt
+var noteArabic string
 
 // OrderStatus is an enum, as models generates them.
 type OrderStatus string
@@ -54,6 +60,8 @@ type OrderListView struct {
 	PlacedAt   time.Time
 	Assignee   string
 	Tags       []string
+	Note       string // what the customer wrote with the order
+	NoteLang   string // the language they wrote it in
 }
 
 // OrderListViewColumns is what models would generate for the view.
@@ -157,6 +165,7 @@ func NewStore() *Store {
 			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21),
 		})
 	}
+	s.orders[0].Note, s.orders[0].NoteLang = noteArabic, "ar"
 	for i, n := range append(slices.Clone(names), extraNames...) {
 		first := strings.ToLower(strings.Fields(n)[0])
 		s.customers = append(s.customers, CustomerListView{
