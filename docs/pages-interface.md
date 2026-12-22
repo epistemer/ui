@@ -123,12 +123,15 @@ func (p ProseSpec) Attrs(a templ.Attributes) ProseSpec
   line stays a `Text`. That is the whole choice: who wrote it, and how long.
 - A blank line starts a paragraph, drawn as `Paragraph` draws one. A line
   break inside a paragraph stays. `\r\n`, as a browser posts a textarea, is
-  one line end.
+  one line end, and so is each other line end Unicode has, which pasted text
+  holds (`U+2028`, `\v`, `U+0085`). `U+2029` and `\f` end a paragraph.
 - Nothing in the text is markup: all of it is escaped.
 - `Lang` is the language the record keeps for the text, which need not be
   the page's. It sets `lang`, and `dir` from the app's locale of that
-  language (`ar-EG`'s for `ar`). With no language, or one the app has no
-  locale for, `dir="auto"`: the text's first letters decide.
+  language and script (`ar-EG`'s for `ar`, not for `ar-Latn`). With no
+  language, or one the app has no locale for, `dir="auto"`: the text's first
+  letters decide. `ar_EG` is `ar-EG`; a code that isn't a well-formed
+  language tag, such as `arabic`, sets no `lang`.
 - A blank text writes nothing. `Attrs` can't change `lang` or `dir`.
 
 ## 5. A table with nothing to search
