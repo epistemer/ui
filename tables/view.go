@@ -65,6 +65,7 @@ type Row[R any] struct {
 	Selectable bool   // the table has bulk actions
 	Cells      []Cell
 	Actions    []actions.Item
+	HasActions bool // the table declares row actions, whether or not this row has one now
 }
 
 // Cell is one cell.
@@ -524,7 +525,7 @@ func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 		row.Cells = append(row.Cells, cell)
 	}
 	if t.actions != nil {
-		row.Actions = t.actions(ctx, r)
+		row.Actions, row.HasActions = t.actions(ctx, r), true
 	}
 	return row
 }

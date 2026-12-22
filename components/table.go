@@ -82,7 +82,7 @@ func (tv *TableView[R]) Page(v tables.View[R]) templ.Component {
 func (tv *TableView[R]) Row(row R) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		r := tv.t.Row(ctx, row)
-		return rowTmpl(tv.ids(), tv.row(r), r.Selectable, r.Actions != nil).Render(ctx, w)
+		return rowTmpl(tv.ids(), tv.row(r), r.Selectable, r.HasActions).Render(ctx, w)
 	})
 }
 
@@ -139,7 +139,9 @@ func (s RowsSpec[R]) Row(row R) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		s.rows = []R{row}
 		d := s.data(ctx)
-		return rowTmpl(d.ids, d.rows[0], d.selectable, d.hasActions).Render(ctx, w)
+		// The row it replaces had an action to run, so its table has the
+		// column, though this row may have no action left.
+		return rowTmpl(d.ids, d.rows[0], d.selectable, s.tv.t.Row(ctx, row).HasActions).Render(ctx, w)
 	})
 }
 
