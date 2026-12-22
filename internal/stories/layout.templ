@@ -154,7 +154,7 @@ templ accountMenu() {
 			}
 		}
 		@components.MenuItems {
-			@components.MenuActions(actions.Resolve(actions.Gate.With(ctx, actions.AllowAll),
+			@components.MenuActions(actions.Resolve(ctx,
 				actions.New(i18n.Static("Profile")).To(ui.URL("/account")),
 				actions.New(i18n.Static("Devices")).To(ui.URL("/account/devices")),
 				actions.New(i18n.Static("Sign out")).To(signOut{})))

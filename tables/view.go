@@ -2,6 +2,7 @@ package tables
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"time"
@@ -28,6 +29,7 @@ type View[R any] struct {
 	Err       error // non-nil when a remote filter's Labeler failed; TableView.Page returns it
 	Columns   []Head
 	Rows      []Row[R]
+	Foot      *Foot[R] // the row of totals, set by Totals; nil when there is none (A19)
 	Search    Search
 	Filters   []forms.Control
 	Chips     []Chip
@@ -42,6 +44,8 @@ type View[R any] struct {
 	EmptyLink templ.SafeURL
 	Status    string        // the sentence said after a change
 	Export    templ.SafeURL // the CSV file of these rows, every page; "" unless Exportable and the page has rows (A16)
+
+	t *Table[R] // for Totals; nil in a view of rows alone
 }
 
 // Head is a column's head.
@@ -54,7 +58,14 @@ type Head struct {
 	Desc     bool
 	Link     templ.SafeURL // sorts by it next
 	ID       string        // "<table>-sort-<name>"
+	Total    bool          // the page owes this column a total: View.Totals (A19)
 	RowLabel bool          // its text names the row (Rows only)
+}
+
+// Foot is the row of totals under the rows (amendment A19).
+type Foot[R any] struct {
+	Sum   R      // the row Totals was given
+	Cells []Cell // one per shown column, as a Row's; Blank under a column with no Total
 }
 
 // Row is one row.
@@ -81,6 +92,7 @@ type Cell struct {
 	Zoom   bool          // its thumbnail links to the full image (A11 §6.2)
 	Mark   string        // the search text, in a searchable text cell
 	Label  bool          // the row's label cell
+	Blank  bool          // in a Foot, the cell of a column with no Total: show nothing
 }
 
 // Search is the search box; its Name is empty when no column is Searchable,
@@ -179,6 +191,7 @@ func (st *State[R]) resolvedChips() ([]chip, error) {
 func (st *State[R]) base(withChips bool) View[R] {
 	t := st.t
 	v := View[R]{
+		t:  t,
 		ID: t.ID(), StateID: t.name + "-state", ResultsID: t.resultsID(), SelectID: t.name + "-select",
 		CaptionID: t.name + "-caption", StatusID: t.name + "-status",
 		Label: t.label,
@@ -347,7 +360,7 @@ func (st *State[R]) heads() []Head {
 		if c.hidden {
 			continue
 		}
-		h := Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind, Sortable: c.sortable, ID: t.sortID(c.c.Name)}
+		h := Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind, Sortable: c.sortable, ID: t.sortID(c.c.Name), Total: c.total}
 		if c.sortable {
 			h.Sorted = st.sort == c.c.Name
 			h.Desc = h.Sorted && st.desc
@@ -409,6 +422,36 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 	return v
 }
 
+// Totals is the view with a foot under its rows: the Total columns of sum,
+// each in its column's own format. sum is a row of the same type that the
+// app's own query added up over every page: all the rows the state's search
+// and filters select, not the page's. The view it is called on doesn't
+// change (amendment A19).
+//
+// A view with no rows, or a rejected one, gets no foot. Totals panics on a
+// table with no Total column, and on a view of rows alone (Table.Rows).
+func (v View[R]) Totals(sum R) View[R] {
+	if v.t == nil {
+		panic(fmt.Sprintf("tables: %s: Totals on a view of rows alone, which shows none: call it on State.Page's", v.ID))
+	}
+	if !slices.ContainsFunc(v.t.cols, func(c Column[R]) bool { return c.total }) {
+		panic(fmt.Sprintf("tables: %s: Totals on a table with no Total column", v.t.name))
+	}
+	if v.Err != nil || v.Rejected || v.Empty != NotEmpty {
+		return v
+	}
+	f := &Foot[R]{Sum: sum}
+	for _, c := range v.t.shown() {
+		if c.total {
+			f.Cells = append(f.Cells, c.cell(sum))
+		} else {
+			f.Cells = append(f.Cells, Cell{Column: c.c.Name, Kind: c.c.Kind, Value: column.Value{Null: true}, Blank: true})
+		}
+	}
+	v.Foot = f
+	return v
+}
+
 func (st *State[R]) pager(total int64) Pager {
 	t := st.t
 	total = max(total, 0)
@@ -460,8 +503,8 @@ func (st *State[R]) pager(total int64) Pager {
 
 // Rows is the view of rows alone, for a table inside a record's page (its
 // versions, its contacts): every row given, in the order given, with no
-// search, filters, sort links, pager, bulk actions or address (amendment
-// A17). components.TableView.Rows renders it. Its first call seals the
+// search, filters, sort links, pager, bulk actions, address or totals
+// (amendment A17). components.TableView.Rows renders it. Its first call seals the
 // table, as Bind's does.
 func (t *Table[R]) Rows(ctx context.Context, rows []R) View[R] {
 	t.use()
@@ -498,35 +541,52 @@ func (t *Table[R]) keyText(v column.Value) string {
 	return strconv.FormatInt(v.Int, 10)
 }
 
+// cell is the column's cell in r's row, or in the foot when r is a sum. A
+// null shows as nothing, so the page's Amount, Link and Image aren't asked
+// about one: they needn't expect it.
+func (c Column[R]) cell(r R) Cell {
+	cell := Cell{Column: c.c.Name, Kind: c.c.Kind, Value: c.c.Get(r)}
+	if cell.Value.Null {
+		return cell
+	}
+	if c.amount != nil {
+		cell.Amount = c.amount(r)
+	}
+	if c.src != nil {
+		cell.Src, cell.Alt, cell.Zoom = links.Href(c.src(r)), c.alt(r), c.zoom
+	}
+	return cell
+}
+
+// asSeen gives a cell what depends on who looks and where: a time in the
+// request's zone, and a link the viewer may open. One they may not is its
+// text (A17); a page with no gate asks nobody. A total is neither.
+func (c Column[R]) asSeen(ctx context.Context, r R, cell *Cell) {
+	if c.c.Kind == column.Time {
+		cell.Value.Time = ui.InZone(ctx, cell.Value.Time)
+	}
+	if c.link == nil {
+		return
+	}
+	to := c.link(r)
+	if href := links.Href(to); href != "" {
+		if gate := actions.Gate.Value(ctx); gate == nil || gate(to) {
+			cell.Link = href
+		}
+	}
+}
+
 func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 	key := t.keyText(t.key.Get(r))
 	id := t.RowID(key)
 	row := Row[R]{Row: r, Key: key, ID: id, LabelID: id + "-label", Selectable: t.bulk != nil}
 	labelCol := t.labelColumn()
-	for _, c := range t.cols {
-		if c.hidden {
-			continue
+	for _, c := range t.shown() {
+		cell := c.cell(r)
+		if !cell.Value.Null {
+			c.asSeen(ctx, r, &cell)
 		}
-		cell := Cell{Column: c.c.Name, Kind: c.c.Kind, Value: c.c.Get(r), Label: c.c.Name == labelCol}
-		if c.c.Kind == column.Time {
-			cell.Value.Time = ui.InZone(ctx, cell.Value.Time)
-		}
-		if c.link != nil {
-			// A link the viewer may not open is its text (A17). A page
-			// with no gate asks nobody.
-			to := c.link(r)
-			if href := links.Href(to); href != "" {
-				if gate := actions.Gate.Value(ctx); gate == nil || gate(to) {
-					cell.Link = href
-				}
-			}
-		}
-		if c.amount != nil {
-			cell.Amount = c.amount(r)
-		}
-		if c.src != nil {
-			cell.Src, cell.Alt, cell.Zoom = links.Href(c.src(r)), c.alt(r), c.zoom
-		}
+		cell.Label = c.c.Name == labelCol
 		if c.searchable {
 			cell.Mark = search
 		}

@@ -3,6 +3,7 @@ package toyshop
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/epistemer/i18n"
 
@@ -41,6 +42,7 @@ templ pageTmpl(th *theme.Theme, title i18n.Ter, body templ.Component) {
 
 templ ordersPage(orders, toys templ.Component) {
 	@layout.PageHeader(ordersTitle) {
+		@components.ActionButtons(actions.Resolve(ctx, NewStoreKey.To(StoreKeyNew())))
 	}
 	@orders
 	@elements.Heading(2) {
@@ -63,6 +65,11 @@ templ orderPage(o OrderListView, items []actions.Item) {
 				}
 				@components.DetailRow(i18n.Static("Total")) {
 					@elements.Amount(money(o))
+				}
+				if strings.TrimSpace(o.Note) != "" {
+					@components.DetailRow(i18n.Static("Note")) {
+						@elements.Prose(o.Note).Lang(o.NoteLang)
+					}
 				}
 			}
 		}
@@ -99,6 +106,18 @@ templ tagBody(chosen []OrderListView, f *forms.Form, inDialog bool) {
 			@inputs.Field(c)
 		}
 	}
+}
+
+templ storeKeyBody(f *forms.Form, inDialog bool) {
+	@components.ActionTitle(storeKeyTitle)
+	@components.Form(makeStoreKey.To(StoreKeyNewPost()), f).InDialog(inDialog)
+}
+
+// storeKeyMade shows the key, in the answer to the POST that made it.
+templ storeKeyMade(till, key string) {
+	@components.ActionTitle(storeKeyTitle)
+	@components.Secret(i18n.Static("Key for " + till), key)
+	@elements.Paragraph(storeKeyOnce).Muted()
 }
 
 templ orderNewPage(f *forms.Form, summary string) {

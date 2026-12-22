@@ -25,8 +25,14 @@ func many(name string, elem column.Kind, options ...option.SelectOption) column.
 var (
 	productIDs = many("product_ids", column.Integer)
 	batchRefs  = many("batches", column.Text)
-	states     = many("states", column.Enum, status("paid"), status("pending"))
+	states     = many("states", column.Enum, state("paid"), state("pending"))
 )
+
+// state is an enum whose label isn't its value.
+type state string
+
+func (s state) Value() string    { return string(s) }
+func (s state) Label() i18n.TKer { return i18n.Key("enum.test_state."+string(s), "Was "+string(s)) }
 
 // TestManyFilter: a column of many values filters by one that it holds
 // (A24): a record's id by its remote select, an enum's value by its select.
@@ -69,7 +75,7 @@ func TestManyFilter(t *testing.T) {
 	for _, ch := range v.Chips {
 		chips = append(chips, ch.Label.T(t.Context())+": "+ch.Value)
 	}
-	if !slices.Equal(chips, []string{"product_ids: Bear", "batches: Monday's", "states: paid"}) {
+	if !slices.Equal(chips, []string{"product_ids: Bear", "batches: Monday's", "states: Was paid"}) {
 		t.Errorf("chips %q", chips)
 	}
 	if r := string(v.Chips[0].Remove); strings.Contains(r, "product_ids=") || !strings.Contains(r, "states=paid") {

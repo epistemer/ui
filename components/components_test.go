@@ -149,7 +149,7 @@ func TestQR(t *testing.T) {
 	html := render(t, QR(uri).Label(i18n.Static("QR code for your authenticator app")).Secret(i18n.Static("Or enter this key"), "JBSWY3DPEHPK3PXP"))
 	for _, want := range []string{
 		`<figure class="ui-qr-figure">`, `role="img"`, `aria-label="QR code for your authenticator app"`,
-		`class="ui-qr-secret"`, "JBSW Y3DP EHPK 3PXP", "Or enter this key", "<code",
+		`class="ui-qr-secret" dir="ltr" translate="no"`, "JBSW Y3DP EHPK 3PXP", "Or enter this key", "<code",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("no %q:\n%s", want, html)

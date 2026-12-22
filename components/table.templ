@@ -186,8 +186,42 @@ templ gridTmpl(d tableData) {
 					</tr>
 				}
 			</tbody>
+			if len(d.foot) > 0 {
+				@footTmpl(d)
+			}
 		</table>
 	</div>
+}
+
+// footTmpl is the row of totals (A19), a cell for each of the head's. A
+// blank cell has no kind, and the name's has none either, so it starts where
+// text does. A row's <th> heads only the cells after it, so a total before it
+// says the name itself, out of sight.
+templ footTmpl(d tableData) {
+	<tfoot>
+		<tr>
+			if d.selectable {
+				<td></td>
+			}
+			for _, c := range d.foot {
+				if c.name {
+					<th scope="row">{ tableTotal.T(ctx) }</th>
+				} else if c.c.Blank {
+					<td></td>
+				} else {
+					<td { cellAttrs(c.cellData)... }>
+						if c.before {
+							<span class="ui-visually-hidden">{ tableTotal.T(ctx) + " " }</span>
+						}
+						@cellTmpl(c.cellData)
+					</td>
+				}
+			}
+			if d.hasActions {
+				<td></td>
+			}
+		</tr>
+	</tfoot>
 }
 
 templ rowTmpl(x tableIDs, r rowData, selectable, hasActions bool) {
@@ -217,19 +251,32 @@ templ cellTmpl(c cellData) {
 			@c.custom
 		case v.Null:
 			@elements.Empty()
-		case (c.c.Kind == column.Date || c.c.Kind == column.Time) && v.Time.IsZero() && v.Text != "":
-			@elements.Text(i18n.Static(v.Text))
-		case c.c.Link != "":
+		case c.c.Link != "" && c.c.Kind == column.Text && c.c.Mark == "" && c.c.Amount == nil:
 			@elements.Link(imageLink(c.c.Link), i18n.Static(v.Text))
+		case c.c.Link != "" && !blankValue(c.c):
+			<a class="ui-link" href={ c.c.Link }>
+				@valueTmpl(c.c)
+			</a>
 		case c.c.Src != "" && c.c.Zoom:
 			@elements.ImageOf(imageLink(c.c.Src), c.c.Alt).Zoom()
 		case c.c.Src != "":
 			@elements.Image(imageLink(c.c.Src), c.c.Alt)
-		case c.c.Amount != nil:
-			@elements.Amount(c.c.Amount)
-		case c.c.Kind == column.Text && c.c.Mark != "":
+		default:
+			@valueTmpl(c.c)
+	}
+}
+
+// valueTmpl is a cell's value as its kind is shown, with or without a link.
+templ valueTmpl(c tables.Cell) {
+	{{ v := c.Value }}
+	switch {
+		case c.Amount != nil:
+			@elements.Amount(c.Amount)
+		case blankValue(c):
+			@elements.Empty()
+		case c.Kind == column.Text && c.Mark != "":
 			<span class="ui-text">
-				for _, p := range marked(v.Text, c.c.Mark) {
+				for _, p := range marked(v.Text, c.Mark) {
 					if p.Hit {
 						<mark>{ p.Text }</mark>
 					} else {
@@ -237,15 +284,17 @@ templ cellTmpl(c cellData) {
 					}
 				}
 			</span>
-		case c.c.Kind == column.Integer || c.c.Kind == column.Number:
-			@elements.Text(i18n.Static(numberText(c.c)))
-		case c.c.Kind == column.Bool:
+		case (c.Kind == column.Date || c.Kind == column.Time) && v.Time.IsZero():
+			@elements.Text(i18n.Static(v.Text))
+		case c.Kind == column.Integer || c.Kind == column.Number:
+			@elements.Text(i18n.Static(numberText(c)))
+		case c.Kind == column.Bool:
 			@elements.Bool(v.Bool)
-		case c.c.Kind == column.Date:
+		case c.Kind == column.Date:
 			@elements.Date(v.Time)
-		case c.c.Kind == column.Time:
+		case c.Kind == column.Time:
 			@elements.DateTime(v.Time)
-		case c.c.Kind == column.Enum:
+		case c.Kind == column.Enum:
 			@elements.Enum(v.Enum)
 		default:
 			@elements.Text(i18n.Static(v.Text))
