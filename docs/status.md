@@ -4,6 +4,21 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A20: a secret shown one time
+
+- **Approved by epistemer** (2026-12-22). **Landed:** `components.Secret` and
+  its `<ui-secret>` script ([secret-interface.md](secret-interface.md)); the
+  toy shop's "New store key" shows how a handler treats one.
+- **Decided for epistemer, overturnable:** the copy button's name stays the
+  same while its word changes, so "Copied" is said once; a spec printed in a
+  log shows an address, not the value.
+- **Left alone, for `QR(…).Secret`:** its one-click select may do nothing in
+  Safari, which needs `-webkit-user-select`, and its `<code>` has no
+  `dir="ltr"`. Neither was seen in a browser.
+- **Not checked in a browser:** this session had none. The script is tested in
+  `internal/jstest`.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A19: a table's totals
 
 - **Approved by epistemer** (2026-12-22): `Total()` on a column and

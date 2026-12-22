@@ -5,6 +5,7 @@ package stories
 import (
 	"context"
 	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -127,6 +128,10 @@ func All() []catalog.Story {
 				Secret(i18n.Static("Or enter this key"), "JBSWY3DPEHPK3PXP")),
 			variant("code-only", components.QR("otpauth://totp/Bricks:ada@example.org?secret=JBSWY3DPEHPK3PXP&issuer=Bricks").
 				Label(i18n.Static("QR code for your authenticator app"))),
+		}},
+		{Name: "components/secret", Variants: []catalog.Variant{
+			variant("key", components.Secret(i18n.Static("New store key"), "toy-9QmZ4tVb7Xw2")),
+			variant("long", components.Secret(i18n.Static("Signing key"), strings.Repeat("k3y<&>", 24))),
 		}},
 		{Name: "components/detail-list", Variants: []catalog.Variant{variant("in-a-card", detailStory())}},
 		{Name: "layout/app", Variants: []catalog.Variant{

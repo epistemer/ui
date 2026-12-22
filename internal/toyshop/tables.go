@@ -48,6 +48,8 @@ func CustomerSearchRoute() route       { return get("/customers/search") }
 func ProductSearchRoute() route        { return get("/products/search") }
 func FileRoute(key string) route       { return get("/files/%s", key) }
 func OrdersRoute() route               { return get("/orders") }
+func StoreKeyNew() route               { return get("/keys/new") }
+func StoreKeyNewPost() route           { return post("/keys/new") }
 
 // Gate stands in for a guard: it refuses archiving, as a guard without
 // the permission would.
@@ -73,9 +75,12 @@ var (
 	Ship     = actions.New(i18n.Key("page.orders.ship", "Mark shipped")).Primary().Confirm(i18n.Key("page.orders.ship_question", "Mark the selected orders shipped?"))
 	Tag      = actions.New(i18n.Key("page.orders.tag", "Tag")).Dialog()
 
+	NewStoreKey = actions.New(i18n.Key("page.keys.new", "New store key")).Dialog()
+
 	// Each form's submit is an action too, behind the same gate.
 	saveReassign = actions.New(i18n.Key("page.orders.reassign", "Reassign")).Primary()
 	saveTag      = actions.New(i18n.Key("page.orders.tag", "Tag")).Primary()
+	makeStoreKey = actions.New(i18n.Key("page.keys.create", "Make key")).Primary()
 	createOrder  = actions.New(i18n.Key("page.orders.create", "Create order")).Primary()
 )
 

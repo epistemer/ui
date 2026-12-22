@@ -6,6 +6,8 @@ package toyshop
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"fmt"
 	"slices"
 	"strings"
@@ -126,6 +128,7 @@ type Store struct {
 	orders    []OrderListView
 	toys      []ToyListView
 	customers []CustomerListView
+	keys      map[[sha256.Size]byte]string // a till's name by its key's hash
 
 	customerSrc *remote.Source[CustomerListView]
 	productSrc  *remote.Source[ToyListView]
@@ -147,7 +150,7 @@ var (
 
 // NewStore fills a store with the same rows every time.
 func NewStore() *Store {
-	s := &Store{}
+	s := &Store{keys: map[[sha256.Size]byte]string{}}
 	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	statuses := []OrderStatus{Paid, Pending, Shipped, Paid, Refunded, Paid, Pending}
 	for i := range 57 {
@@ -369,6 +372,24 @@ func (s *Store) Delete(id int64) bool {
 	n := len(s.orders)
 	s.orders = slices.DeleteFunc(s.orders, func(o OrderListView) bool { return o.ID == id })
 	return len(s.orders) < n
+}
+
+// NewKey makes a key for a till and keeps only its hash, so the answer to
+// this call is the one place the key can be read.
+func (s *Store) NewKey(till string) string {
+	key := "toy-" + rand.Text()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.keys[sha256.Sum256([]byte(key))] = till
+	return key
+}
+
+// KeyOf returns the till that signs in with key.
+func (s *Store) KeyOf(key string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	till, ok := s.keys[sha256.Sum256([]byte(key))]
+	return till, ok
 }
 
 // CustomerName returns a customer's display name by id.

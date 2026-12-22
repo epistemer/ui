@@ -72,6 +72,8 @@ func (a *App) Mount(mux *http.ServeMux) {
 	mux.Handle("POST "+Prefix+"/orders/ship", h(a.ship))
 	mux.Handle("GET "+Prefix+"/orders/tag", h(a.tag))
 	mux.Handle("POST "+Prefix+"/orders/tag", h(a.tag))
+	mux.Handle("GET "+Prefix+"/keys/new", h(a.newStoreKey))
+	mux.Handle("POST "+Prefix+"/keys/new", h(a.newStoreKey))
 	mux.Handle("GET "+Prefix+"/customers/search", h(a.customerSearch))
 	mux.Handle("GET "+Prefix+"/customers/{id}", h(a.customer))
 	mux.Handle("GET "+Prefix+"/products/search", h(a.productSearch))
@@ -125,6 +127,9 @@ var (
 	linesLabel    = i18n.Key("page.orders.lines", "Order lines")
 	productLabel  = i18n.Key("page.orders.product", "Product")
 	qtyLabel      = i18n.Key("page.orders.qty", "Quantity")
+	storeKeyTitle = i18n.Key("page.keys.title", "New store key")
+	storeKeyOnce  = i18n.Key("page.keys.once", "The till signs in with this key. Copy it now: it isn't shown again.")
+	tillLabel     = i18n.Key("page.keys.till", "Till")
 )
 
 func (a *App) orders(w http.ResponseWriter, r *http.Request) error {
@@ -292,6 +297,28 @@ func (a *App) tag(w http.ResponseWriter, r *http.Request) error {
 		return fragment(w, r, status, body)
 	}
 	return a.page(w, r, status, i18n.Static("Tag"), body)
+}
+
+// newStoreKey makes the key a till signs in with. The key is in the answer
+// to this POST and nowhere else: no redirect, no flash, no cache, and the
+// store keeps its hash.
+func (a *App) newStoreKey(w http.ResponseWriter, r *http.Request) error {
+	f := forms.New()
+	till := f.Text("till").Label(tillLabel).Required()
+	inDialog := components.InActionDialog(r)
+	status, body := http.StatusOK, storeKeyBody(f, inDialog)
+	if r.Method == http.MethodPost {
+		if f.Submit(r.Context(), r) {
+			w.Header().Set("Cache-Control", "no-store")
+			body = storeKeyMade(till.Value(), a.Store.NewKey(till.Value()))
+		} else {
+			status = http.StatusUnprocessableEntity
+		}
+	}
+	if inDialog {
+		return fragment(w, r, status, body)
+	}
+	return a.page(w, r, status, storeKeyTitle, body)
 }
 
 func (a *App) customerSearch(w http.ResponseWriter, r *http.Request) error {
