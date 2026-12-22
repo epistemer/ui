@@ -268,6 +268,11 @@ func (t *Table[R]) column(name string) (Column[R], bool) {
 	return t.cols[i], true
 }
 
+// searches reports whether there is a column to search, and so a search box.
+func (t *Table[R]) searches() bool {
+	return slices.ContainsFunc(t.cols, func(c Column[R]) bool { return c.searchable })
+}
+
 // labelColumn is the row label's column: RowLabel, else the first shown
 // text column; "" when there is none.
 func (t *Table[R]) labelColumn() string {

@@ -3,6 +3,7 @@ package elements
 import (
 	"context"
 	"io"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -46,10 +47,26 @@ func (p ParagraphSpec) Render(ctx context.Context, w io.Writer) error {
 // List renders items as a bulleted list, each in an <li>: links to a few
 // records, what a record still lacks. Records with more than one fact each
 // are a table's rows (components.TableView.Rows), and labels with values
-// are a DetailList. No items render nothing.
+// are a DetailList. An item that writes nothing, such as one the viewer may
+// not see, gets no bullet, and no items render nothing.
 func List(items ...templ.Component) templ.Component {
-	if len(items) == 0 {
-		return templ.NopComponent
-	}
-	return list(items)
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		var shown []templ.Component
+		for _, it := range items {
+			if it == nil {
+				continue
+			}
+			var b strings.Builder
+			if err := it.Render(ctx, &b); err != nil {
+				return err
+			}
+			if strings.TrimSpace(b.String()) != "" {
+				shown = append(shown, templ.Raw(b.String()))
+			}
+		}
+		if len(shown) == 0 {
+			return nil
+		}
+		return list(shown).Render(ctx, w)
+	})
 }
