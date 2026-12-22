@@ -156,7 +156,8 @@ func TestForm(t *testing.T) {
 	t.Run("the address stays the action's", func(t *testing.T) {
 		got := rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(templ.Attributes{"action": "/elsewhere", "id": "toy"}))
 		wants(t, got, `action="/toys/new"`, `id="toy"`)
-		at := templ.Attributes{"hx-post": "/elsewhere", "hx-target": "#other", "hx-delete": "/toys/1"}
+		at := templ.Attributes{"hx-post": "/elsewhere", "hx-target": "#other", "hx-delete": "/toys/1",
+			"data-hx-post": "/elsewhere", "data-hx-swap": "none"}
 		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(at)), "/elsewhere", "/toys/1")
 		got = rendered(t, refusing(), Form(saveToy.To(post), nameForm()).InDialog(true).Attrs(at))
 		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
@@ -290,6 +291,22 @@ func TestARowOfRows(t *testing.T) {
 	wants(t, row, `type="checkbox"`, "checked", `id="`+rows.RowID("1")+`"`)
 	lacks(t, rendered(t, refusing(), tv.Rows(nil).Row(bear)), "checkbox")
 
+	// One that its action left with no action keeps the table's shape: a
+	// one-time action, such as a cancellation.
+	once := TableOf(toysTable().Actions(func(ctx context.Context, x toy) []actions.Item {
+		if x.Kind == "sold" {
+			return nil
+		}
+		return actions.Resolve(ctx, actions.New(i18n.Static("Sell")).To(ui.URL("/toys/sell")))
+	}))
+	sold := toy{ID: 1, Name: "Bear", Kind: "sold"}
+	for what, gone := range map[string]string{"page": rendered(t, refusing(), once.Row(sold)), "rows": rendered(t, refusing(), once.Rows(nil).Row(sold))} {
+		had := rendered(t, refusing(), once.Rows([]toy{bear}).Row(bear))
+		if n := strings.Count(gone, "<td"); n != strings.Count(had, "<td") {
+			t.Errorf("%s: a row with no action left has %d cells, and had %d", what, n, strings.Count(had, "<td"))
+		}
+	}
+
 	// Under a key a record can be on the page twice: no id repeats.
 	keyed := rows.Key("chosen")
 	if keyed.RowID("1") == rows.RowID("1") {
@@ -304,6 +321,15 @@ func TestARowOfRows(t *testing.T) {
 		seen[m[1]] = true
 	}
 	wants(t, rendered(t, refusing(), keyed.Row(bear)), `id="`+keyed.RowID("1")+`"`)
+}
+
+func TestALinkTheGateRefusesIsText(t *testing.T) {
+	tv := TableOf(toysTable())
+	rows := []toy{{ID: 1, Name: "Bear"}}
+	wants(t, rendered(t, refusing(), tv.Rows(rows)), `href="/makers/1"`)
+	got := rendered(t, refusing("/makers/1"), tv.Rows(rows))
+	wants(t, got, "Bear")
+	lacks(t, got, "href=")
 }
 
 func TestATableWithNothingToSearchHasNoSearchBox(t *testing.T) {

@@ -44,6 +44,7 @@ func OrdersShip() route                { return post("/orders/ship") }
 func OrdersTag() route                 { return get("/orders/tag") }
 func OrdersTagPost() route             { return post("/orders/tag") }
 func CustomerRoute(id int64) route     { return get("/customers/%d", id) }
+func CustomersRoute() route            { return get("/customers") }
 func CustomerSearchRoute() route       { return get("/customers/search") }
 func ProductSearchRoute() route        { return get("/products/search") }
 func FileRoute(key string) route       { return get("/files/%s", key) }
@@ -153,6 +154,14 @@ func orderKeys(rows []OrderListView) []string {
 	return out
 }
 
+// Customers is a page of one table, which Serve answers whole.
+var Customers = tables.New("customers", cc.ID,
+	tables.Col(cc.Name).Searchable().Sortable().Link(func(c CustomerListView) ui.Link { return CustomerRoute(c.ID) }),
+	tables.Col(cc.Email).Searchable(),
+).
+	Label(customersTitle).
+	Exportable()
+
 // Toned badges for the status, through Cell.
 func statusCell(o OrderListView) templ.Component {
 	tone := map[OrderStatus]elements.Tone{Paid: elements.Success, Pending: elements.Warning, Refunded: elements.Neutral, Shipped: elements.Info}[o.Status]
@@ -162,7 +171,8 @@ func statusCell(o OrderListView) templ.Component {
 }
 
 var (
-	OrdersView = components.TableOf(Orders).Cell(oc.Status, statusCell)
-	ToysView   = components.TableOf(Toys)
-	ChosenView = components.TableOf(Chosen)
+	OrdersView    = components.TableOf(Orders).Cell(oc.Status, statusCell)
+	ToysView      = components.TableOf(Toys)
+	ChosenView    = components.TableOf(Chosen)
+	CustomersView = components.TableOf(Customers)
 )

@@ -8,11 +8,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
 
+	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/forms"
 )
 
@@ -187,11 +189,14 @@ func (st *State[R]) ListingQuery() listing.Query {
 				}
 			case f.dfrom != nil:
 				if v, ok := f.dfrom.Get(); ok {
+					if f.c.c.Kind == column.Time {
+						v = st.dayStart(v)
+					}
 					add(listing.Ge, v)
 				}
 				if v, ok := f.dto.Get(); ok {
 					if f.c.c.Kind == column.Time {
-						add(listing.Lt, v.AddDate(0, 0, 1)) // the whole last day
+						add(listing.Lt, st.dayStart(v.AddDate(0, 0, 1))) // the whole last day
 					} else {
 						add(listing.Le, v)
 					}
@@ -211,6 +216,38 @@ func (st *State[R]) ListingQuery() listing.Query {
 		q.Offset = (st.page - 1) * st.size
 	}
 	return q
+}
+
+// dayStart is when a filter's day begins: in the request's ui.Zone (A17),
+// or UTC.
+func (st *State[R]) dayStart(d time.Time) time.Time {
+	if z := ui.Zone.Value(st.ctx); z != nil {
+		return midnight(d, z)
+	}
+	return d
+}
+
+// midnight is the first moment of a date in zone. Where the clocks skip
+// midnight that is when they change (Havana, in March), and where they show
+// it twice the first of the two (Amman, in October): time.Date gives an hour
+// of the day before, or leaves one of the day out.
+func midnight(date time.Time, zone *time.Location) time.Time {
+	wall := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, time.UTC)
+	// No zone is a day from UTC, so its clock is behind wall here. From here
+	// on, each stretch between two changes of the clocks has one offset.
+	near := wall.Add(-24 * time.Hour).In(zone)
+	for {
+		_, offset := near.Zone()
+		_, end := near.ZoneBounds()
+		t := wall.Add(-time.Duration(offset) * time.Second)
+		if t.Before(near) {
+			return near // the clocks have just gone past it
+		}
+		if end.IsZero() || t.Before(end) {
+			return t.In(zone)
+		}
+		near = end
+	}
 }
 
 // active reports whether the search or any filter is set.

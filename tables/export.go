@@ -18,6 +18,7 @@ import (
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
 
+	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 )
 
@@ -263,7 +264,7 @@ func exportCell[R any](ctx context.Context, c Column[R], r R) string {
 		if v.Time.IsZero() {
 			return v.Text
 		}
-		return v.Time.Format(time.RFC3339Nano)
+		return ui.InZone(ctx, v.Time).Format(time.RFC3339Nano)
 	case column.Enum:
 		if v.Enum == nil {
 			return ""

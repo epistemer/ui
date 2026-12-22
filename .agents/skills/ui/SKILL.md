@@ -1,6 +1,6 @@
 ---
 name: ui
-description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, CSV export with Exportable, WriteCSV, ExportAs, WriteFile, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
+description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, ExportAs, WriteFile, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
 ---
 
 # Using ui
@@ -41,19 +41,35 @@ writing a component library.)
 
 | The page has | Say |
 |---|---|
-| A list | a view in SQL (`…_view`), its generated columns in a `tables.Table`; the handler binds, lists and renders it |
+| A list | a view in SQL (`…_view`), its generated columns in a `tables.Table`, and `Table.Serve` |
 | A form | one `forms.Form` for binding, rules, fields and errors, and `components.Form(save.To(link), f)` |
-| One record | `components.DetailList` of `DetailRow`, the values by `elements`' renderers |
+| One record | `components.DetailList` of `DetailRow`, the values by `elements`' renderers: more facts than the list's columns |
 | A record's few rows | a declared table: `TableView.Rows(rows)`; `.Selectable()` inside a `Form` |
 | A change | an `actions.Action`, in the row's menu, `ActionButtons` or a form's submit |
 | A heading, a sentence, links | `elements.Heading(2)`, `Paragraph(t)`, `List(items...)` |
 | A document somebody wrote in Markdown (an API's) | `elements.Markdown(text).Lang(code)`: `#` is an `<h2>`, and HTML in it shows as typed |
 | A long text somebody wrote (terms, a message, a note) | `elements.Prose(text).Lang(code)`: `text` is data, not a key; blank lines make paragraphs, all of it is escaped, and the direction is its own language's |
 
+```go
+var partners = tables.New("partners", pv.ID,
+	tables.Col(pv.Name).Searchable().Sortable().Link(func(p models.PartnerListView) ui.Link { return adminroutes.Partner(p.ID) }),
+	tables.Col(pv.State).Filter(),
+	tables.Col(pv.Balance).Sortable().Amount(money).CSV(exact),
+).Label(models.L10nPartnerListView).Exportable()
+var partnersView = components.TableOf(partners).Cell(pv.State, partnerState)
+
+func (h *H) Partners(w http.ResponseWriter, r *http.Request) error {
+	return partners.Serve(w, r, h.q.ListPartnerListView, func(status int, v tables.View[models.PartnerListView]) error {
+		return h.page(w, r, status, partnersPage(v)) // templ: @partnersView.Page(v)
+	})
+}
+```
+
 Signs that a page is off the rule: a row struct copied from a query's, a
 `column.Column` or an options list written by hand, a filter or a sort in Go
-over loaded rows, `r.URL.Query()` in a list handler, `r.FormValue`. What ui
-can't say is a gap: file it on ui.
+over loaded rows, `r.URL.Query()` in a list handler, `r.FormValue`, a cell
+that decides whether to link (the table asks the gate), a `.In(zone)` before
+a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
 
 - **`components.Form(submit, f)`**: the submit is a bound action (label, tone,
   question, reason, permission); GET or POST by its link; multipart when a
@@ -63,6 +79,8 @@ can't say is a gap: file it on ui.
 - **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,
   `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`. A row action answers with the same declaration: `Replace(rows.RowID(k), rows.Row(r))`.
   `Table.Empty(t)` is what no rows at all says.
+- **`ui.Zone.With(ctx, loc)`** in the middleware: every shown time, Time
+  filter and export is in it.
 - **`Markdown` or `Prose`** (A21, docs/markdown-interface.md): `Markdown` only
   when the writer means the markup. `Prose` keeps every line break and shows a
   star as a star; in `Markdown` a line break is a space. It covers headings,
@@ -514,8 +532,11 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   handlers read `Orders.Selected(r)`. A row's id is `Orders.RowID(key)`;
   answer with `components.Reply(w, r).Replace(Orders.RowID(k),
   OrdersView.Row(o))`, or `.Refresh(Orders.ID())` to reload the results.
+- A page of one table is `Orders.Serve(w, r, q.ListOrderListView, page)`
+  (v0.12.0, A17), which does all of the above and the export; bind by hand
+  only for two tables on a page.
 - Other builders: `Col(c).Hidden()`, `.Link(func(R) ui.Link)` (a link to
-  another record), `.Image(src, alt)`; `Table.Sizes(25, 50, 100)` (the
+  another record; its text alone when the gate refuses it, v0.12.0), `.Image(src, alt)`; `Table.Sizes(25, 50, 100)` (the
   first is the default), `Unpaged()`. With several tables on a page,
   `tables.Targeted(r, Orders)` says whether an htmx request is for that one,
   so the handler queries only it.

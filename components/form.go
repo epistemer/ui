@@ -78,7 +78,8 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec {
 // formOwned are what the action and the form decide: where a submit goes and
 // how, under htmx too.
 var formOwned = []string{"method", "action", "enctype", "novalidate",
-	"hx-get", "hx-post", "hx-put", "hx-patch", "hx-delete", "hx-encoding"}
+	"hx-get", "hx-post", "hx-put", "hx-patch", "hx-delete", "hx-encoding",
+	"data-hx-get", "data-hx-post", "data-hx-put", "data-hx-patch", "data-hx-delete", "data-hx-encoding"}
 
 func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	children, ctx := templ.GetChildren(ctx), templ.ClearChildren(ctx)
@@ -116,7 +117,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	}
 	owned := formOwned
 	if s.dialog {
-		owned = append(slices.Clone(owned), "hx-target", "hx-swap")
+		owned = append(slices.Clone(owned), "hx-target", "hx-swap", "data-hx-target", "data-hx-swap")
 	}
 	d := formData{
 		attrs:  elements.Merge(own, owned, s.attrs),
