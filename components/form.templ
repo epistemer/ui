@@ -9,6 +9,10 @@ import (
 
 templ formTmpl(d formData) {
 	<form { d.attrs... }>
+		if d.item.Reason != nil {
+			<!-- Enter in a field presses a form's first submit button: this one refuses it. -->
+			<button type="submit" disabled hidden></button>
+		}
 		if d.err != nil {
 			@elements.Alert().Tone(elements.Danger) {
 				{ errors.T(ctx, d.err) }
