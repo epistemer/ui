@@ -156,13 +156,14 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
     offset can't overflow;
   - the source's `Scope` columns from the query, each one an `Eq`
     filter, each required. A value that doesn't parse for its column's
-    kind, or a missing one, is `ErrScope` (400). Any other parameter is
+    kind, or a missing one, is `ErrScope` (400), and so is text that no
+    row can hold (not UTF-8, or with a zero byte); as `q`, it finds nothing. Any other parameter is
     ignored.
 - **`Serve` answers** 200 and `text/html`, with `SuggestionPage` and,
   when a row past the page was found, the next page's link (§4). The labels are `i18n.Static`,
   since a row's name is data.
-- **The next page's link** is local: the request's path with its leading slashes
-  collapsed to one, as `tables.Bind` builds addresses. Its query holds
+- **The next page's link** is local: the request's path, escaped as it came, with
+  its leading slashes collapsed to one, as `tables.Bind` builds addresses. Its query holds
   only `q`, the next `offset` and the `Scope` values.
 - **`LabelOf`** answers `(name, true, nil)` for a row found;
   `("", false, nil)` for an id that can't name a row (text that doesn't parse as an

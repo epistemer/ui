@@ -16,6 +16,7 @@ import (
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/internal/links"
 )
 
 // State is a request's state of a table: search, filters, sort, page and
@@ -44,7 +45,7 @@ type State[R any] struct {
 func (t *Table[R]) Bind(r *http.Request) *State[R] {
 	t.use()
 	q := r.URL.Query()
-	st := &State[R]{t: t, ctx: r.Context(), path: localPath(r.URL.Path), query: q, page: 1}
+	st := &State[R]{t: t, ctx: r.Context(), path: links.Local(r.URL), query: q, page: 1}
 	if t.searches() { // else q is someone else's on the page
 		st.search = strings.TrimSpace(q.Get(t.param("q")))
 	}
@@ -114,12 +115,6 @@ func (st *State[R]) normalised(q url.Values) url.Values {
 		out.Set(t.param("page"), strconv.Itoa(st.page))
 	}
 	return out
-}
-
-// localPath is a request's path as an address on this site: one leading
-// slash, never a scheme or a host (§3.3).
-func localPath(p string) string {
-	return "/" + strings.TrimLeft(p, "/\\")
 }
 
 // Valid is false when a filter's value doesn't parse.

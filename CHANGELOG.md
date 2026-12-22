@@ -19,6 +19,15 @@ All notable changes to this module. The format follows
 - `elements.Code(text)`: a code in fixed-width letters, left to right in any
   locale (A23, ui#90).
 
+### Fixed
+- A page whose path holds an escaped `#`, `?`, `%` or `/`, such as
+  `/categories/c%23/toys`, keeps it in the addresses `tables` builds (since
+  v0.3.0) and in a remote select's next page (since v0.7.0). They were cut
+  short at it, or pointed elsewhere.
+- `remote`: a text `Scope` value that isn't valid UTF-8, or holds a zero byte,
+  is `ErrScope` (400), and such a search finds nothing. PostgreSQL refused
+  both, which was a 500 (since v0.7.0).
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendments A17 to A21, ui#79):

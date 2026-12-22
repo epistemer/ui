@@ -12,6 +12,23 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - A key that is no text in PostgreSQL (invalid UTF-8, a NUL) names no row and
   isn't asked for. A uuid is cast to text in the view: models doesn't say that
   a column is one, and the database refuses text that is no uuid.
+- **Fixed in review, both older than A25:**
+  - The addresses that `tables` (v0.3.0) and `remote`'s next page (v0.7.0)
+    build held the request's path without its escapes, so `%23` or `%3F` in it
+    ended the path. How it got in: `r.URL.Path` is decoded, and it was joined
+    to a query as if it weren't; `remote` copied `tables`. Why nothing caught
+    it: every path in the tests and the shop is plain words, since ids were
+    integers. Both now use `links.Local`, tested on every such character, and
+    each has a test on its own addresses.
+  - A text `Scope` value or a search text that isn't UTF-8, or holds a zero
+    byte, reached PostgreSQL, whose refusal is a 500 (v0.7.0). How it got in:
+    a text was taken as always fit for the database, and the text key of A25
+    checked only itself. Why nothing caught it: the tests' listing is a slice
+    of rows, which takes any text. One helper checks all three now, and a test
+    fails when such a text reaches the listing.
+- **Left, found with it:** a table's own search and text filters, and a form's
+  `Text`, still pass such a text on. What a form says of it is a new message
+  for the reader, so it isn't part of this fix.
 
 ## 2026-12-22 — A24: a filter on an array
 

@@ -167,6 +167,36 @@ func TestServeReads(t *testing.T) {
 	}
 }
 
+// A path that holds a text key keeps it in the next page's link, whatever is
+// in the key.
+func TestNextLinkKeepsThePath(t *testing.T) {
+	s := remote.New((&fake{rows: toys(30)}).list, cID, cName)
+	for _, path := range []string{"/categories/c%23/toys", "/categories/a%3Fb/toys", "/categories/100%25%20off/toys", "/categories/a%2Fb/toys"} {
+		w, err := serve(t, s, path+"?q=toy")
+		if err != nil || !strings.Contains(w.Body.String(), `data-ui-next="`+path+`?offset=20&amp;q=toy"`) {
+			t.Errorf("%s: %v, %s", path, err, w.Body.String()[max(0, w.Body.Len()-120):])
+		}
+	}
+}
+
+// Text that PostgreSQL holds nowhere is refused as a scope, and finds nothing
+// as a search; it never reaches the listing, whose error would be a 500.
+func TestServeTextThatNoRowHolds(t *testing.T) {
+	f := &fake{rows: toys(3)}
+	s := remote.New(f.list, cID, cName).Scope(cName)
+	for _, bad := range []string{"%ff", "a%00b"} {
+		if _, err := serve(t, s, "/s?name="+bad); !stderrors.Is(err, remote.ErrScope) {
+			t.Errorf("a scope of %s: %v, want ErrScope", bad, err)
+		}
+		if w, err := serve(t, s, "/s?name=Toy&q="+bad); err != nil || strings.Contains(w.Body.String(), `role="option"`) {
+			t.Errorf("a search for %s: %v, %s", bad, err, w.Body.String())
+		}
+	}
+	if len(f.queries) != 0 {
+		t.Errorf("the listing was asked: %+v", f.queries)
+	}
+}
+
 func TestServeScope(t *testing.T) {
 	f := &fake{rows: toys(10)}
 	s := remote.New(f.list, cID, cName).Scope(cShop, cColor)

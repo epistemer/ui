@@ -271,8 +271,8 @@ return page(w, st.Answer(w, r), ordersPage(st.Page(rows, total)))
   applied included: the box and the filters are one form.
 - **Parameters the table doesn't own are kept.** Links carry them, and
   the state form holds them as hidden inputs, as rendered.
-- **Every address `Bind` builds is local**: the request's path with its
-  leading slashes collapsed to one, never a scheme or a host. With script, a
+- **Every address `Bind` builds is local**: the request's path, escaped
+  as it came, with its leading slashes collapsed to one, never a scheme or a host. With script, a
   state request takes the table's own parameters from the control and
   every other one from the live address (finding 1), and drops empty ones.
 - A change to search, filters, sort or size goes back to page 1.

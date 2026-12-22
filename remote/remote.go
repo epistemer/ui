@@ -40,6 +40,7 @@ import (
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/internal/links"
 )
 
 // ErrScope is a search without one of its source's Scope values, or with
@@ -195,10 +196,17 @@ func (s *Source[R]) LabelOf(ctx context.Context, id string) (string, bool, error
 // keyOf reads an id as the key column's value.
 func (s *Source[R]) keyOf(id string) (any, bool) {
 	if s.key.Kind == column.Text {
-		return id, id != "" && utf8.ValidString(id) && !strings.ContainsRune(id, 0)
+		return id, id != "" && storable(id)
 	}
 	n, err := strconv.ParseInt(strings.TrimSpace(id), 10, 64)
 	return n, err == nil
+}
+
+// storable reports whether a text in the database can hold s. PostgreSQL holds
+// UTF-8 with no zero byte, and answers a query that sends anything else with
+// an error, which would be the app's 500 for a client's mistake.
+func storable(s string) bool {
+	return utf8.ValidString(s) && !strings.ContainsRune(s, 0)
 }
 
 // idOf is a row's key as a field's value.
@@ -251,16 +259,19 @@ func (s *Source[R]) Serve(w http.ResponseWriter, r *http.Request) error {
 		query.Filters = append(query.Filters, listing.Filter{Column: c.Name, Op: listing.Eq, Value: v})
 		scope.Set(c.Name, raw)
 	}
-	rows, _, err := s.list(r.Context(), query)
-	if err != nil {
-		return err
+	var rows []R
+	if storable(text) { // else no row has it
+		var err error
+		if rows, _, err = s.list(r.Context(), query); err != nil {
+			return err
+		}
 	}
 	var link ui.Link
 	if len(rows) > components.SuggestionLimit {
 		rows = rows[:components.SuggestionLimit]
 		// A next page while its offset is one Serve reads.
 		if offset <= maxOffset-components.SuggestionLimit {
-			link = nextLink(r.URL.Path, text, offset+components.SuggestionLimit, scope)
+			link = nextLink(links.Local(r.URL), text, offset+components.SuggestionLimit, scope)
 		}
 	}
 	opts := make([]components.Suggestion, 0, len(rows))
@@ -276,13 +287,13 @@ func (s *Source[R]) Serve(w http.ResponseWriter, r *http.Request) error {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, err = w.Write(b.Bytes())
+	_, err := w.Write(b.Bytes())
 	return err
 }
 
-// nextLink is the next page's local address: the request's path with its
-// leading slashes collapsed to one, as tables builds addresses, and a query
-// of q, the offset and the Scope values only.
+// nextLink is the next page's local address: the request's path, as
+// links.Local gives it, and a query of q, the offset and the Scope values
+// only.
 func nextLink(path, text string, offset int, scope url.Values) ui.Link {
 	v := url.Values{}
 	for k, vs := range scope {
@@ -292,7 +303,7 @@ func nextLink(path, text string, offset int, scope url.Values) ui.Link {
 		v.Set("q", text)
 	}
 	v.Set("offset", strconv.Itoa(offset))
-	return ui.URL("/" + strings.TrimLeft(path, "/\\") + "?" + v.Encode())
+	return ui.URL(path + "?" + v.Encode())
 }
 
 // parse reads a Scope value for its column's kind.
@@ -312,7 +323,7 @@ func parse[R any](c column.Column[R], raw string) (any, bool) {
 		}
 		return nil, false
 	default:
-		return raw, true
+		return raw, storable(raw)
 	}
 }
 
