@@ -1,6 +1,6 @@
 ---
 name: ui
-description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
+description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, FactsOf for a record's page, ActionTabs, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
 ---
 
 # Using ui
@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A21 and A23–A25, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A21 and A23–A26, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -20,7 +20,7 @@ module `ui/palette`), docs/w-interface.md A11 (htmz, `ui/remote`, tables as
 zp), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
 docs/export-interface.md A16 (CSV export), and docs/pages-interface.md A17
 (pages without HTML), and docs/many-filter-interface.md A24 (a filter on an
-array); docs/brief.md,
+array), and docs/facts-interface.md A26 (a record's page); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
 `errors`, `i18n` and `models` skills too: forms reports errors declarations,
 labels are i18n keys, choices are models' `option.SelectOption`, and tables
@@ -44,7 +44,7 @@ writing a component library.)
 |---|---|
 | A list | a view in SQL (`…_view`), its generated columns in a `tables.Table`, and `Table.Serve` |
 | A form | one `forms.Form` for binding, rules, fields and errors, and `components.Form(save.To(link), f)` |
-| One record | `components.DetailList` of `DetailRow`, the values by `elements`' renderers: more facts than the list's columns |
+| One record | a view of its own (`order_view`), with more facts than the list's, and `components.FactsOf` over its columns; its pages by `ActionTabs`; its actions in the `PageHeader` |
 | A record's few rows | a declared table: `TableView.Rows(rows)`; `.Selectable()` inside a `Form` |
 | A change | an `actions.Action`, in the row's menu, `ActionButtons` or a form's submit |
 | A heading, a sentence, links | `elements.Heading(2)`, `Paragraph(t)`, `List(items...)` |
@@ -72,6 +72,29 @@ over loaded rows, `r.URL.Query()` in a list handler, `r.FormValue`, a cell
 that decides whether to link (the table asks the gate), a `.In(zone)` before
 a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
 
+- **`components.FactsOf(title, cols...)`** (A26, after v0.12.0;
+  docs/facts-interface.md): a section of a record's page, declared once, at
+  package level or in the app's constructor. Each `tables.Col` is a labelled
+  row, drawn as a table's cell: `Link` asks the gate, a time is in `ui.Zone`,
+  nothing is a dash. Write no `if` for any of these.
+
+  ```go
+  var orderFacts = components.FactsOf(L10nOrderDetails,
+  	tables.Col(c.Customer).Link(func(o models.OrderView) ui.Link { return adminroutes.Customer(o.CustomerID) }),
+  	tables.Col(c.Status),
+  	tables.Col(c.Total).Amount(money),
+  ).Cell(c.Status, statusBadge)
+  // templ: @orderFacts.Of(order)
+  ```
+
+  `.Cell(col, f)` draws one its own way; `Of(r, components.Fact(label, value))`
+  adds what the view doesn't hold. `Searchable`, `Sortable`, `Filter`,
+  `Remote`, `Hidden`, `Total` and `CSV` are refused: call `orderFacts.Check()`
+  in a test. Take the columns of the record's own view, never its list's.
+- **`components.ActionTabs(label, items, current)`** (A26): a record's pages as
+  tabs, from `actions.Resolve(ctx, viewOrder.To(…), …)`; `current` is the link
+  of the page shown. A refused page has no tab, `Unless(err)` disables one.
+  GET links only.
 - **`components.Form(submit, f)`**: the submit is a bound action (label, tone,
   question, reason, permission); GET or POST by its link; multipart when a
   field takes files; `.Cancel(link)`; `.InDialog(components.InActionDialog(r))`
@@ -409,7 +432,8 @@ element asks first; render `ConfirmDialog()` once per page (the shells do).
 `QR(otpauthURI).Label(t).Secret(t, key)` (v0.10.0): a server-drawn SVG QR
 code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
-toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`.
+toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`
+is what `FactsOf` writes: a page declares `FactsOf`.
 
 **A key shown one time** (A20, docs/secret-interface.md):
 `components.Secret(label, key)`: the label, the key in fixed-width text and a
@@ -422,7 +446,7 @@ panics.
 - Make the key with a form: a `Dialog()` action whose form posts with
   `.InDialog(components.InActionDialog(r))`, or a page. A POST action in
   `ActionButtons` or a menu swaps nothing in, so its key would be lost.
-- A value that can be read again is a `DetailRow`; an authenticator's key is
+- A value that can be read again is a fact (`FactsOf`); an authenticator's key is
   `QR(…).Secret(…)`. The handler to copy is the toy shop's `newStoreKey`.
 
 **Layout.**

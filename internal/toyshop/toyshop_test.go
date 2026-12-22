@@ -106,9 +106,9 @@ func TestActions(t *testing.T) {
 	s := NewStore()
 	paid, _ := s.Order(1001)
 	pending, _ := s.Order(1002)
-	items := orderActions(actionstest.Context(t, actionstest.Refuse(OrderArchive(1001))), paid)
+	items := orderActions(actionstest.Context(t, actionstest.Refuse(OrderArchive(1001))), paid.ID, paid.Status)
 	actionstest.Assert(t, items, View, Reassign, Refund, Delete)
-	items = orderActions(actionstest.Context(t), pending)
+	items = orderActions(actionstest.Context(t), pending.ID, pending.Status)
 	actionstest.Assert(t, items, View, Reassign, Archive, Refund, Delete)
 	if actionstest.Unavailable(items, Refund) != ErrNotPaid {
 		t.Error("a pending order's refund isn't unavailable by ErrNotPaid")
@@ -119,12 +119,21 @@ func TestActions(t *testing.T) {
 
 func TestOrderCard(t *testing.T) {
 	s := NewStore()
-	o, _ := s.Order(1002) // pending: refund unavailable
-	html := uitest.Render(t, orderPage(o, orderActions(gated(context.Background()), o)), uitest.Context(gated))
+	o, _ := s.OrderView(1002) // pending: refund unavailable
+	html := uitest.Render(t, orderPage(o), uitest.Context(gated))
 	if !strings.Contains(html, `aria-disabled="true"`) || strings.Contains(html, `formaction="/shop/orders/1002/refund"`) {
 		t.Error("an unavailable request can still post")
 	}
 	check(t, "order-card", html, css(t))
+	if err := OrderFacts.Check(); err != nil {
+		t.Error(err)
+	}
+
+	// The note is its own language's, and an order without one says so.
+	noted, _ := s.OrderView(1001)
+	if got := uitest.Render(t, orderPage(noted), uitest.Context(gated)); !strings.Contains(got, `lang="ar"`) || strings.Contains(got, "ui-empty") || !strings.Contains(html, "ui-empty") {
+		t.Errorf("an order's note:\n%s", got)
+	}
 }
 
 // server is the shop with stable ids.

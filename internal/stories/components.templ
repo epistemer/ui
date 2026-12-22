@@ -3,6 +3,7 @@ package stories
 import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/icons"
@@ -156,33 +157,21 @@ templ toastsStory() {
 	@components.Toasts()
 }
 
-templ detailStory() {
-	@elements.Card() {
-		@elements.CardHeader {
-			@elements.Heading(2).Size(elements.Small) {
-				Bricks & Co
-			}
-		}
-		@elements.CardBody {
-			@components.DetailList() {
-				@components.DetailRow(i18n.Static("City")) {
-					@elements.Text(i18n.Static("Alexandria"))
-				}
-				@components.DetailRow(i18n.Static("Open")) {
-					@elements.Bool(true)
-				}
-				@components.DetailRow(i18n.Static("Kind")) {
-					@elements.Enum(fixedChoice)
-				}
-				@components.DetailRow(i18n.Static("Takings")) {
-					@elements.Amount(i18n.Static("EGP 12,400.00"))
-				}
-				@components.DetailRow(i18n.Static("Notes")) {
-					@elements.Empty()
-				}
-			}
-		}
-	}
+templ storeFactsStory() {
+	@storeFacts.Of(aStore)
+}
+
+// The visits are counted elsewhere: no column of the view holds them.
+templ storeFactsMore() {
+	@storeFacts.Of(aStore, components.Fact(i18n.Static("Visits today"), elements.Text(i18n.Static("41"))), components.Fact(i18n.Static("Last visit"), nil))
+}
+
+templ storeTabs() {
+	@components.ActionTabs(i18n.Static("Store sections"), actions.Resolve(ctx,
+		tabDetails.To(ui.URL("/stores/1")),
+		tabOrders.To(ui.URL("/stores/1/orders")),
+		tabPayouts.To(ui.URL("/stores/1/payouts")).Unless(errNotVerified),
+	), ui.URL("/stores/1"))
 }
 
 // zp's other gaps (A11 §6.1–§6.4).

@@ -295,7 +295,9 @@ column (a range's group too, finding 12) and rendered by `inputs.Field`.
 ### 3.5 The view
 
 `View[R]` describes a page and holds no request. Every part is exported
-for an app that renders the table itself.
+for an app that renders the table itself. `Column.Fact` [A26,
+[facts-interface.md](facts-interface.md)] gives one column's cell outside a
+table, for `components.FactsOf`.
 
 ```go
 type View[R any] struct {

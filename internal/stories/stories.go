@@ -89,7 +89,7 @@ func All() []catalog.Story {
 			variant("icon-trigger", menuIcon()),
 			variant("in-a-table", menuInTable()),
 		}},
-		{Name: "components/tabs", Variants: []catalog.Variant{variant("navigation", tabsStory()), variant("disabled", tabsDisabled())}},
+		{Name: "components/tabs", Variants: []catalog.Variant{variant("navigation", tabsStory()), variant("disabled", tabsDisabled()), variant("actions", withGate(storeTabs()))}},
 		{Name: "components/empty-state", Variants: []catalog.Variant{variant("action", emptyStates())}},
 		{Name: "components/next", Variants: []catalog.Variant{variant("list", moreList())}},
 		{Name: "components/row-form", Variants: []catalog.Variant{variant("row", rowFormStory())}},
@@ -135,7 +135,10 @@ func All() []catalog.Story {
 			variant("key", components.Secret(i18n.Static("New store key"), "toy-9QmZ4tVb7Xw2")),
 			variant("long", components.Secret(i18n.Static("Signing key"), strings.Repeat("k3y<&>", 24))),
 		}},
-		{Name: "components/detail-list", Variants: []catalog.Variant{variant("in-a-card", detailStory())}},
+		{Name: "components/facts", Variants: []catalog.Variant{
+			variant("store", withGate(storeFactsStory())),
+			variant("more", withGate(storeFactsMore())),
+		}},
 		{Name: "layout/app", Variants: []catalog.Variant{
 			variant("shell", withGate(appShell(layout.SystemScheme, true))),
 			variant("dark-picked", withGate(appShell(layout.DarkScheme, true))),

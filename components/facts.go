@@ -1,0 +1,169 @@
+package components
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
+	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/column"
+
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/internal/links"
+	"github.com/epistemer/ui/tables"
+)
+
+// FactsView is a section of a record's page (amendment A26,
+// facts-interface.md §2), declared once over the generated columns of the
+// record's own view, as TableOf is for a list.
+type FactsView[R any] struct {
+	title i18n.Ter
+	facts []fact[R]
+	err   error // the first mistake in the declaration
+}
+
+type fact[R any] struct {
+	name  string
+	label i18n.Ter
+	cell  func(context.Context, R) tables.Cell
+	draw  func(R) templ.Component // Cell's; nil for none
+}
+
+// FactsOf declares a section titled title, with a labelled value for each
+// column, in order:
+//
+//	var orderFacts = components.FactsOf(L10nOrderDetails,
+//		tables.Col(c.Customer).Link(customerPage),
+//		tables.Col(c.Status),
+//		tables.Col(c.Total).Amount(money),
+//	).Cell(c.Status, statusBadge)
+//
+// Then a page says @orderFacts.Of(order). A label is the column's, and a
+// value is drawn as a table's cell of that column: a link the viewer may not
+// open is its text, a time is in ui.Zone, and nothing is elements.Empty.
+// Check says what a column can't have here.
+func FactsOf[R any](title i18n.Ter, cols ...tables.Column[R]) *FactsView[R] {
+	v := &FactsView[R]{title: title}
+	if title == nil || strings.TrimSpace(title.T(context.Background())) == "" {
+		v.err = errors.New("components: FactsOf with no title: a section needs its name")
+		return v
+	}
+	if len(cols) == 0 {
+		v.mistake("no columns")
+	}
+	for _, c := range cols {
+		h, cell, err := c.Fact()
+		if err != nil {
+			v.mistake(err.Error())
+			continue
+		}
+		if v.fact(h.Name) != nil {
+			v.mistake("the column " + strconv.Quote(h.Name) + " is listed twice")
+		}
+		v.facts = append(v.facts, fact[R]{name: h.Name, label: h.Label, cell: cell})
+	}
+	return v
+}
+
+func (v *FactsView[R]) mistake(what string) {
+	if v.err == nil {
+		v.err = fmt.Errorf("components: FactsOf(%q): %s", v.title.T(context.Background()), what)
+	}
+}
+
+func (v *FactsView[R]) fact(name string) *fact[R] {
+	for i := range v.facts {
+		if v.facts[i].name == name {
+			return &v.facts[i]
+		}
+	}
+	return nil
+}
+
+// Cell replaces one column's value, as TableView.Cell does: a toned Badge
+// for an enum, a Prose for a long text. When it writes nothing, the value is
+// elements.Empty.
+func (v *FactsView[R]) Cell(c column.Column[R], f func(R) templ.Component) *FactsView[R] {
+	if at := v.fact(c.Name); at != nil {
+		at.draw = f
+	} else {
+		v.mistake("Cell on " + strconv.Quote(c.Name) + ", which isn't one of its columns")
+	}
+	return v
+}
+
+// Check reports a mistake in the declaration: no title, no columns, a column
+// twice or without a label, a Cell for a column that isn't there, a column
+// of many values, or one with what only a list has (Searchable, Sortable,
+// Filter, Remote, Hidden, Total or CSV). An app's test calls it; Of panics on
+// the same.
+func (v *FactsView[R]) Check() error { return v.err }
+
+// Of renders the section for one record: a Card headed by the title, with
+// the facts and then more, which are Facts the view doesn't hold.
+func (v *FactsView[R]) Of(r R, more ...templ.Component) templ.Component {
+	if v.err != nil {
+		panic(v.err.Error())
+	}
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		rows := make([]templ.Component, 0, len(v.facts)+len(more))
+		for _, f := range v.facts {
+			d := cellData{c: f.cell(ctx, r)}
+			if f.draw != nil {
+				d.custom = f.draw(r)
+			}
+			rows = append(rows, Fact(f.label, cellTmpl(d)))
+		}
+		for _, m := range more {
+			if m != nil {
+				rows = append(rows, m)
+			}
+		}
+		return factsTmpl(v.title, rows).Render(templ.ClearChildren(ctx), w)
+	})
+}
+
+// Fact is one labelled value that the record's view doesn't hold, for
+// FactsView.Of. A value that is nil or writes nothing is elements.Empty.
+func Fact(label i18n.Ter, value templ.Component) templ.Component {
+	return factTmpl(label, orEmpty(value))
+}
+
+func orEmpty(value templ.Component) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		var b bytes.Buffer
+		if value != nil {
+			if err := value.Render(templ.ClearChildren(ctx), &b); err != nil {
+				return err
+			}
+		}
+		if len(bytes.TrimSpace(b.Bytes())) == 0 {
+			return elements.Empty().Render(ctx, w)
+		}
+		_, err := w.Write(b.Bytes())
+		return err
+	})
+}
+
+// actionTab is an action's tab. The page shown stays Current even when its
+// action is unavailable: the viewer is already on it.
+func actionTab(ctx context.Context, it actions.Item, current ui.Link) TabSpec {
+	if it.Kind != actions.Navigate {
+		panic("components: ActionTabs has the action " + it.Label.T(ctx) + ", which changes something or opens a dialog: a tab is a page")
+	}
+	t := Tab(ui.URL(string(it.URL))).Attrs(it.Attrs)
+	switch {
+	case it.URL == links.Href(current):
+		return t.Current(true)
+	case it.Reason != nil:
+		return t.Disabled(reasonTer{it.Reason})
+	}
+	return t
+}
