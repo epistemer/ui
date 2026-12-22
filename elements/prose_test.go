@@ -64,7 +64,7 @@ func TestProse(t *testing.T) {
 // page of any other.
 func TestProseDirection(t *testing.T) {
 	tr := i18ntest.New(t, i18n.Locale{Code: "en", NativeName: "English"})
-	for _, l := range []i18n.Locale{{Code: "ar-EG", NativeName: "العربية", RTL: true}, {Code: "fa", NativeName: "فارسی", RTL: true}} {
+	for _, l := range []i18n.Locale{{Code: "ar-EG", NativeName: "Arabic", RTL: true}, {Code: "fa", NativeName: "Persian", RTL: true}} {
 		if err := tr.CreateLocale(l); err != nil {
 			t.Fatal(err)
 		}
