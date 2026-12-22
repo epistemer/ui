@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -21,6 +22,11 @@ import (
 
 	"github.com/epistemer/ui/remote"
 )
+
+// noteArabic is a customer's note in a language other than the shop's.
+//
+//go:embed note-ar.txt
+var noteArabic string
 
 // OrderStatus is an enum, as models generates them.
 type OrderStatus string
@@ -162,8 +168,7 @@ func NewStore() *Store {
 			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21),
 		})
 	}
-	s.orders[0].Note = "الهدية لأختي الصغيرة.\nمن فضلكم لا تكتبوا السعر على العلبة.\n\nشكرًا لكم."
-	s.orders[0].NoteLang = "ar"
+	s.orders[0].Note, s.orders[0].NoteLang = noteArabic, "ar"
 	for i, n := range append(slices.Clone(names), extraNames...) {
 		first := strings.ToLower(strings.Fields(n)[0])
 		s.customers = append(s.customers, CustomerListView{
