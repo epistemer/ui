@@ -306,10 +306,10 @@ func TestMarkdownHostile(t *testing.T) {
 		"images in images":           r("![", n) + "a" + r("](b)", n),
 		"links never closed":         r("[a](", n),
 		"addresses never closed":     r("[a](<b", n),
-		"titles never closed":        "[" + r("](b \"\n", 1000) + r("a\n", n),
+		"titles never closed":        r("[a](b (\n", n) + r("a\n", n),
 		"titles closed by the next":  r(`[a](b "`, n),
 		"links over many lines":      r("[a](\n", n),
-		"titles over many lines":     r("[a](b\n\"", n),
+		"titles closed a line later": r("[a](b\n\"", n),
 		"definitions":                r("[a]: /b\n", n),
 		"cells with pipes":           "|a|\n|-|\n" + r("|`\\|`|\n", n),
 		"emphasis in emphasis":       r("*a **b ", n) + r("c** d* ", n),
@@ -318,7 +318,8 @@ func TestMarkdownHostile(t *testing.T) {
 		"stars never closed":         r("*a _b ", n),
 		"backticks":                  r("a`b``", n),
 		"backticks never closed":     runs("`", 400),
-		"tags never closed":          r("<a b='", n),
+		"a tag never closed":         "<a b='" + r("a\n", n),
+		"tags in each other's value": r("<a b='", n),
 		"comments over many lines":   r("a <!--\n", n),
 		"instructions never closed":  r("a <?\n", n),
 		"CDATA never closed":         r("a <![CDATA[\n", n),
@@ -365,10 +366,10 @@ func TestMarkdownHostile(t *testing.T) {
 	// An address of 2048 bytes is a link's, and a longer one isn't, however
 	// it is written.
 	for name, link := range map[string]func(addr string) string{
-		"inline":   func(a string) string { return "[a](" + a + ")" },
-		"titled":   func(a string) string { return "[a](" + a + ` "b")` },
-		"image":    func(a string) string { return "![a](" + a + ")" },
-		"defined":  func(a string) string { return "[a]\n\n[a]: " + a },
+		"inline":   func(a string) string { return "[WORDS](" + a + ")" },
+		"titled":   func(a string) string { return "[WORDS](" + a + ` "b")` },
+		"image":    func(a string) string { return "![WORDS](" + a + ")" },
+		"defined":  func(a string) string { return "[WORDS]\n\n[words]: " + a },
 		"brackets": func(a string) string { return "<" + a + ">" },
 	} {
 		addr := "https://shop.example/"
@@ -376,7 +377,7 @@ func TestMarkdownHostile(t *testing.T) {
 		if got := inMarkdown(t, link(addr)); !strings.Contains(got, `href="`+addr+`"`) {
 			t.Errorf("%s: an address of 2048 bytes is no link", name)
 		}
-		if got := inMarkdown(t, link(addr+"b")); strings.Contains(got, "<a") || !strings.Contains(got, "a") {
+		if got := inMarkdown(t, link(addr+"b")); strings.Contains(got, "<a") || !strings.Contains(got, "WORDS") && !strings.Contains(got, "&lt;"+addr+"b&gt;") {
 			t.Errorf("%s: an address of 2049 bytes is a link, or its words are gone", name)
 		}
 	}
