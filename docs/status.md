@@ -31,6 +31,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Left alone, for `QR(…).Secret`:** its one-click select may do nothing in
   Safari, which needs `-webkit-user-select`, and its `<code>` has no
   `dir="ltr"`. Neither was seen in a browser.
+- **Fixed in review, before it merged:** taken out of the page between a copy
+  and its announcement, the element wrote "Copied" into itself after it had
+  been reset. How it got in: `say` puts its words off by a task, and nobody
+  could cancel one; why nothing caught it: the test ran that task before it
+  took the element out. It now takes it out first, too.
 - **Not checked in a browser:** this session had none. The script is tested in
   `internal/jstest`.
 - **Next:** the cross-model review.
@@ -46,6 +51,16 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   is a function of a row; the foot doesn't stick.
 - **A trap for the app, written down:** a state is a listing source with the
   page's limit and offset. A query of sums built from it has to clear both.
+- **Fixed in review, before it merged:** a null sum, as SQL gives over no
+  rows, reached the page's `Amount`, which may not expect one; a total before
+  the word "Total" had no name for a screen reader; the shop's refund left
+  the total of a list filtered by status as it was, and the shop read its
+  rows and their sum at two moments. How it got in: a cell asked its
+  functions first and its null was seen only when drawn, harmless while they
+  were given rows alone. Why nothing caught it: the null test's `Amount`
+  takes any row, and the shop's refund was tested on a list without filters.
+  Tests now fail when a null reaches a page's function, and when a leading
+  total has no name.
 - **Not checked in a browser:** this session had none.
 - **Next:** the cross-model review.
 

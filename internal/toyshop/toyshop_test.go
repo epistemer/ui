@@ -160,7 +160,7 @@ func TestAnswers(t *testing.T) {
 	s.Update(1008, func(o *OrderListView) { o.Status = Paid })
 	w := do(h, "POST", "/shop/orders/1008/refund", "", hx)
 	body := w.Body.String()
-	if w.Code != 200 || w.Header().Get("HX-Retarget") != "#orders-row-1008" || !strings.HasPrefix(body, `<tr id="orders-row-1008"`) || !strings.Contains(body, `hx-swap-oob="beforeend:#ui-toasts"`) {
+	if w.Code != 200 || !strings.Contains(w.Header().Get("HX-Trigger-After-Settle"), `"ui-table-refresh":{"id":"orders"}`) || !strings.Contains(body, `hx-swap-oob="beforeend:#ui-toasts"`) {
 		t.Errorf("refund with htmx: %d %v\n%s", w.Code, w.Header(), body)
 	}
 	if w := do(h, "POST", "/shop/orders/1008/refund", "", hx); w.Code != 422 || !strings.Contains(w.Body.String(), `data-tone="danger"`) {

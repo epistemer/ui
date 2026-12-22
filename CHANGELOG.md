@@ -31,6 +31,10 @@ All notable changes to this module. The format follows
   ([ADR 0022](docs/adr/0022-markdown.md)). New keys:
   `ui.elements.markdown.code` and `ui.elements.markdown.table`.
 
+### Changed
+- A column's `Amount`, `Link` and `Image` functions aren't called for a null
+  value, which showed as nothing before too.
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendment A17, ui#79):

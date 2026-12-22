@@ -539,9 +539,14 @@ func (t *Table[R]) keyText(v column.Value) string {
 	return strconv.FormatInt(v.Int, 10)
 }
 
-// cell is the column's cell in r's row, or in the foot when r is a sum.
+// cell is the column's cell in r's row, or in the foot when r is a sum. A
+// null shows as nothing, so the page's Amount, Link and Image aren't asked
+// about one: they needn't expect it.
 func (c Column[R]) cell(r R) Cell {
 	cell := Cell{Column: c.c.Name, Kind: c.c.Kind, Value: c.c.Get(r)}
+	if cell.Value.Null {
+		return cell
+	}
 	if c.link != nil {
 		cell.Link = links.Href(c.link(r))
 	}

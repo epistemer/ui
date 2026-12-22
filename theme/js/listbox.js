@@ -17,11 +17,12 @@ export const fmt = (s, arg) => String(s ?? "").replace(/%[sd]/, () => String(arg
 
 // say announces text in a live region. A change of text is what a live
 // region announces; clear first so the same text twice is still heard. A
-// task, not a frame: a hidden page runs no frames.
+// task, not a frame: a hidden page runs no frames. It returns the task, for
+// a clearTimeout by who may leave before it runs.
 export const say = (status, text) => {
 	if (!status) return;
 	status.textContent = "";
-	setTimeout(() => (status.textContent = text), 0);
+	return setTimeout(() => (status.textContent = text), 0);
 };
 
 // anchors is the same test as the CSS that positions a popup
