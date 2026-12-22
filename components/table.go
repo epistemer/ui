@@ -116,13 +116,14 @@ type RowsSpec[R any] struct {
 //	@VersionsView.Rows(data.Versions)
 //
 // With no rows the table says so (tables.Table.Empty) under its caption.
-// Reply's Replace and Remove work on its rows by id; Refresh doesn't, as
-// there is no address to ask.
+// Reply's Replace and Remove work on its rows, by RowID and Row of the same
+// declaration; Refresh doesn't, as there is no address to ask.
 func (tv *TableView[R]) Rows(rows []R) RowsSpec[R] { return RowsSpec[R]{tv: tv, rows: rows} }
 
 // Key sets apart two of the same table on one page, such as a table of
-// rules per section: the table's id becomes "<name>-rows-<key>". Row ids
-// stay the table's, so a row belongs on a page once.
+// rules per section, or its rows beside its page: the table's id becomes
+// "<name>-rows-<key>", and its rows' ids start with it (RowID), so one
+// record can be in both.
 func (s RowsSpec[R]) Key(k string) RowsSpec[R] { s.key = k; return s }
 
 // Label is a caption for these rows, in place of the table's.
@@ -138,31 +139,67 @@ func (s RowsSpec[R]) Selectable(chosen ...string) RowsSpec[R] {
 	return s
 }
 
+// Row is one of these rows, for a row action's answer: with its checkbox when
+// they are Selectable (ticked when key is among the chosen), and its ids.
+//
+//	rows := ToysView.Rows(nil).Selectable(picked...)
+//	Reply(w, r).Replace(rows.RowID(id), rows.Row(toy))
+//
+// TableView.Row is a row of the table's page, whose cells can differ.
+func (s RowsSpec[R]) Row(row R) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		s.rows = []R{row}
+		d := s.data(ctx)
+		return rowTmpl(d.ids, d.rows[0], d.selectable, d.hasActions).Render(ctx, w)
+	})
+}
+
+// RowID is the id of the row with key: the table's own, or under Key's.
+func (s RowsSpec[R]) RowID(key string) string {
+	if s.key == "" {
+		return s.tv.t.RowID(key)
+	}
+	return s.tableID() + strings.TrimPrefix(s.tv.t.RowID(key), s.tv.t.ID())
+}
+
+// tableID is the rows' table's id. A key has RowID's escaping, so any makes
+// one valid token.
+func (s RowsSpec[R]) tableID() string {
+	if s.key == "" {
+		return s.tv.t.ID()
+	}
+	return s.tv.t.ID() + "-rows-" + strings.TrimPrefix(s.tv.t.RowID(s.key), s.tv.t.ID()+"-row-")
+}
+
 func (s RowsSpec[R]) Render(ctx context.Context, w io.Writer) error {
-	d := s.tv.data(s.tv.t.Rows(ctx, s.rows))
+	return rowsTmpl(s.data(ctx)).Render(ctx, w)
+}
+
+func (s RowsSpec[R]) data(ctx context.Context) tableData {
+	v := s.tv.t.Rows(ctx, s.rows)
+	if s.selectable && !slices.ContainsFunc(v.Columns, func(h tables.Head) bool { return h.RowLabel }) {
+		panic("components: Rows of the table " + s.tv.t.ID() + " are Selectable and have no row label: RowLabel a shown text column, or show one")
+	}
+	d := s.tv.data(v)
 	if s.label != nil {
 		d.label = s.label
 	}
-	if s.key != "" {
-		// RowID's escaping, so any key makes one valid token.
-		row := s.tv.t.ID() + "-row-"
-		d.ids.table = s.tv.t.ID() + "-rows-" + strings.TrimPrefix(s.tv.t.RowID(s.key), row)
-		d.ids.caption, d.ids.status = d.ids.table+"-caption", d.ids.table+"-status"
-	}
+	d.ids.table = s.tableID()
+	d.ids.caption, d.ids.status = d.ids.table+"-caption", d.ids.table+"-status"
 	d.ids.sel = "" // the checkboxes belong to the form around them
 	d.selectable = s.selectable && len(d.rows) > 0
 	for i := range d.rows {
-		if d.selectable && d.rows[i].labelID != "" && !d.rows[i].labelled() {
-			panic("components: Rows of the table " + s.tv.t.ID() + " are Selectable and have no row label: RowLabel a shown text column, or show one")
+		r := &d.rows[i]
+		r.id = s.RowID(r.key)
+		r.labelID = r.id + "-label"
+		for j := range r.cells {
+			if r.cells[j].labelID != "" {
+				r.cells[j].labelID = r.labelID
+			}
 		}
-		d.rows[i].checked = d.selectable && slices.Contains(s.chosen, d.rows[i].key)
+		r.checked = d.selectable && slices.Contains(s.chosen, r.key)
 	}
-	return rowsTmpl(d).Render(ctx, w)
-}
-
-// labelled reports whether a cell of the row holds its label.
-func (r rowData) labelled() bool {
-	return slices.ContainsFunc(r.cells, func(c cellData) bool { return c.labelID != "" })
+	return d
 }
 
 // tableData is a view without its row type, for the templates.
