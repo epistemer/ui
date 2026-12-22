@@ -4,6 +4,20 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A24: a filter on an array
+
+- **Landed:** `Filter()` on a hidden column of many values, with models' A12
+  ([many-filter-interface.md](many-filter-interface.md)): a remote select for
+  ids, a select for an enum. An app's list pages found it: filters by a record
+  that another table links to. The toy shop's orders filter by product.
+- **Decided for epistemer, overturnable:** M1 to M4 there. Such a column is
+  never shown, and ids need `Remote`.
+- **Waits on models:** go.mod needs the models commit with A12 pinned, in
+  examples/shop too.
+- **Not checked in a browser:** this session had none. The control is the
+  remote select that other filters use.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 
 - **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app

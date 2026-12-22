@@ -275,7 +275,9 @@ Tables and record actions (`ui/tables`, `ui/actions`, `components.TableOf`,
 bound per request: a GET form and links without script, swapped by htmx
 with it. `go run ./cmd/catalog` serves a toy shop's orders at
 `/shop/orders`; [docs/server-state-interface.md](docs/server-state-interface.md)
-is their contract.
+is their contract. A view's array column filters like any other, by
+`tables.Col(c.ProductIds).Hidden().Filter().Remote(search, products)`: the
+orders with that product.
 
 An address is a `ui.Link`: a route link from handlers' generated
 builders, or `ui.URL("…")` for a literal one. The brand colours, fonts and

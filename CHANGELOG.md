@@ -6,6 +6,13 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+- A filter on a view's array column, "the orders with this product" (amendment
+  A24, [many-filter-interface.md](docs/many-filter-interface.md)):
+  `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text
+  or integers, and `tables.Col(c.PaymentKinds).Hidden().Filter()` over an enum.
+  Needs models with `column.Many` and `listing.Has` (its A12, after v0.7.0).
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendment A17, ui#79):

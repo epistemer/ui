@@ -242,7 +242,8 @@ func Suggestions(s ...Suggestion) templ.Component
 func (c Column[R]) Remote(search ui.Link, l listing.Labeler) Column[R]
 ```
 
-- Legal on a `Text` or `Integer` column with `Filter()`; otherwise the
+- Legal on a `Text` or `Integer` column with `Filter()`, or on a column of
+  many of either (A24, by `listing.Has`); otherwise the
   table's `Check` reports it, as for other column options. A nil link or
   `Labeler` panics at once.
 - Rendering the filter needs an `actions.Gate`, as any remote field
