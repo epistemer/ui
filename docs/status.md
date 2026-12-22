@@ -4,23 +4,6 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
-## 2026-12-22 — No Arabic written in the repository
-
-- **Asked by you:** no Arabic letter in the code, and the English written
-  beside one goes with it (2026-12-22).
-- **Landed:** twelve lines. Tests take text in Arabic letters from
-  `internal/testtext`, which makes it from another text. The gallery's locale
-  menu names its languages in English, and its goldens changed with it. The
-  byte-order mark of a CSV file is a named constant, with the same bytes.
-- **How it got in:** each test that needed text in another script wrote some
-  by hand, and nothing looked for it. neozp's `tools/agents/check` gets that
-  check once every package is clean.
-- **Again, the same day:** the prose and Markdown work, merged meanwhile, had
-  brought 20 lines more: two stories' texts, their goldens, the toy shop's note
-  and an escape in a test. The stories take theirs from `testtext` too, in
-  Hebrew letters, since a golden keeps what a story shows.
-- No change to the exported API.
-
 ## 2026-12-22 — A link on a column that isn't text, and a QR code's key
 
 - **Fixed:** a cell of a linked integer, number, bool, date, time or enum
@@ -174,6 +157,23 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Not checked in a browser:** this session had none. The markup is covered
   by goldens and the ticking by a script test.
 - **Next:** the cross-model review, then tag v0.12.0.
+
+## 2026-12-22 — No Arabic written in the repository
+
+- **Asked by you:** no Arabic letter in the code, and the English written
+  beside one goes with it (2026-12-22).
+- **Landed:** twelve lines. Tests take text in Arabic letters from
+  `internal/testtext`, which makes it from another text. The gallery's locale
+  menu names its languages in English, and its goldens changed with it. The
+  byte-order mark of a CSV file is a named constant, with the same bytes.
+- **How it got in:** each test that needed text in another script wrote some
+  by hand, and nothing looked for it. neozp's `tools/agents/check` gets that
+  check once every package is clean.
+- **Again, the same day:** the prose and Markdown work, merged meanwhile, had
+  brought 20 lines more: two stories' texts, their goldens, the toy shop's note
+  and an escape in a test. The stories take theirs from `testtext` too, in
+  Hebrew letters, since a golden keeps what a story shows.
+- No change to the exported API.
 
 ## 2026-12-20 — A table row id with a hyphen (found by zaynpay R10)
 
