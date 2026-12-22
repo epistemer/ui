@@ -2,6 +2,7 @@ package components
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -86,6 +87,33 @@ func TestActionMenu(t *testing.T) {
 	}
 	panicsWith(t, "a menu with a spaced id", "keyed id", Menu(i18n.Static("x")).ID("a b"))
 	panicsWith(t, "an unavailable item with no reason", "blank Unavailable", MenuItem().Unavailable(i18n.Static(" ")))
+}
+
+// A menu with a trigger of its own takes the same items (A23): an account
+// menu signs out with no form of the page's.
+func TestMenuActions(t *testing.T) {
+	menu := func(its []actions.Item) string {
+		filled := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			return MenuItems.Render(templ.WithChildren(ctx, MenuActions(its)), w)
+		})
+		return render(t, templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			return Menu(i18n.Static("Account")).Render(templ.WithChildren(ctx, filled), w)
+		}))
+	}
+	html := menu(items(t, true))
+	for _, want := range []string{
+		`href="/o/1"`, `form="ui-action-form" formaction="/o/1/archive"`, `type="submit"`, `class="ui-separator"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %s in\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "<form") {
+		t.Error("the menu holds a form of its own")
+	}
+	if strings.Index(html, "Refund") < strings.Index(html, "ui-separator") {
+		t.Error("the danger item isn't last")
+	}
 }
 
 func req(hx bool, target string) (*httptest.ResponseRecorder, *http.Request) {

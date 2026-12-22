@@ -7,7 +7,7 @@ require (
 	github.com/epistemer/errors v0.1.0
 	github.com/epistemer/handlers v0.5.0
 	github.com/epistemer/i18n v0.3.1
-	github.com/epistemer/models v0.4.0
+	github.com/epistemer/models v0.7.1-0.20261222224121-e7e544f51c36
 	github.com/epistemer/ui v0.6.0
 )
 

@@ -12,6 +12,10 @@ All notable changes to this module. The format follows
   `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text
   or integers, and `tables.Col(c.PaymentKinds).Hidden().Filter()` over an enum.
   Needs models with `column.Many` and `listing.Has` (its A12, after v0.7.0).
+- `components.MenuActions(items)`: actions as the items of a menu with a
+  trigger of its own, such as an account menu that signs out (A23, ui#90).
+- `elements.Code(text)`: a code in fixed-width letters, left to right in any
+  locale (A23, ui#90).
 
 ## [v0.12.0] - 2026-12-22
 

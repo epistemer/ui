@@ -1,6 +1,6 @@
 # A filter on an array — Developer Interface (amendment A24)
 
-Additive: ui's call under neozp D19, taken by Claude on 2026-12-22; epistemer
+Additive. Point 2 of ui#90: Claude's pick, not yet seen by epistemer, who
 can overturn any of it. It needs models' amendment A12 (`column.Many`,
 `listing.Has`), which is after models v0.7.0.
 

@@ -382,7 +382,7 @@ generated (`go generate ./icons`, ADR 0014) from vendored, checked shapes.
 `CardHeader`, `CardBody`, `CardFooter`), `Avatar`, `Spinner`, `Tooltip`
 (`TooltipTrigger`), `Separator`, `Heading(level)`, and value renderers for
 tables and detail lists: `Text`, `Bool`, `Date`, `DateTime`, `Enum`, `Link`,
-`Image`, `Amount`, `Empty`.
+`Image`, `Amount`, `Code` (a code in fixed-width letters), `Empty`.
 
 **Inputs.** `for c := range f.Controls() { @inputs.Field(c) }` renders every
 kind, groups and lists included: label, help above the control, the error led by an icon and
@@ -461,7 +461,9 @@ items := actions.Resolve(ctx,
   POST route. A DELETE, PATCH or PUT action needs script; one that must
   work without script takes a POST route (no `_method`, neozp D11).
 - Render: `components.ActionButtons(items)`,
-  `components.ActionMenu(label, items).ID(keyed).LabelledBy(rowLabelID)`.
+  `components.ActionMenu(label, items).ID(keyed).LabelledBy(rowLabelID)`,
+  or `components.MenuActions(items)` in the `MenuItems` of a menu with a
+  trigger of its own (the account menu: Profile, Sign out).
   The shells render `ActionForm` and `ActionDialog`. A form loaded into the
   dialog starts with `components.ActionTitle(t)`; its handler renders it
   alone when `components.InActionDialog(r)`.

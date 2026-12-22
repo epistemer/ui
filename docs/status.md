@@ -12,11 +12,23 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   that another table links to. The toy shop's orders filter by product.
 - **Decided for epistemer, overturnable:** M1 to M4 there. Such a column is
   never shown, and ids need `Remote`.
-- **Waits on models:** go.mod needs the models commit with A12 pinned, in
-  examples/shop too.
+- **Waits on models:** go.mod pins the commit of models' branch with A12, here
+  and in examples/shop. A release needs models' first.
 - **Not checked in a browser:** this session had none. The control is the
   remote select that other filters use.
 - **Next:** the cross-model review.
+
+## 2026-12-22 — A23: a menu's actions, and a code (ui#90)
+
+- **Claude's pick, waiting on epistemer:** `components.MenuActions` and
+  `elements.Code`. No release holds them before epistemer has seen them.
+- An account menu that signs out needed a form of the page's own, since a
+  `MenuItem` takes a link or a form's id. `ActionMenu` renders its items with
+  `MenuActions` now, so there is one way an action becomes a menu item.
+- A code had no element, so a page wrote `<code>` by hand. It is inline only:
+  a block of preformatted text is still not offered.
+- **Next:** points 1 to 3 of ui#90; point 2 (a filter on a column with
+  several values) is A24.
 
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 
