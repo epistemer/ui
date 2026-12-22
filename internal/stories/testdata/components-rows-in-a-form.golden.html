@@ -1,0 +1,98 @@
+<form action="/shop/orders/tag" class="ui-form" method="post" novalidate="">
+  <ui-table class="ui-table" data-ui-selected="%d selected" id="chosen">
+    <p class="ui-table-status ui-visually-hidden" id="chosen-status" role="status"></p>
+    <div aria-labelledby="chosen-caption" class="ui-table-scroll" role="region" tabindex="0">
+      <table class="ui-table-grid">
+        <caption id="chosen-caption">
+          Chosen orders
+        </caption>
+        <thead>
+          <tr>
+            <th class="ui-table-check" scope="col">
+              <span class="ui-visually-hidden" id="chosen-select-label">
+                Select
+              </span>
+              <input aria-label="Select every row on this page" class="ui-table-all" data-ui-select-all="" hidden="" type="checkbox">
+            </th>
+            <th data-kind="text" scope="col">
+              Email
+            </th>
+            <th data-kind="text" scope="col">
+              Customer
+            </th>
+            <th data-kind="number" scope="col">
+              Total
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="chosen-row-1001">
+            <td class="ui-table-check">
+              <input aria-labelledby="chosen-select-label chosen-row-1001-label" checked="" name="selected" type="checkbox" value="1001">
+            </td>
+            <td data-kind="text" id="chosen-row-1001-label">
+              <span class="ui-text">
+                layla1@example.com
+              </span>
+            </td>
+            <td data-kind="text">
+              <span class="ui-text">
+                Layla Adel
+              </span>
+            </td>
+            <td data-kind="number">
+              <bdi class="ui-amount">
+                EGP 25.00
+              </bdi>
+            </td>
+          </tr>
+          <tr id="chosen-row-1002">
+            <td class="ui-table-check">
+              <input aria-labelledby="chosen-select-label chosen-row-1002-label" name="selected" type="checkbox" value="1002">
+            </td>
+            <td data-kind="text" id="chosen-row-1002-label">
+              <span class="ui-text">
+                omar2@example.com
+              </span>
+            </td>
+            <td data-kind="text">
+              <span class="ui-text">
+                Omar Nabil
+              </span>
+            </td>
+            <td data-kind="number">
+              <bdi class="ui-amount">
+                EGP 104.19
+              </bdi>
+            </td>
+          </tr>
+          <tr id="chosen-row-1003">
+            <td class="ui-table-check">
+              <input aria-labelledby="chosen-select-label chosen-row-1003-label" checked="" name="selected" type="checkbox" value="1003">
+            </td>
+            <td data-kind="text" id="chosen-row-1003-label">
+              <span class="ui-text">
+                mona3@example.com
+              </span>
+            </td>
+            <td data-kind="text">
+              <span class="ui-text">
+                Mona Saeed
+              </span>
+            </td>
+            <td data-kind="number">
+              <bdi class="ui-amount">
+                EGP 183.38
+              </bdi>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ui-table>
+  <div class="ui-form-actions">
+    <button class="ui-button" type="submit">
+      Save
+    </button>
+  </div>
+</form>

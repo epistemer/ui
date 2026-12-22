@@ -300,6 +300,19 @@
 	user-select: all;
 }
 
+/* A page's form and its last row (A17). */
+.ui-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-2);
+	margin-block-start: var(--ui-space-4);
+}
+
+.ui-form > .ui-alert {
+	margin-block-end: var(--ui-space-4);
+}
+
 /* Actions (server-state-interface.md §4.2, §4.3). */
 .ui-action-buttons {
 	display: flex;
@@ -525,6 +538,12 @@
 	margin: 0;
 	padding: var(--ui-space-4);
 	color: var(--ui-color-text-muted);
+}
+
+/* A table of rows alone that has none (A17). */
+.ui-table-grid td.ui-table-none {
+	color: var(--ui-color-text-muted);
+	white-space: normal;
 }
 
 /* The bulk bar shows while a row is checked. */

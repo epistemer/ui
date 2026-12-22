@@ -125,6 +125,7 @@ type Table[R any] struct {
 	actions  func(context.Context, R) []actions.Item
 	bulk     func(context.Context) []actions.Item
 	export   bool
+	empty    i18n.Ter
 	sealed   atomic.Bool
 }
 
@@ -207,6 +208,11 @@ func (t *Table[R]) Sort(c column.Column[R], d Dir) *Table[R] {
 	t.sort, t.desc = c.Name, bool(d)
 	return t
 }
+
+// Empty is what the table says when it has no rows at all, in place of
+// "Nothing here yet." (amendment A17). A search or a filter that finds
+// nothing keeps its own words.
+func (t *Table[R]) Empty(text i18n.Ter) *Table[R] { t.builder("Empty"); t.empty = text; return t }
 
 // Sizes sets the page sizes on offer, the first the default.
 func (t *Table[R]) Sizes(n ...int) *Table[R] {

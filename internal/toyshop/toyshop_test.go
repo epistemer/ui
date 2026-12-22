@@ -184,7 +184,7 @@ func TestAnswers(t *testing.T) {
 	if w := do(h, "POST", "/shop/orders/1002/reassign", "assignee=", nil); w.Code != 422 || !strings.Contains(w.Body.String(), "<html") {
 		t.Errorf("a failed form without htmx: %d", w.Code)
 	}
-	if w := do(h, "GET", "/shop/orders/tag?selected=1001&selected=1002", "", nil); !strings.Contains(w.Body.String(), `name="selected" value="1002"`) {
+	if w := do(h, "GET", "/shop/orders/tag?selected=1001&selected=1002", "", nil); !strings.Contains(w.Body.String(), `checked name="selected" type="checkbox" value="1002"`) {
 		t.Error("the tag page lost the selection")
 	}
 	if w := do(h, "GET", "/shop/orders?placed_at.from=x", "", nil); w.Code != 422 {

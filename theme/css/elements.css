@@ -363,6 +363,25 @@
 	&[data-size="l"] { font-size: var(--ui-text-xl); }
 }
 
+/* Paragraph and List (A17): text between components. */
+.ui-paragraph,
+.ui-list {
+	margin-block: 0 var(--ui-space-3);
+	overflow-wrap: anywhere;
+
+	&:last-child { margin-block-end: 0; }
+}
+
+.ui-paragraph[data-muted] {
+	color: var(--ui-color-text-muted);
+}
+
+.ui-list {
+	display: grid;
+	gap: var(--ui-space-1);
+	padding-inline-start: var(--ui-space-5);
+}
+
 /* Value renderers (§5.4). */
 .ui-text,
 .ui-date {

@@ -37,6 +37,7 @@ type View[R any] struct {
 	Pager     Pager
 	Bulk      []actions.Item
 	Empty     Empty
+	EmptyText i18n.Ter // with NoRows, what Table.Empty says; nil for the package's own words (A17)
 	EmptyLink templ.SafeURL
 	Status    string        // the sentence said after a change
 	Export    templ.SafeURL // the CSV file of these rows, every page; "" unless Exportable and the page has rows (A16)
@@ -79,7 +80,8 @@ type Cell struct {
 	Label  bool          // the row's label cell
 }
 
-// Search is the search box.
+// Search is the search box; its Name is empty when no column is Searchable,
+// and there is no box.
 type Search struct{ Name, Text string }
 
 // Chip is one active filter.
@@ -176,10 +178,12 @@ func (st *State[R]) base(withChips bool) View[R] {
 	v := View[R]{
 		ID: t.ID(), StateID: t.name + "-state", ResultsID: t.resultsID(), SelectID: t.name + "-select",
 		CaptionID: t.name + "-caption", StatusID: t.name + "-status",
-		Label:  t.label,
-		URL:    st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
-		Search: Search{Name: t.param("q"), Text: st.search},
-		Own:    []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
+		Label: t.label,
+		URL:   st.with(map[string]string{t.param("page"): st.query.Get(t.param("page"))}), // page as bound
+		Own:   []string{t.param("q"), t.param("sort"), t.param("page"), t.param("size"), t.sizeWas()},
+	}
+	if slices.ContainsFunc(t.cols, func(c Column[R]) bool { return c.searchable }) {
+		v.Search = Search{Name: t.param("q"), Text: st.search}
 	}
 	if t.export {
 		v.Own = append(v.Own, t.exportParam())
@@ -378,7 +382,7 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 	v.Pager = st.pager(total)
 	switch {
 	case total == 0 && !st.active():
-		v.Empty = NoRows
+		v.Empty, v.EmptyText = NoRows, t.empty
 	case total == 0:
 		v.Empty, v.EmptyLink = NoMatch, v.Clear
 	case len(rows) == 0:
@@ -445,6 +449,30 @@ func (st *State[R]) pager(total int64) Pager {
 		p.Sizes = append(p.Sizes, SizeLink{N: n, URL: templ.SafeURL(st.with(map[string]string{t.param("size"): val})), Current: n == st.size})
 	}
 	return p
+}
+
+// Rows is the view of rows alone, for a table inside a record's page (its
+// versions, its contacts): every row given, in the order given, with no
+// search, filters, sort links, pager, bulk actions or address (amendment
+// A17). components.TableView.Rows renders it. Its first call seals the
+// table, as Bind's does.
+func (t *Table[R]) Rows(ctx context.Context, rows []R) View[R] {
+	t.use()
+	v := View[R]{ID: t.ID(), CaptionID: t.name + "-caption", Label: t.label}
+	for _, c := range t.cols {
+		if !c.hidden {
+			v.Columns = append(v.Columns, Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind})
+		}
+	}
+	for _, r := range rows {
+		row := t.row(ctx, r, "")
+		row.Selectable = false
+		v.Rows = append(v.Rows, row)
+	}
+	if len(rows) == 0 {
+		v.Empty, v.EmptyText = NoRows, t.empty
+	}
+	return v
 }
 
 // Row describes one row outside any page, for an action's answer. Its

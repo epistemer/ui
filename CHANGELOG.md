@@ -6,6 +6,24 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-12-22
+
+Pages without HTML (amendment A17, ui#79):
+[pages-interface.md](docs/pages-interface.md).
+
+### Added
+- `components.Form(submit, form)`: a page's whole form, submitted by a
+  declared action, with `Cancel`, `InDialog` and `Attrs`.
+- `TableView.Rows(rows)`: a declared table's rows with no search, pager or
+  address, with `Key`, `Label` and `Selectable` (checkboxes for the form
+  around them); `Table.Rows`, its view; `Table.Empty`, what a table with no
+  rows says.
+- `elements.Paragraph` and `elements.List`.
+
+### Fixed
+- A table with no `Searchable` column showed a search box that searched
+  nothing. It has none now.
+
 ## [v0.11.1] - 2026-12-20
 
 ### Fixed

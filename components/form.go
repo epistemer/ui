@@ -1,0 +1,182 @@
+package components
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"iter"
+
+	"github.com/a-h/templ"
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/internal/links"
+)
+
+var formCancel = i18n.Key("ui.components.form.cancel", "Cancel")
+
+// FormSpec is a declared form as a page shows it (amendment A17,
+// pages-interface.md §2).
+type FormSpec struct {
+	submit actions.Bound
+	form   *forms.Form
+	cancel ui.Link
+	dialog bool
+	attrs  templ.Attributes
+}
+
+// Form renders f as a page's form, submitted by a declared action bound to
+// its address:
+//
+//	@components.Form(savePartner.To(adminroutes.PartnerNewSubmit()), f.Form).
+//		Cancel(adminroutes.Partners())
+//
+// It writes the <form>, f's error, a field for each control and a row with
+// the submit button. The button is the action: its label and icon, Danger's
+// tone, Confirm's question, and the reason of an Unless. As for a button,
+// the form isn't there when the gate refuses the address, or with
+// If(false).
+//
+// The method is the link's: a GET link makes a search form, and any other
+// than GET and POST panics, because a form without script can send no
+// other. A Dialog action panics too: it opens a form and doesn't submit
+// one. A form with a file field posts as multipart/form-data.
+//
+// Children, when they write anything, take the place of the fields: a table
+// whose cells hold them (TableView.Rows), or fields in an order of their
+// own.
+func Form(submit actions.Bound, f *forms.Form) FormSpec {
+	if f == nil {
+		panic("components: Form with no form")
+	}
+	return FormSpec{submit: submit, form: f}
+}
+
+// Cancel adds a link that leaves the form. It isn't there without an
+// address, or when the gate refuses it.
+func (s FormSpec) Cancel(to ui.Link) FormSpec { s.cancel = to; return s }
+
+// InDialog makes the form answer inside the action dialog, when in is
+// true: pass InActionDialog(r). A refused submit's answer (422) then takes
+// the form's place there. Cancel isn't shown: the dialog has its own close
+// button.
+func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = in; return s }
+
+// Attrs adds attributes to the <form>, merged as elements.Merge does. The
+// form keeps method, action, enctype and novalidate.
+func (s FormSpec) Attrs(a templ.Attributes) FormSpec {
+	s.attrs = elements.Merge(s.attrs, nil, a)
+	return s
+}
+
+var formOwned = []string{"method", "action", "enctype", "novalidate"}
+
+func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
+	children, ctx := templ.GetChildren(ctx), templ.ClearChildren(ctx)
+	items := actions.Resolve(ctx, s.submit)
+	if len(items) == 0 {
+		return nil
+	}
+	it := items[0]
+	if it.Kind == actions.Open {
+		panic("components: Form submits the Dialog action " + it.Label.T(ctx) + ": an action opens the form, another submits it")
+	}
+	own := templ.Attributes{"class": "ui-form", "action": string(it.URL), "novalidate": true}
+	switch it.Method {
+	case "GET":
+		own["method"] = "get"
+	case "POST":
+		own["method"] = "post"
+		if s.dialog {
+			own["hx-post"] = string(it.URL)
+			own["hx-target"] = "#" + actionDialogBodyID
+			own["hx-swap"] = "innerHTML"
+		}
+	default:
+		panic(fmt.Sprintf("components: Form submits %q by %s: a form sends GET or POST, so give the change a POST route", it.Label.T(ctx), it.Method))
+	}
+	if it.Method == "POST" && hasFile(s.form) {
+		own["enctype"] = "multipart/form-data"
+		if s.dialog {
+			own["hx-encoding"] = "multipart/form-data"
+		}
+	}
+	var fields bytes.Buffer
+	if err := children.Render(ctx, &fields); err != nil {
+		return err
+	}
+	d := formData{
+		attrs:  elements.Merge(own, formOwned, s.attrs),
+		err:    s.form.Err(),
+		submit: submitButton(ctx, it),
+		item:   it,
+	}
+	if len(bytes.TrimSpace(fields.Bytes())) > 0 {
+		d.body = templ.Raw(fields.String())
+	} else {
+		d.fields = s.form.Controls()
+	}
+	if !s.dialog && links.Href(s.cancel) != "" && actions.Allowed(ctx, s.cancel) {
+		d.cancel = s.cancel
+	}
+	return formTmpl(d).Render(ctx, w)
+}
+
+type formData struct {
+	attrs  templ.Attributes
+	err    error
+	body   templ.Component // the children, in place of fields
+	fields iter.Seq[forms.Control]
+	submit elements.ButtonSpec
+	item   actions.Item
+	cancel ui.Link
+}
+
+// submitButton is an action's button inside its own form: solid, in the
+// danger tone for a Danger action.
+func submitButton(ctx context.Context, it actions.Item) elements.ButtonSpec {
+	bt := elements.Button()
+	if it.Danger {
+		bt = bt.Tone(elements.Danger)
+	}
+	bt = bt.Attrs(it.Attrs)
+	if it.Reason != nil {
+		return bt.Unavailable(reasonTer{it.Reason})
+	}
+	bt = bt.Submit()
+	if it.Question != nil {
+		bt = bt.Attrs(Confirm(ctx, it.Question))
+	}
+	return bt
+}
+
+// hasFile reports whether a control of f, in a group or a list's rows too,
+// takes files.
+func hasFile(f *forms.Form) bool {
+	for c := range f.Controls() {
+		if takesFiles(c) {
+			return true
+		}
+	}
+	return false
+}
+
+func takesFiles(c forms.Control) bool {
+	switch c.Kind() {
+	case forms.KindFile, forms.KindFiles, forms.KindUpload, forms.KindUploads:
+		return true
+	case forms.KindList:
+		row, ok := c.Template()
+		return ok && takesFiles(row)
+	}
+	for cc := range c.Children() {
+		if takesFiles(cc) {
+			return true
+		}
+	}
+	return false
+}

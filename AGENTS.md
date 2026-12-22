@@ -55,6 +55,10 @@ this module.
   epistemer on 2026-11-29 (ADRs 0016–0017); milestones W1–W5 build it.
   ui serves and assumes htmz (`github.com/epistemer/htmz/embed`).
 
+- Pages without HTML (amendment A17, picked by epistemer on 2026-12-22) are
+  [docs/pages-interface.md](docs/pages-interface.md). The toy shop is what
+  apps copy: its pages hold no HTML element.
+
 ## Skills
 
 - This package's skill is `ui` and neozp's design rules are the `neozp` skill: `.claude/skills/<name>/SKILL.md` for Claude Code, with identical copies at `.agents/skills/<name>/SKILL.md` for Gemini and agy. Read both before you write or review code here.

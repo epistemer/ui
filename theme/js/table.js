@@ -71,7 +71,9 @@ class UITable extends HTMLElement {
 
 	#rows() {
 		const sel = this.#select;
-		return sel ? [...this.querySelectorAll(`input[type="checkbox"][form="${CSS.escape(sel)}"]`)] : [];
+		if (sel) return [...this.querySelectorAll(`input[type="checkbox"][form="${CSS.escape(sel)}"]`)];
+		// Rows alone (A17): the checkboxes belong to the form around them.
+		return [...this.querySelectorAll('td.ui-table-check > input[type="checkbox"]')];
 	}
 
 	sync() {
@@ -146,7 +148,7 @@ class UITable extends HTMLElement {
 				if (e.target.matches?.("[data-ui-select-all]")) {
 					for (const r of this.#rows()) r.checked = e.target.checked;
 				}
-				if (e.target.matches?.('[data-ui-select-all], input[type="checkbox"][form]')) this.#update(true);
+				if (e.target.matches?.('[data-ui-select-all], td.ui-table-check > input[type="checkbox"]')) this.#update(true);
 				break;
 			case "htmx:beforeRequest": {
 				if (!isState(this, e.detail.target)) break;

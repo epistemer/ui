@@ -1,0 +1,201 @@
+<ui-table class="ui-table" data-ui-selected="%d selected" id="orders">
+  <div aria-labelledby="orders-caption" class="ui-table-scroll" role="region" tabindex="0">
+    <table class="ui-table-grid">
+      <caption id="orders-caption">
+        Latest orders
+      </caption>
+      <thead>
+        <tr>
+          <th data-kind="text" scope="col">
+            Email
+          </th>
+          <th data-kind="text" scope="col">
+            Customer
+          </th>
+          <th data-kind="enum" scope="col">
+            Status
+          </th>
+          <th data-kind="number" scope="col">
+            Total
+          </th>
+          <th data-kind="date" scope="col">
+            Placed
+          </th>
+          <th data-kind="text" scope="col">
+            Assignee
+          </th>
+          <th class="ui-table-actions" scope="col">
+            <span class="ui-visually-hidden" id="orders-actions-label">
+              Actions
+            </span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr id="orders-row-1001">
+          <td data-kind="text" id="orders-row-1001-label">
+            <span class="ui-text">
+              layla1@example.com
+            </span>
+          </td>
+          <td data-kind="text">
+            <a class="ui-link" href="/shop/customers/1">
+              Layla Adel
+            </a>
+          </td>
+          <td data-kind="enum">
+            <span class="ui-badge" data-tone="success">
+              paid
+            </span>
+          </td>
+          <td data-kind="number">
+            <bdi class="ui-amount">
+              EGP 25.00
+            </bdi>
+          </td>
+          <td data-kind="date">
+            <time class="ui-date" datetime="2026-11-01">
+              2026-11-01
+            </time>
+          </td>
+          <td data-kind="text">
+            <span class="ui-empty">
+              <span aria-hidden="true">
+                —
+              </span>
+              <span class="ui-visually-hidden">
+                None
+              </span>
+            </span>
+          </td>
+          <td class="ui-table-actions">
+            <ui-menu class="ui-menu">
+              <button aria-controls="orders-row-1001-actions-menu" aria-haspopup="menu" aria-labelledby="orders-row-1001-actions orders-row-1001-label" class="ui-button" data-size="s" data-tone="neutral" data-variant="ghost" id="orders-row-1001-actions" popovertarget="orders-row-1001-actions-menu" type="button">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="1"></circle>
+                  <circle cx="19" cy="12" r="1"></circle>
+                  <circle cx="5" cy="12" r="1"></circle>
+                </svg>
+                <span class="ui-visually-hidden">
+                  Actions
+                </span>
+              </button>
+              <div aria-labelledby="orders-row-1001-actions" class="ui-menu-popover" id="orders-row-1001-actions-menu" popover="" role="menu">
+                <a class="ui-menu-item" href="/shop/orders/1001" role="menuitem" tabindex="-1">
+                  <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View
+                </a>
+                <a class="ui-menu-item" href="/shop/orders/1001/reassign" hx-get="/shop/orders/1001/reassign" hx-push-url="false" hx-swap="innerHTML" hx-target="#ui-action-dialog-body" role="menuitem" tabindex="-1">
+                  Reassign
+                </a>
+                <button class="ui-menu-item" form="ui-action-form" formaction="/shop/orders/1001/archive" hx-post="/shop/orders/1001/archive" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+                  Archive
+                </button>
+                <hr class="ui-separator">
+                <button class="ui-menu-item" data-tone="danger" data-ui-confirm="Refund this order?" form="ui-action-form" formaction="/shop/orders/1001/refund" hx-post="/shop/orders/1001/refund" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+                  Refund
+                </button>
+                <button class="ui-menu-item" data-tone="danger" data-ui-confirm="Delete this order?" form="ui-action-form" formaction="/shop/orders/1001/delete" hx-post="/shop/orders/1001/delete" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+                  Delete
+                </button>
+              </div>
+            </ui-menu>
+          </td>
+        </tr>
+        <tr id="orders-row-1002">
+          <td data-kind="text" id="orders-row-1002-label">
+            <span class="ui-text">
+              omar2@example.com
+            </span>
+          </td>
+          <td data-kind="text">
+            <a class="ui-link" href="/shop/customers/2">
+              Omar Nabil
+            </a>
+          </td>
+          <td data-kind="enum">
+            <span class="ui-badge" data-tone="warning">
+              pending
+            </span>
+          </td>
+          <td data-kind="number">
+            <bdi class="ui-amount">
+              EGP 104.19
+            </bdi>
+          </td>
+          <td data-kind="date">
+            <time class="ui-date" datetime="2026-11-02">
+              2026-11-02
+            </time>
+          </td>
+          <td data-kind="text">
+            <span class="ui-empty">
+              <span aria-hidden="true">
+                —
+              </span>
+              <span class="ui-visually-hidden">
+                None
+              </span>
+            </span>
+          </td>
+          <td class="ui-table-actions">
+            <ui-menu class="ui-menu">
+              <button aria-controls="orders-row-1002-actions-menu" aria-haspopup="menu" aria-labelledby="orders-row-1002-actions orders-row-1002-label" class="ui-button" data-size="s" data-tone="neutral" data-variant="ghost" id="orders-row-1002-actions" popovertarget="orders-row-1002-actions-menu" type="button">
+                <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="1"></circle>
+                  <circle cx="19" cy="12" r="1"></circle>
+                  <circle cx="5" cy="12" r="1"></circle>
+                </svg>
+                <span class="ui-visually-hidden">
+                  Actions
+                </span>
+              </button>
+              <div aria-labelledby="orders-row-1002-actions" class="ui-menu-popover" id="orders-row-1002-actions-menu" popover="" role="menu">
+                <a class="ui-menu-item" href="/shop/orders/1002" role="menuitem" tabindex="-1">
+                  <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View
+                </a>
+                <a class="ui-menu-item" href="/shop/orders/1002/reassign" hx-get="/shop/orders/1002/reassign" hx-push-url="false" hx-swap="innerHTML" hx-target="#ui-action-dialog-body" role="menuitem" tabindex="-1">
+                  Reassign
+                </a>
+                <button class="ui-menu-item" form="ui-action-form" formaction="/shop/orders/1002/archive" hx-post="/shop/orders/1002/archive" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+                  Archive
+                </button>
+                <hr class="ui-separator">
+                <button aria-describedby="menu-item--t-3-reason" aria-disabled="true" aria-labelledby="menu-item--t-3-label" class="ui-menu-item" data-tone="danger" data-ui-unavailable="" role="menuitem" tabindex="-1" type="button">
+                  <span class="ui-menu-item-label" id="menu-item--t-3-label">
+                    Refund
+                  </span>
+                  <span class="ui-action-reason" id="menu-item--t-3-reason">
+                    only a paid order can be refunded
+                  </span>
+                </button>
+                <button class="ui-menu-item" data-tone="danger" data-ui-confirm="Delete this order?" form="ui-action-form" formaction="/shop/orders/1002/delete" hx-post="/shop/orders/1002/delete" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+                  Delete
+                </button>
+              </div>
+            </ui-menu>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</ui-table>
+<form hidden="" id="ui-action-form" method="post"></form>
+<dialog aria-label="Action" class="ui-dialog ui-action-dialog" id="ui-action-dialog">
+  <div class="ui-action-dialog-close">
+    <button aria-label="Close" class="ui-button" command="close" commandfor="ui-action-dialog" data-size="s" data-tone="neutral" data-variant="ghost" type="button" value="">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M18 6 6 18"></path>
+        <path d="m6 6 12 12"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="ui-action-dialog-body" id="ui-action-dialog-body"></div>
+</dialog>
