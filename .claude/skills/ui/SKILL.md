@@ -1,6 +1,6 @@
 ---
 name: ui
-description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate, Reply with toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
+description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
 ---
 
 # Using ui
@@ -142,8 +142,9 @@ package importing uitest reads its `-update` flag instead of declaring one.
 `uitest.RenderErr` returns the render error, for a test that expects one;
 `CheckNames(t, html)` fails every button, link, control, image or dialog
 without an accessible name; `CheckSelectors(t, html, css,
-uitest.Prefix("shop-"))` fails every class (and variant attribute) of those
-prefixes, default `ui-`, that the CSS never selects.
+uitest.Prefix("ui-", "shop-"))` fails every class (and variant attribute) of those
+prefixes that the CSS never selects. `Prefix` replaces the default `ui-`,
+so name it too to keep ui's classes covered.
 
 ## Forms (ui/forms)
 
@@ -189,7 +190,7 @@ parsed and shown there, and `NotBefore`/`NotAfter` attributes and messages
 in `loc` too; use it for a `datetime-local` input whose people live in one
 zone; a nil `loc` panics), `File`, `Files`, `Upload`/`Uploads` (below),
 `Enum(name, values)` (models enums),
-`Parsed[T]` (any text marshaller; wrap once: `func Decimal(f, name)
+`Parsed[T]` (any text marshaller; wrap once: `func Decimal(f *forms.Form, name string)
 *forms.Field[decimal.Decimal] { return f.Parsed[decimal.Decimal](name) }`).
 Names are `[a-z][a-z0-9_]*`. A handle can't be named after a method of
 `Form` (`Text`, `Date`, `Time`, `TimeIn`, `File`, `Files`, `Upload`,
@@ -333,7 +334,7 @@ tables and detail lists: `Text`, `Bool`, `Date`, `DateTime`, `Enum`, `Link`,
 `Image`, `Amount`, `Empty`.
 
 **Inputs.** `for c := range f.Controls() { @inputs.Field(c) }` renders every
-kind but lists: label, help above the control, the error led by an icon and
+kind, groups and lists included: label, help above the control, the error led by an icon and
 a hidden "Error:", conditions as `data-ui-when` (the script hides and
 disables), password reveal. `inputs.Field(c).Attrs(…)` reaches the control.
 
@@ -375,8 +376,10 @@ toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`.
   answer leaves the site (a provider's redirect), needs `hx-boost="false"`,
   or htmz posts it too (Confab F53).
 - `NavItem` renders only when `actions.Allowed(ctx, link)` admits it, and
-  panics without an `actions.Gate` in the context (set it in the error
-  writer too, or `actions.AllowAll`); a `NavSection` with no admitted item
+  panics without an `actions.Gate` in the context (set the request's gate in
+  the error writer too; where there is none, a gate that admits nothing,
+  `func(ui.Link) bool { return false }`, never `actions.AllowAll`, which is
+  only for an app with no permissions); a `NavSection` with no admitted item
   disappears. Don't wrap nav items in your own `Allowed` check. After a boosted page change (a language switch), the script
   copies `lang` and `dir` from the response's `<html>` (from ui v0.5.0).
 - The shells render `ConfirmDialog` and `Toasts` outside `#ui-main`, so
@@ -395,7 +398,7 @@ items := actions.Resolve(ctx,
 	Reassign.To(adminroutes.OrderReassign(o.ID)), // Dialog(): opens in the action dialog
 	Refund.To(adminroutes.OrderRefund(o.ID)).Unless(shop.CanRefund(o)),
 )
-// middleware: ctx = actions.Gate.With(ctx, handlers.Gate(admit)) — or actions.AllowAll
+// middleware: ctx = actions.Gate.With(ctx, handlers.Gate(admit)) (actions.AllowAll only in an app with no permissions)
 ```
 
 - Absent when the gate refuses the link, `If(false)`, no address, or a
@@ -530,7 +533,7 @@ f.Receipt = f.Uploads("receipt", stored).        // []files.Stored the record ha
 f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
 ```
 
-- **Remote select** (`KindRemote`): legal on text and integer fields. forms
+- **Remote select** (`KindRemote`): legal on Text, Parsed and integer fields. forms
   never calls the `Labeler`; `inputs` calls `LabelOf` at render (a miss
   shows the id, an error fails the render). A `Labeler` answers `false`,
   not an error, for an id that can't name a row. Whether the user may
@@ -546,6 +549,8 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   	Search(cc.Name, cc.Email). // default: the label
   	Sort(cc.Name, false).      // default: the label; the key always ends it
   	Label(func(c Customer) string { return c.Name + " <" + c.Email + ">" }) // optional: the text shown, in place of the label column (v0.10.0)
+  // No h:auth: like every route, it needs its own permission (customers.search)
+  // by default, so only staff granted it can search customers.
   //h:key customers.search
   //h:method GET
   //h:path /customers/search
@@ -578,8 +583,8 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   (panics). `rule.Files`, `MinFiles`, `MaxFiles`. `Control.Lost()` drives
   "Choose the files again" after a failed save. `FieldSpec.Previews()`
   needs `img-src blob:`.
-- **An oversized body**: `if errors.As(f.Err(), &*http.MaxBytesError) {
-  return f.Err() }` so handlers answers 413 and the script keeps the
+- **An oversized body**: `var tooBig *http.MaxBytesError; if
+  errors.As(f.Err(), &tooBig) { return f.Err() }` so handlers answers 413 and the script keeps the
   person's files; give the route `//h:body 20MiB` (handlers v0.3.0).
 - **Lists**: `inputs.Field` renders `<ui-repeat>`; adding and removing need
   script. A new list shows `MinItems` blank rows. A row whose controls
@@ -674,7 +679,10 @@ brief.
 
 This file lives in ui's repository at `.claude/skills/ui/SKILL.md`
 (https://github.com/epistemer/ui), with an identical copy for agy at
-`.agents/skills/ui/SKILL.md`. When the public API changes, update this file
-in the same pull request, bump the "Written for" line, and copy it over the
-`.agents` copy; CI fails when the copies differ. Apps vendor
+`.agents/skills/ui/SKILL.md`. When the exported API changes, update this file
+in the same pull request and copy it over the `.agents` copy. When you
+prepare a release, bump the "Written for" line and add the new tag to the
+line "Release tags this skill is written for:". CI (neozp's
+`tools/agents/check`) fails when the copies differ, when the API changed but
+this file didn't, and when a release or a pushed tag isn't on that line. Apps vendor
 it with neozp's `tools/skills/sync`.
