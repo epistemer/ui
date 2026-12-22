@@ -15,9 +15,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   a block of preformatted text is still not offered.
 - **Fixed in review, before it merged:** the story of the account menu set a
   gate of its own that allows everything, so it showed links that the page's
-  gate refuses, and an app copies stories. How it got in: the story was
-  written before it stood in a page with a gate. Why nothing caught it: every
-  story's gate allows everything. A test now gives it one that doesn't.
+  gate refuses, and an app copies stories. How it got in: `Resolve` panics with
+  no gate, and the menu brought one instead of taking the page's. Why nothing
+  caught it: every story's gate allows everything. A test now gives it one that doesn't.
 - **Tests of A17 made to fail:** `Serve`'s missing functions, its rejected
   export and a day's end with no zone were tested in ways that passed without
   the code they were for.
