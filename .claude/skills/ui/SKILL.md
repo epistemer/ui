@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A18, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A19, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -522,6 +522,16 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   `Write(cells...)` and `Flush()` (UTF-8 with BOM, CRLF, RFC 4180) and
   `tables.SafeCell(s)`, which writes a cell (or a part after `;` or a tab)
   that a spreadsheet would run as a formula with a leading apostrophe.
+- **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Fees).Amount(money).Total()`,
+  then `st.Page(rows, n).Totals(sum)`. `sum` is a row of the same type that
+  your own query added up over everything the search and filters select; ui
+  never adds. Start that query from `q := st.ListingQuery(); q.Limit, q.Offset = 0, 0`:
+  a state asks for a page, and with its limit the sum would be the page's.
+  Integer and Number columns only, shown, with no `Link` or `Image`; one shown
+  column must have no `Total`, since it holds the word that names the row.
+  Forgetting `Totals` panics at render. An action that changes a total answers
+  `Refresh`, not `Replace` or `Remove`. The CSV and `TableView.Rows` have no
+  totals.
 - **Money people filter by** comes from the view as a `numeric` in the
   currency's own unit (100.10), for example
   `round(p.amount / power(10::numeric, l.places), l.places) AS amount` with

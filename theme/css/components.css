@@ -501,6 +501,15 @@
 		background-color: var(--ui-color-surface-raised);
 	}
 
+	/* The row of totals (A19). It scrolls sideways with the columns it is
+	   under, and isn't sticky: a collapsed border wouldn't stick with it. */
+	& tfoot th,
+	& tfoot td {
+		border-block-start: calc(2 * var(--ui-border-width)) solid var(--ui-color-border-strong);
+		border-block-end: 0;
+		font-weight: 600;
+	}
+
 	& [data-kind="number"] {
 		text-align: end;
 		font-variant-numeric: tabular-nums;

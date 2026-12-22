@@ -138,11 +138,11 @@ func (a *App) orders(w http.ResponseWriter, r *http.Request) error {
 	}
 	var ov tables.View[OrderListView]
 	if st.Valid() {
-		rows, total, err := a.Store.ListOrderListView(r.Context(), st)
+		rows, total, sum, err := a.Store.OrdersWithSum(r.Context(), st)
 		if err != nil {
 			return err
 		}
-		ov = st.Page(rows, total)
+		ov = st.Page(rows, total).Totals(sum)
 	} else {
 		ov = st.Rejected()
 	}
@@ -187,8 +187,10 @@ func (a *App) refund(w http.ResponseWriter, r *http.Request) error {
 	if err := CanRefund(o); err != nil {
 		return components.Reply(w, r).Fail(err).Else(OrdersRoute())
 	}
-	o, _ = a.Store.Update(o.ID, func(o *OrderListView) { o.Status = Refunded })
-	return components.Reply(w, r).Toast(refunded).Replace(Orders.RowID(strconv.FormatInt(o.ID, 10)), OrdersView.Row(o)).Else(OrdersRoute())
+	a.Store.Update(o.ID, func(o *OrderListView) { o.Status = Refunded })
+	// Refresh, not Replace: a list filtered by status has one order less, and
+	// so another total (A19).
+	return components.Reply(w, r).Toast(refunded).Refresh(Orders.ID()).Else(OrdersRoute())
 }
 
 func (a *App) delete(w http.ResponseWriter, r *http.Request) error {
@@ -196,7 +198,8 @@ func (a *App) delete(w http.ResponseWriter, r *http.Request) error {
 		http.NotFound(w, r)
 		return nil
 	}
-	return components.Reply(w, r).Toast(deleted).Remove(Orders.RowID(r.PathValue("id"))).Else(OrdersRoute())
+	// Refresh, not Remove: the orders' total changes with the row (A19).
+	return components.Reply(w, r).Toast(deleted).Refresh(Orders.ID()).Else(OrdersRoute())
 }
 
 func reassignForm() (*forms.Form, *forms.Field[string]) {

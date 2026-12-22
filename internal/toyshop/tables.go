@@ -105,7 +105,7 @@ var Orders = tables.New("orders", oc.ID,
 	tables.Col(oc.Customer).Searchable().Link(func(o OrderListView) ui.Link { return CustomerRoute(o.CustomerID) }),
 	tables.Col(oc.CustomerID).Hidden().Filter().Remote(CustomerSearchRoute(), defaultStore.Customers()),
 	tables.Col(oc.Status).Filter(),
-	tables.Col(oc.Total).Sortable().Amount(money).CSV(exactTotal),
+	tables.Col(oc.Total).Sortable().Amount(money).CSV(exactTotal).Total(),
 	tables.Col(oc.PlacedAt).Sortable().Filter(),
 	tables.Col(oc.Assignee),
 ).

@@ -4,6 +4,30 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A19: a table's totals
+
+- **Approved by epistemer** (2026-12-22): `Total()` on a column and
+  `Totals(sum)` on the page's view. **Landed** as
+  [totals-interface.md](totals-interface.md) and [ADR
+  0021](adr/0021-totals.md) say; the toy shop's orders total their amount.
+- **Decided for epistemer, overturnable:** a forgotten `Totals` panics at
+  render; `Foot` holds the row of sums beside its cells, since a custom cell
+  is a function of a row; the foot doesn't stick.
+- **A trap for the app, written down:** a state is a listing source with the
+  page's limit and offset. A query of sums built from it has to clear both.
+- **Fixed in review, before it merged:** a null sum, as SQL gives over no
+  rows, reached the page's `Amount`, which may not expect one; a total before
+  the word "Total" had no name for a screen reader; the shop's refund left
+  the total of a list filtered by status as it was, and the shop read its
+  rows and their sum at two moments. How it got in: a cell asked its
+  functions first and its null was seen only when drawn, harmless while they
+  were given rows alone. Why nothing caught it: the null test's `Amount`
+  takes any row, and the shop's refund was tested on a list without filters.
+  Tests now fail when a null reaches a page's function, and when a leading
+  total has no name.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A18: long text
 
 - **Approved by epistemer** (2026-12-22, "Yes, all eight"), on the terms that

@@ -186,8 +186,42 @@ templ gridTmpl(d tableData) {
 					</tr>
 				}
 			</tbody>
+			if len(d.foot) > 0 {
+				@footTmpl(d)
+			}
 		</table>
 	</div>
+}
+
+// footTmpl is the row of totals (A19), a cell for each of the head's. A
+// blank cell has no kind, and the name's has none either, so it starts where
+// text does. A row's <th> heads only the cells after it, so a total before it
+// says the name itself, out of sight.
+templ footTmpl(d tableData) {
+	<tfoot>
+		<tr>
+			if d.selectable {
+				<td></td>
+			}
+			for _, c := range d.foot {
+				if c.name {
+					<th scope="row">{ tableTotal.T(ctx) }</th>
+				} else if c.c.Blank {
+					<td></td>
+				} else {
+					<td { cellAttrs(c.cellData)... }>
+						if c.before {
+							<span class="ui-visually-hidden">{ tableTotal.T(ctx) }</span>
+						}
+						@cellTmpl(c.cellData)
+					</td>
+				}
+			}
+			if d.hasActions {
+				<td></td>
+			}
+		</tr>
+	</tfoot>
 }
 
 templ rowTmpl(x tableIDs, r rowData, selectable, hasActions bool) {
