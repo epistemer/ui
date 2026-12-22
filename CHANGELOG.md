@@ -6,6 +6,8 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.11.1] - 2026-12-20
+
 ### Fixed
 - `tables.Table.RowID` escapes a hyphen of the key. A key that began with one
   (a base64url id does, one time in 64) gave a row id holding `--`, and
