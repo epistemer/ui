@@ -49,6 +49,7 @@ func All() []catalog.Story {
 		{Name: "elements/separator", Variants: []catalog.Variant{variant("both", separators())}},
 		{Name: "elements/heading", Variants: []catalog.Variant{variant("sizes", headings())}},
 		{Name: "elements/paragraph", Variants: []catalog.Variant{variant("tones", paragraphs())}},
+		{Name: "elements/prose", Variants: []catalog.Variant{variant("languages", proses())}},
 		{Name: "elements/list", Variants: []catalog.Variant{variant("links", linkList())}},
 		{Name: "elements/values", Variants: []catalog.Variant{variant("kinds", valueList()), variant("empty", valueEmpties())}},
 		{Name: "inputs/field", Variants: []catalog.Variant{

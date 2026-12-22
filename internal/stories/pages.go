@@ -123,6 +123,14 @@ func paragraphs() templ.Component {
 	)
 }
 
+// proses are texts somebody wrote, in the language they wrote them in.
+func proses() templ.Component {
+	return templ.Join(
+		elements.Prose("Toys can be sent back within 14 days of the delivery.\nThe box has to be with them.\n\nWe pay the money back to the card it came from, within a week. <Batteries> are not returned.").Lang("en"),
+		elements.Prose("يمكن إرجاع الألعاب خلال ١٤ يومًا من التسليم.\n\nنعيد المبلغ إلى البطاقة نفسها خلال أسبوع.").Lang("ar"),
+	)
+}
+
 func linkList() templ.Component {
 	return elements.List(
 		elements.Link(ui.URL("/shop/orders/1001"), i18n.Static("Order 1001")),

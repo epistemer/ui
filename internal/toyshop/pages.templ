@@ -61,6 +61,11 @@ templ orderPage(o OrderListView, items []actions.Item) {
 				@components.DetailRow(i18n.Static("Total")) {
 					@elements.Amount(money(o))
 				}
+				if o.Note != "" {
+					@components.DetailRow(i18n.Static("Note")) {
+						@elements.Prose(o.Note).Lang(o.NoteLang)
+					}
+				}
 			}
 		}
 		@elements.CardFooter {

@@ -54,6 +54,8 @@ type OrderListView struct {
 	PlacedAt   time.Time
 	Assignee   string
 	Tags       []string
+	Note       string // what the customer wrote with the order
+	NoteLang   string // the language they wrote it in
 }
 
 // OrderListViewColumns is what models would generate for the view.
@@ -157,6 +159,8 @@ func NewStore() *Store {
 			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21),
 		})
 	}
+	s.orders[0].Note = "الهدية لأختي الصغيرة.\nمن فضلكم لا تكتبوا السعر على العلبة.\n\nشكرًا لكم."
+	s.orders[0].NoteLang = "ar"
 	for i, n := range append(slices.Clone(names), extraNames...) {
 		first := strings.ToLower(strings.Fields(n)[0])
 		s.customers = append(s.customers, CustomerListView{

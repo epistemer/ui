@@ -4,6 +4,26 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-22 — A18: long text
+
+- **Approved by epistemer** (2026-12-22, "Yes, all eight"), on the terms that
+  each piece is first checked against his own earlier app and what neozp has.
+- **Landed:** `elements.Prose` ([pages-interface.md](pages-interface.md)
+  §4A), with a story in two languages, and a customer's note on the toy
+  shop's order page.
+- **Checked against A17:** `Paragraph` doesn't cover it. It takes the page's
+  own words as a translation key, in one `<p>`, where line breaks are lost.
+  `Prose` draws its paragraphs with `Paragraph`'s own markup and class.
+- **Not needed after the check: an amount filter in money.** A view that
+  gives the amount as a `numeric` in the currency's own unit has it already:
+  a number column's `Filter` is typed as it is shown. Tried on PostgreSQL 16
+  through `Bind`, `listing.Build` and pgx, for currencies of 0 to 6 decimal
+  places: filter, sort and CSV are exact up to 15 significant digits. The
+  filter's ends are a float64, so past that they can be off by the last
+  digit; sort and CSV stay exact.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A17: pages without HTML (ui#79)
 
 - **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app

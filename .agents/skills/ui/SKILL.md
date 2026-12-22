@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A17, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A18, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -47,6 +47,7 @@ writing a component library.)
 | A record's few rows | a declared table: `TableView.Rows(rows)`; `.Selectable()` inside a `Form` |
 | A change | an `actions.Action`, in the row's menu, `ActionButtons` or a form's submit |
 | A heading, a sentence, links | `elements.Heading(2)`, `Paragraph(t)`, `List(items...)` |
+| A long text somebody wrote (terms, a message, a note) | `elements.Prose(text).Lang(code)`: `text` is data, not a key; blank lines make paragraphs, all of it is escaped, and the direction is its own language's |
 
 Signs that a page is off the rule: a row struct copied from a query's, a
 `column.Column` or an options list written by hand, a filter or a sort in Go
@@ -521,6 +522,13 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   `Write(cells...)` and `Flush()` (UTF-8 with BOM, CRLF, RFC 4180) and
   `tables.SafeCell(s)`, which writes a cell (or a part after `;` or a tab)
   that a spreadsheet would run as a formula with a leading apostrophe.
+- **Money people filter by** comes from the view as a `numeric` in the
+  currency's own unit (100.10), for example
+  `round(p.amount / power(10::numeric, l.places), l.places) AS amount` with
+  the places read from a table. Then `Filter()` is typed as the column is
+  shown, and the CSV has the exact digits with no `CSV` function. A filter on
+  an integer of minor units is typed in them: 10010. The filter is exact up
+  to 15 significant digits.
 - **As zp** (A11 §5, v0.7.0's W3):
   - the tools bar holds the search and its Search button, a Filters
     button with the active count, and the chips and Clear;
