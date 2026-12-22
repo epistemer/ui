@@ -7,6 +7,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui/internal/testtext"
 )
 
 func panics(t *testing.T, what string, c templ.Component) {
@@ -93,7 +94,7 @@ func TestButtonLabel(t *testing.T) {
 }
 
 func TestInitials(t *testing.T) {
-	for in, want := range map[string]string{"Nour Hassan": "NH", "omar": "O", "  layla  adel  fathy": "LA", "نور حسن": "نح", "": "", "e\u0301mile zola": "E\u0301Z"} {
+	for in, want := range map[string]string{"Nour Hassan": "NH", "omar": "O", "  layla  adel  fathy": "LA", testtext.Arabic("Nour Hassan"): testtext.Arabic("NH"), "": "", "e\u0301mile zola": "E\u0301Z"} {
 		if got := initials(in); got != want {
 			t.Errorf("initials(%q) = %q, want %q", in, got, want)
 		}

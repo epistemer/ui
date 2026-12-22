@@ -8,7 +8,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -20,13 +19,12 @@ import (
 	"github.com/epistemer/models/listing"
 	"github.com/epistemer/models/option"
 
+	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/remote"
 )
 
 // noteArabic is a customer's note in a language other than the shop's.
-//
-//go:embed note-ar.txt
-var noteArabic string
+var noteArabic = testtext.Arabic("The gift is for my sister.\nPlease don't put the bill in the box.\n\nThank you.")
 
 // OrderStatus is an enum, as models generates them.
 type OrderStatus string
