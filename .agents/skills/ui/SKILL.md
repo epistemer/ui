@@ -613,7 +613,7 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   models' generated `List<Type>` and column set. It is the `Labeler` and
   the whole search handler:
   ```go
-  customers := remote.New(q.ListCustomerListView, cc.ID, cc.Name). // key: an integer column (int64)
+  customers := remote.New(q.ListCustomerListView, cc.ID, cc.Name). // key: an integer column (int64) or a text one (A25)
   	Search(cc.Name, cc.Email). // default: the label
   	Sort(cc.Name, false).      // default: the label; the key always ends it
   	Label(func(c Customer) string { return c.Name + " <" + c.Email + ">" }) // optional: the text shown, in place of the label column (v0.10.0)

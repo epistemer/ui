@@ -7,6 +7,8 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+- `remote.New` takes a text column as its key, for records whose id is text
+  (A25, ui#90).
 - A filter on a view's array column, "the orders with this product" (amendment
   A24, [many-filter-interface.md](docs/many-filter-interface.md)):
   `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text

@@ -31,6 +31,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"unicode/utf8"
 
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
@@ -62,13 +63,14 @@ type Source[R any] struct {
 	sealed atomic.Bool
 }
 
-// New declares a source over a listing: key is the value a field holds,
-// an integer column read as an int64 (W4: every id is a 64-bit integer for
-// now; give it a bigint column, as models doesn't record an integer's width
-// and an int4 key given a larger id fails in the database), and label names
-// a row. list is a generated List<Type> method (models' views), or anything
-// with its signature. It panics on a nil list, a key that isn't an integer
-// column, and a label that isn't text, an integer or an enum.
+// New declares a source over a listing: key is the value a field holds, and
+// label names a row. The key is an integer column, read as an int64, for a
+// field of Number[int64], or a text column (A25), for a field of Text. models
+// doesn't record a column's exact type, and the database refuses an id that
+// doesn't fit it: give an integer key as bigint, and a uuid cast to text in
+// the view. list is a generated List<Type> method (models' views), or anything
+// with its signature. It panics on a nil list, a key of another kind, and a
+// label that isn't text, an integer or an enum.
 //
 // Serve and LabelOf set listing.Query.NoTotal, so models skips the count of
 // the matching rows (and returns a total of -1) that neither reads.
@@ -76,8 +78,8 @@ func New[R any](list func(context.Context, listing.Source) ([]R, int64, error), 
 	if list == nil {
 		panic("remote: New: a nil list function")
 	}
-	if key.Kind != column.Integer || key.Get == nil || key.Name == "" {
-		panic(fmt.Sprintf("remote: New: key %q must be an integer column (W4)", key.Name))
+	if key.Kind != column.Integer && key.Kind != column.Text || key.Get == nil || key.Name == "" {
+		panic(fmt.Sprintf("remote: New: key %q must be an integer or a text column", key.Name))
 	}
 	named("New's label", label)
 	return &Source[R]{list: list, key: key, label: label, search: []column.Column[R]{label}, sort: label}
@@ -170,16 +172,17 @@ func (s *Source[R]) Scope(c ...column.Column[R]) *Source[R] {
 
 // LabelOf implements listing.Labeler: one listing with Eq on the key and a
 // limit of 1. It answers ("", false, nil) for an id that can't name a row
-// (text that doesn't parse as an int64) or one that names no row, and the
-// listing's error otherwise.
+// (for an integer key, text that doesn't parse as an int64; for a text key,
+// nothing, or bytes that no text in the database holds) or one that names no
+// row, and the listing's error otherwise.
 func (s *Source[R]) LabelOf(ctx context.Context, id string) (string, bool, error) {
 	s.sealed.Store(true)
-	n, err := strconv.ParseInt(strings.TrimSpace(id), 10, 64)
-	if err != nil {
+	key, ok := s.keyOf(id)
+	if !ok {
 		return "", false, nil
 	}
 	rows, _, err := s.list(ctx, listing.Query{
-		Filters: []listing.Filter{{Column: s.key.Name, Op: listing.Eq, Value: n}},
+		Filters: []listing.Filter{{Column: s.key.Name, Op: listing.Eq, Value: key}},
 		Limit:   1,
 		NoTotal: true,
 	})
@@ -187,6 +190,24 @@ func (s *Source[R]) LabelOf(ctx context.Context, id string) (string, bool, error
 		return "", false, err
 	}
 	return s.name(rows[0]).T(ctx), true, nil
+}
+
+// keyOf reads an id as the key column's value.
+func (s *Source[R]) keyOf(id string) (any, bool) {
+	if s.key.Kind == column.Text {
+		return id, id != "" && utf8.ValidString(id) && !strings.ContainsRune(id, 0)
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(id), 10, 64)
+	return n, err == nil
+}
+
+// idOf is a row's key as a field's value.
+func (s *Source[R]) idOf(row R) string {
+	v := s.key.Get(row)
+	if s.key.Kind == column.Text {
+		return v.Text
+	}
+	return strconv.FormatInt(v.Int, 10)
 }
 
 // Serve answers a search: it reads q, offset and the Scope columns from
@@ -245,7 +266,7 @@ func (s *Source[R]) Serve(w http.ResponseWriter, r *http.Request) error {
 	opts := make([]components.Suggestion, 0, len(rows))
 	for _, row := range rows {
 		opts = append(opts, components.Suggestion{
-			Value: strconv.FormatInt(s.key.Get(row).Int, 10),
+			Value: s.idOf(row),
 			Label: s.name(row),
 		})
 	}

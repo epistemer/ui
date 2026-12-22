@@ -84,8 +84,7 @@ handler is one line and the app writes no Labeler.
 package remote
 
 // New declares a source over a listing: key is the value a field holds,
-// an integer column read as an int64 (W4: every id is a 64-bit integer for
-// now), and label names a row. list is a generated List<Type> method (models'
+// an integer column read as an int64 (W4) or a text column (A25), and label names a row. list is a generated List<Type> method (models'
 // views), or anything with its signature.
 func New[R any](list func(context.Context, listing.Source) ([]R, int64, error),
 	key, label column.Column[R]) *Source[R]
@@ -133,7 +132,7 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
 ```
 
 - **Declaration panics**, as tables' do: a key that isn't an integer column
-  (W4); a label, search, sort or scope column whose kind isn't text,
+  (W4) or a text one (A25); a label, search, sort or scope column whose kind isn't text,
   an integer or an enum; a builder called after the first `Serve` or
   `LabelOf` (sealed atomically, as `tables` is). A source is built where
   the queries are, in the app's constructor (F11's pattern, A8).
@@ -167,7 +166,7 @@ tables.Col(oc.CustomerID).Filter().Remote(adminroutes.CustomerSearch(), h.custom
   only `q`, the next `offset` and the `Scope` values.
 - **`LabelOf`** answers `(name, true, nil)` for a row found;
   `("", false, nil)` for an id that can't name a row (text that doesn't parse as an
-  int64) or one that names no row;
+  int64; for a text key, nothing or bytes no text holds) or one that names no row;
   and the listing's error otherwise. This is the contract the
   `listing.Labeler` doc asks of every app (rich-inputs §2.1).
 - **The palette** can use a source for an entity chip's search and label
@@ -579,7 +578,7 @@ defaults on 2026-11-29.
 | W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | **Yes** (epistemer) |
 | W2 | Where the source lives | `ui/remote`, in the root module |
 | W3 | `Serve`'s parameters | `q` and `offset` |
-| W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). A text key panics. Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500 |
+| W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500. **A25 adds a text column as a key** |
 | W5 | `Scope`: the search link's query filters by a parent, on columns the source names | Yes |
 | W6 | The combobox debounce | htmz's `delay:250ms` |
 | W7 | Search submits on Enter or its button, never as you type | **Yes, as zp** (epistemer) |
