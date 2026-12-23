@@ -726,7 +726,8 @@ func External(ids ...string) RefOption
 - `Render` and `RenderErr` render with `ui.Sequence("t")`; a render error
   fails `t` in `Render`.
 - `Golden` compares the normalised HTML (one element per line, attributes
-  sorted, text trimmed) with `testdata/<name>.golden.html`; with
+  sorted, text trimmed) with `testdata/<name>.golden.html`, in which a letter
+  outside ASCII is a character reference such as `&#233;`; with
   `go test -update` it rewrites the file. uitest registers `-update` unless
   a package initialised before it already defined a flag of that name, in
   which case it reads that one. A test package that imports uitest reads
@@ -902,6 +903,7 @@ entry in status.md.
 | A19 | 2026-12-22 | server-state-interface.md §3, §4.1; [totals-interface.md](totals-interface.md) | A row of totals under a table: `Column.Total`, `View.Totals`, `View.Foot` with `Foot`, `Head.Total`, `Cell.Blank`, [ADR 0021](adr/0021-totals.md). Approved by epistemer on 2026-12-22. Additive |
 | A20 | 2026-12-22 | visual-interface.md §7; [secret-interface.md](secret-interface.md) | A key shown one time, with a copy button: `components.Secret`. Approved by epistemer on 2026-12-22. Additive |
 | A21 | 2026-12-22 | visual-interface.md §5; [markdown-interface.md](markdown-interface.md) | A text written in Markdown: `elements.Markdown`, with `Lang` and `Attrs`, read by goldmark, [ADR 0022](adr/0022-markdown.md). Approved by epistemer on 2026-12-22. Additive |
+| A22 | 2026-12-22 | server-state-interface.md §3; [export-interface.md](export-interface.md) | An export that is an action: `Table.ExportAs`, `View.ExportItem`, `State.WriteFile`, [ADR 0023](adr/0023-export-actions.md). Approved by epistemer on 2026-12-22, the file saved first; on 2026-12-23 epistemer kept both limits: this or `Exportable`, and a POST with no form before it. Additive |
 | A23 | 2026-12-22 | visual-interface.md §5; server-state-interface.md §4.2 | What an account menu and a code need ([ui#90](https://github.com/epistemer/ui/issues/90), points 4 and 5): `components.MenuActions`, `elements.Code`. Decided by epistemer on 2026-12-23: "Take both". Additive |
 | A24 | 2026-12-22 | server-state-interface.md §3.4; rich-inputs-interface.md §5; [many-filter-interface.md](many-filter-interface.md) | A filter on an array: `Filter()` on a hidden column of kind `column.Many` (models' A12) keeps the rows that hold the value picked, by `Remote` for text and integers, or among an enum's options. Point 2 of [ui#90](https://github.com/epistemer/ui/issues/90). Decided by epistemer on 2026-12-23: "The feature is welcomed". Additive |
 | A25 | 2026-12-22 | w-interface.md §3, W4 | A record whose id is text in a remote select: `remote.New` takes a text key, which W4 left for later. Half of point 3 of [ui#90](https://github.com/epistemer/ui/issues/90); a field that takes several records stays a proposal. Decided by epistemer on 2026-12-23: "Take text keys". Additive |

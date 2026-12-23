@@ -227,6 +227,7 @@ type tableData struct {
 	emptyText  i18n.Ter
 	emptyLink  templ.SafeURL
 	export     templ.SafeURL
+	exportItem *actions.Item // in place of export (A22)
 	status     string
 	selectable bool
 	hasActions bool
@@ -269,7 +270,7 @@ func (tv *TableView[R]) data(v tables.View[R]) tableData {
 		url: v.URL, path: strings.SplitN(v.URL, "?", 2)[0], rejected: v.Rejected,
 		heads: v.Columns, search: v.Search, chips: v.Chips, clear: v.Clear, hidden: v.Hidden,
 		sort: v.Sort, size: v.Size, pager: v.Pager, bulk: v.Bulk, empty: v.Empty, emptyText: v.EmptyText,
-		emptyLink: v.EmptyLink, export: v.Export, status: v.Status,
+		emptyLink: v.EmptyLink, export: v.Export, exportItem: v.ExportItem, status: v.Status,
 	}
 	d.filters = v.Filters
 	if d.emptyText == nil {

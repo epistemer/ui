@@ -22,28 +22,29 @@ import (
 type View[R any] struct {
 	ID, StateID, ResultsID, SelectID, CaptionID, StatusID string
 
-	Label     i18n.Ter
-	URL       string   // the current address, which a refresh reloads
-	Own       []string // the query parameters the table owns
-	Rejected  bool
-	Err       error // non-nil when a remote filter's Labeler failed; TableView.Page returns it
-	Columns   []Head
-	Rows      []Row[R]
-	Foot      *Foot[R] // the row of totals, set by Totals; nil when there is none (A19)
-	Search    Search
-	Filters   []forms.Control
-	Chips     []Chip
-	Clear     templ.SafeURL // removes the search and every filter; "" when none is set
-	Hidden    [][2]string   // the query's other parameters, for the state form
-	Sort      [2]string     // the sort's parameter and value; "" for the table's own order
-	Size      [2]string     // the size's parameter and value; "" for the first size
-	Pager     Pager
-	Bulk      []actions.Item
-	Empty     Empty
-	EmptyText i18n.Ter // with NoRows, what Table.Empty says; nil for the package's own words (A17)
-	EmptyLink templ.SafeURL
-	Status    string        // the sentence said after a change
-	Export    templ.SafeURL // the CSV file of these rows, every page; "" unless Exportable and the page has rows (A16)
+	Label      i18n.Ter
+	URL        string   // the current address, which a refresh reloads
+	Own        []string // the query parameters the table owns
+	Rejected   bool
+	Err        error // non-nil when a remote filter's Labeler failed; TableView.Page returns it
+	Columns    []Head
+	Rows       []Row[R]
+	Foot       *Foot[R] // the row of totals, set by Totals; nil when there is none (A19)
+	Search     Search
+	Filters    []forms.Control
+	Chips      []Chip
+	Clear      templ.SafeURL // removes the search and every filter; "" when none is set
+	Hidden     [][2]string   // the query's other parameters, for the state form
+	Sort       [2]string     // the sort's parameter and value; "" for the table's own order
+	Size       [2]string     // the size's parameter and value; "" for the first size
+	Pager      Pager
+	Bulk       []actions.Item
+	Empty      Empty
+	EmptyText  i18n.Ter // with NoRows, what Table.Empty says; nil for the package's own words (A17)
+	EmptyLink  templ.SafeURL
+	Status     string        // the sentence said after a change
+	Export     templ.SafeURL // the CSV file of these rows, every page; "" unless Exportable and the page has rows (A16)
+	ExportItem *actions.Item // ExportAs's action for the same file; nil without one, when the gate refuses it, or with no rows (A22)
 
 	t *Table[R] // for Totals; nil in a view of rows alone
 }
@@ -413,6 +414,9 @@ func (st *State[R]) Page(rows []R, total int64) View[R] {
 	}
 	if v.Empty == NotEmpty && t.export {
 		v.Export = templ.SafeURL(st.with(map[string]string{t.exportParam(): "csv"}))
+	}
+	if v.Empty == NotEmpty && t.exportAs != nil {
+		v.ExportItem = st.exportItem()
 	}
 	if v.Empty == NotEmpty {
 		v.Status = statusRange.T(st.ctx, v.Pager.From, v.Pager.To, v.Pager.Total)

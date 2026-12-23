@@ -1,7 +1,7 @@
 // Package testtext makes text in Arabic and in Hebrew letters for tests and
 // stories, so that none holds a translation that somebody wrote. Both scripts
-// are written right to left. No file in git may hold an Arabic letter, so a
-// story, whose golden file is one, uses Hebrew.
+// are written right to left. No file in git may hold an Arabic letter or a
+// reference to one, so a story, whose golden file is one, uses Hebrew.
 package testtext
 
 import (

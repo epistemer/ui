@@ -117,7 +117,14 @@ templ resultsTmpl(d tableData) {
 					// Every page's rows as a file (A16): a plain link, so the
 					// browser downloads it; it sits in the results, so a new
 					// sort or filter gives it the new address.
-					if d.export != "" {
+					// ExportAs's action is a button in the same place (A22).
+					if d.exportItem != nil {
+						<div class="ui-table-export">
+							@button(ctx, *d.exportItem).Attrs(templ.Attributes{"id": d.ids.table + "-export"}) {
+								@itemContent(*d.exportItem)
+							}
+						</div>
+					} else if d.export != "" {
 						<p class="ui-table-export">
 							<a id={ d.ids.table + "-export" } href={ d.export } download>
 								@icons.Download()

@@ -96,3 +96,87 @@ gives it the new address.
 | Null | an empty cell |
 | A cell starting `=`, `+`, `-`, `@`, tab, CR or LF | an apostrophe before it, unless it is a plain number such as `-12.50` |
 | A part after a `;` or a tab inside a cell, starting `=`, `+`, `-`, `@`, CR or LF | an apostrophe before that part (`a;=1` is written `a;'=1`), unless it is a plain number: a spreadsheet whose separator is `;`, or tab-separated text, reads it as a new cell |
+
+# Amendment A22: an export that is an action
+
+Approved by epistemer on 2026-12-22: the file is saved first, and the browser
+is led to it. Decided by epistemer on 2026-12-23: a table has this or
+`Exportable`, never both, and the action posts, so no form opens before it. Reasons: [ADR 0023](adr/0023-export-actions.md). Additive;
+`Exportable` and `WriteCSV` stay as they are.
+
+`Exportable`'s file is a GET link. An export that is recorded, needs a
+permission of its own or asks a question first can't be one, since a GET
+changes nothing.
+
+## What an app writes
+
+```go
+var export = actions.New(L10nExport).Icon(icons.Download())
+
+var Payments = tables.New("payments", c.ID, …).Label(L10nPayments).
+	ExportAs(func(context.Context) actions.Bound { return export.To(adminroutes.PaymentsExport()) })
+
+func (a *App) paymentsExport(w http.ResponseWriter, r *http.Request) error {
+	st := Payments.Bind(r) // the action's address carries the page's search, filters and sort
+	var file bytes.Buffer  // or a file being saved
+	switch err := st.WriteFile(&file, q.ListPaymentView); {
+	case err == tables.ErrExportRejected:
+		return components.Reply(w, r).Fail(err).Else(adminroutes.Payments())
+	case err != nil:
+		return err
+	}
+	link, err := a.keep(r.Context(), file.Bytes()) // record it, and save it for who asked
+	if err != nil {
+		return err
+	}
+	return components.Reply(w, r).Go(link) // the browser saves it, and the page stays
+}
+```
+
+## New identifiers
+
+```go
+package tables
+
+func (t *Table[R]) ExportAs(f func(context.Context) actions.Bound) *Table[R]
+
+func (st *State[R]) WriteFile(w io.Writer,
+	list func(context.Context, listing.Source) ([]R, int64, error)) error
+
+// View gains:
+ExportItem *actions.Item // nil without ExportAs, when the gate refuses it, or with no rows
+```
+
+`components.TableOf` renders `ExportItem` as a button where `Exportable`'s
+link would be, with the same id (`<table>-export`). The label, icon,
+`Confirm` question and `Unless` reason are the action's.
+
+## Behaviour
+
+- **The address** is the action's own link, with the table's search, filters
+  and sort added to its query. The page, its size and the page's other
+  parameters aren't: the file has every page.
+- **The gate** hides the action when it refuses the action's link, which the
+  handler's own guard refuses too.
+- **`WriteFile`** writes the bytes `WriteCSV` writes, and sets no header. It
+  returns every error, a late one too: what was written is the whole file only
+  when it returns nil, so save it after that.
+- **The file's own address is the app's to guard.** The action's permission
+  covers the POST alone. The address ends up in logs and in the browser's
+  history, so a name nobody can guess isn't enough: its handler checks that
+  the export is the asker's, and that they may still export, and the file is
+  deleted after a while. The toy shop's is there for 15 minutes, for who asked.
+- **The file is sent with** `Content-Disposition: attachment`, or the
+  browser leaves the page to show it.
+- **The button must not be disabled while it waits** (`hx-disabled-elt` in the
+  action's `Attrs`): htmx leaves it disabled after a redirect, since it takes
+  the page to be going away, and here the page stays.
+
+## Mistakes
+
+| Mistake | Found |
+|---|---|
+| `ExportAs` and `Exportable` on one table: the link would get round what the action records | `Check`, and the first use |
+| A shown `Amount` column over an integer with no `CSV` | `Check`, and the first use |
+| The action is bound to a link that isn't a POST, or is a `Dialog` | the page panics |
+| `WriteCSV` on a table with `ExportAs` | `ErrNotExportable` |
