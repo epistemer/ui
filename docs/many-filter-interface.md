@@ -2,7 +2,7 @@
 
 Additive. Point 2 of ui#90. Decided by epistemer on 2026-12-23: "The feature is
 welcomed". It needs models' amendment A12 (`column.Many`, `listing.Has`), which
-is after models v0.7.0.
+is in models v0.8.0.
 
 ## 1. What it is for
 

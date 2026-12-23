@@ -6,8 +6,8 @@ github.com/epistemer/htmz/embed v0.1.0 h1:HKP95DGvuRayLJ62oDdN7bimVEUtujEkCQwkkE
 github.com/epistemer/htmz/embed v0.1.0/go.mod h1:1izwTtl7hPgHOTm9pEu1TSS+S942qOnQIizznHs+6BI=
 github.com/epistemer/i18n v0.3.1 h1:/Q+L4Yl8VRxutEhPrDE66Kj5DA/vftSo4BAUbFtUAP8=
 github.com/epistemer/i18n v0.3.1/go.mod h1:vd7+xIQSNyUiWTEAirccNZXTJ5IWyWpBWcaO2texdlM=
-github.com/epistemer/models v0.7.1-0.20261222231627-1ce678883de9 h1:UHMtxsaOfa7DasY3vRwdikqkdq3Ifd2ql3KX7F/f1Cw=
-github.com/epistemer/models v0.7.1-0.20261222231627-1ce678883de9/go.mod h1:lmR4QjFtnikg3B94EIEuDr7RFchCIuHBTc2ko/CV0iY=
+github.com/epistemer/models v0.8.0 h1:gWnVRS7CT3gFk0Rvtq7o5nt17k7D0Bg+2pIDRfKVfqI=
+github.com/epistemer/models v0.8.0/go.mod h1:lmR4QjFtnikg3B94EIEuDr7RFchCIuHBTc2ko/CV0iY=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=

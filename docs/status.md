@@ -4,6 +4,14 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-23 — The pager's size box
+
+- **Fixed:** the "Rows a page" box cut off "10". How it got in: it was 6
+  characters wide, but that width holds the input's padding, border and spin
+  buttons too, which left room for about one digit. Why nothing caught it: the
+  goldens compare markup, not pixels. It was seen in the browser try of A22. A
+  test now ties the box's width to the input's padding. **Not seen in a browser yet.**
+
 ## 2026-12-22 — A25: a remote source with a text key (ui#90)
 
 - **Decided by epistemer on 2026-12-23** ("Take text keys"): `remote.New` takes a text column as
@@ -39,8 +47,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Decided by epistemer on 2026-12-23** ("The feature is welcomed"): it stays in
   ui. M1 to M4 there were decided for him. Such a column is
   never shown, and ids need `Remote`.
-- **Waits on models:** go.mod pins the commit of models' branch with A12, here
-  and in examples/shop. A release needs models' first.
+- Needs models v0.8.0, which has A12.
 - **Not checked in a browser:** this session had none. The control is the
   remote select that other filters use.
 - **A test made to fail, in review:** the chip of an enum's array was tested
