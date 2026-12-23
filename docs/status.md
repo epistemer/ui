@@ -4,6 +4,21 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-23: a form that was read stays on the request
+
+- **Fixed:** `forms.FromRequest` read an urlencoded body and left nothing on the
+  request. Whatever looked at it later, with `r.ParseForm` or `r.PostFormValue`,
+  saw a blank form and no error. In an app, an action that asks who you are
+  again came back blank after the confirmation, and one whose fields are all
+  optional went through with none of them. `r.PostForm` holds the form now, as
+  `r.MultipartForm` did.
+- **How it got in:** the multipart branch keeps its form so that net/http
+  removes the files, and nothing said that the other must keep its own. The
+  reverse, a form that net/http parsed before ui, was found in D7.2 and has a
+  test. **Why nothing caught it:** each test reads a request once.
+  `TestFromRequestLeavesTheForm` reads it again with net/http, both kinds.
+- **Next:** a look by the other model family, then the tag v0.13.1.
+
 ## 2026-12-23: v0.13.0
 
 - **In it:** A22 to A26 (#89, #91, #92, #93, #96) and the pager's size box
