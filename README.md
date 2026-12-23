@@ -85,7 +85,7 @@ func TestCartModal(t *testing.T) {
 - `uitest.CheckIDs(t, html)` verifies that IDs are unique and non-empty, and that
   every reference (`for`, `aria-*`, `hx-target`, etc.) resolves.
 - `uitest.Golden(t, name, html)` normalises HTML (one element per line, sorted
-  attributes) and asserts against `testdata/<name>.golden.html` (update with `-update`).
+  attributes) and asserts against `testdata/<name>.golden.html` (update with `-update`), where a letter outside ASCII is a reference such as `&#233;`.
 
 When rendered unfilled, `CartModal("Your cart")` produces:
 

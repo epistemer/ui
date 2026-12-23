@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -73,6 +74,7 @@ func (a *App) Mount(mux *http.ServeMux) {
 	mux.Handle("GET "+Prefix+"/orders/tag", h(a.tag))
 	mux.Handle("POST "+Prefix+"/orders/tag", h(a.tag))
 	mux.Handle("GET "+Prefix+"/customers", h(a.customers))
+	mux.Handle("POST "+Prefix+"/toys/export", h(a.exportToys))
 	mux.Handle("GET "+Prefix+"/keys/new", h(a.newStoreKey))
 	mux.Handle("POST "+Prefix+"/keys/new", h(a.newStoreKey))
 	mux.Handle("GET "+Prefix+"/customers/search", h(a.customerSearch))
@@ -346,8 +348,36 @@ func (a *App) file(w http.ResponseWriter, r *http.Request) error {
 		_, err := w.Write(boxPNG)
 		return err
 	}
+	if file, ok := a.Store.Export(clerk(r), r.PathValue("key"), time.Now()); ok {
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="toys.csv"`)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		_, err := w.Write(file)
+		return err
+	}
 	http.NotFound(w, r)
 	return nil
+}
+
+// clerk stands in for the session, which this shop doesn't have: a name
+// nothing has checked. An app takes the person its sign-in proved.
+func clerk(r *http.Request) string {
+	name, _, _ := r.BasicAuth()
+	return name
+}
+
+// exportToys is ExportAs's handler (A22): it saves the file and leads to it.
+// The browser saves what it is led to, and the page stays.
+func (a *App) exportToys(w http.ResponseWriter, r *http.Request) error {
+	var file bytes.Buffer
+	switch err := Toys.Bind(r).WriteFile(&file, a.Store.ListToyListView); {
+	case err == tables.ErrExportRejected:
+		return components.Reply(w, r).Fail(err).Else(OrdersRoute())
+	case err != nil:
+		return err
+	}
+	return components.Reply(w, r).Go(FileRoute(a.Store.SaveExport(clerk(r), file.Bytes(), time.Now())))
 }
 
 type orderLine struct {

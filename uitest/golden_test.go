@@ -107,6 +107,39 @@ func TestGoldenAt(t *testing.T) {
 	}
 }
 
+// TestGoldenLetters: a letter outside ASCII is a character reference in the
+// file, other characters stay, and text that spells the reference isn't taken
+// for the letter.
+func TestGoldenLetters(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "letters.golden.html")
+	letter := "<p title=\"\u05d0\">caf\u00e9 cafe\u0301 \u2014 5 \u20ac</p>"
+	golden := func(html string, update bool) *fakeTB {
+		tb := &fakeTB{TB: t}
+		uitest.GoldenAt(tb, path, html, update)
+		return tb
+	}
+	if tb := golden(letter, true); tb.failed {
+		t.Fatal(tb.fatals)
+	}
+	data, err := os.ReadFile(path)
+	if want := "<p title=\"&#1488;\">\n  caf&#233; cafe&#769; \u2014 5 \u20ac\n</p>\n"; err != nil || string(data) != want {
+		t.Errorf("wrote %q, %v; want %q", data, err, want)
+	}
+	if tb := golden(letter, false); tb.failed {
+		t.Errorf("its own file fails: %q", tb.errors)
+	}
+	if tb := golden("<p title=\"&amp;#1488;\">caf&amp;#233; cafe&amp;#769; \u2014 5 \u20ac</p>", false); !tb.failed {
+		t.Error("a page that spells the references passes for one with the letters")
+	}
+	// An older file has the letters themselves.
+	if err := os.WriteFile(path, []byte(uitest.Normalise(letter)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if tb := golden(letter, false); tb.failed {
+		t.Errorf("a file with the letters fails: %q", tb.errors)
+	}
+}
+
 func TestGoldenReal(t *testing.T) {
 	rendered := uitest.Render(t, kerneltest.Field())
 	uitest.Golden(t, "field", rendered)

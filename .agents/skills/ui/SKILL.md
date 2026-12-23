@@ -1,6 +1,6 @@
 ---
 name: ui
-description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, FactsOf for a record's page, ActionTabs, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
+description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, FactsOf for a record's page, ActionTabs, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, ExportAs, WriteFile, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
 ---
 
 # Using ui
@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A21 and A23–A26, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A26, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -18,7 +18,7 @@ list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
 docs/palette-interface.md A10 and A12 (the command palette and the nested
 module `ui/palette`), docs/w-interface.md A11 (htmz, `ui/remote`, tables as
 zp), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
-docs/export-interface.md A16 (CSV export), and docs/pages-interface.md A17
+docs/export-interface.md A16 and A22 (CSV export), docs/pages-interface.md A17
 (pages without HTML), and docs/many-filter-interface.md A24 (a filter on an
 array), and docs/facts-interface.md A26 (a record's page); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
@@ -232,7 +232,8 @@ children, not a slot.
 `uitest.CheckIDs(t, html, uitest.External("page"))` (unique ids, every
 for/aria-*/href="#"/hx-target reference resolves; table rows and whole
 pages keep their structure); `uitest.Golden(t, "name", html)` against
-`testdata/name.golden.html`, regenerated with `go test -update`. A test
+`testdata/name.golden.html`, regenerated with `go test -update`; a letter
+outside ASCII stands there as a reference such as `&#233;`. A test
 package importing uitest reads its `-update` flag instead of declaring one.
 `uitest.RenderErr` returns the render error, for a test that expects one;
 `CheckNames(t, html)` fails every button, link, control, image or dialog
@@ -618,6 +619,23 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   `Write(cells...)` and `Flush()` (UTF-8 with BOM, CRLF, RFC 4180) and
   `tables.SafeCell(s)`, which writes a cell (or a part after `;` or a tab)
   that a spreadsheet would run as a formula with a leading apostrophe.
+- **An export that is an action** (A22, docs/export-interface.md): when the
+  export is recorded, has its own permission or asks first, use
+  `.ExportAs(func(context.Context) actions.Bound { return export.To(adminroutes.PaymentsExport()) })`
+  in place of `.Exportable()` (never both). The button sits where the link
+  would, and its address carries the table's search, filters and sort. The
+  link must be a POST. Its handler:
+  ```go
+  st := Payments.Bind(r)
+  if err := st.WriteFile(&file, q.ListPaymentView); err == tables.ErrExportRejected {
+  	return components.Reply(w, r).Fail(err).Else(adminroutes.Payments())
+  } else if err != nil {
+  	return err // what was written isn't the whole file: don't keep it
+  }
+  // record it and save it. Its address is served as an attachment, only to
+  // who asked for it (the action's gate doesn't cover it), and for a while.
+  return components.Reply(w, r).Go(link) // the browser saves it, the page stays
+  ```
 - **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Fees).Amount(money).Total()`,
   then `st.Page(rows, n).Totals(sum)`. `sum` is a row of the same type that
   your own query added up over everything the search and filters select; ui

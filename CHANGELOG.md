@@ -31,10 +31,21 @@ All notable changes to this module. The format follows
   `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text
   or integers, and `tables.Col(c.PaymentKinds).Hidden().Filter()` over an enum.
   Needs models with `column.Many` and `listing.Has` (its A12, after v0.7.0).
+- **`Table.ExportAs(action)`** (amendment A22,
+  [export-interface.md](docs/export-interface.md)): a table's CSV export
+  through an action, for one that is recorded, has a permission of its own or
+  asks first. The action's address carries the table's search, filters and
+  sort. `State.WriteFile(w, list)` writes the file to any writer, to save it
+  and lead to it with `Reply`'s `Go`. New with it: `View.ExportItem`.
 - `components.MenuActions(items)`: actions as the items of a menu with a
   trigger of its own, such as an account menu that signs out (A23, ui#90).
 - `elements.Code(text)`: a code in fixed-width letters, left to right in any
   locale (A23, ui#90).
+
+### Changed
+- `uitest.Golden` writes a letter outside ASCII as a character reference, such
+  as `&#233;`, so a golden file holds none. A file that has the letters still
+  passes.
 
 ### Fixed
 - A page whose path holds an escaped `#`, `?`, `%` or `/`, such as

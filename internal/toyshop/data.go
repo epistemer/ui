@@ -160,6 +160,7 @@ type Store struct {
 	toys      []ToyListView
 	customers []CustomerListView
 	keys      map[[sha256.Size]byte]string // a till's name by its key's hash
+	exports   map[string]export            // the files people asked for, by a random key
 
 	customerSrc *remote.Source[CustomerListView]
 	productSrc  *remote.Source[ToyListView]
@@ -449,6 +450,55 @@ func (s *Store) NewKey(till string) string {
 	defer s.mu.Unlock()
 	s.keys[sha256.Sum256([]byte(key))] = till
 	return key
+}
+
+// An export is a file somebody asked for (A22): theirs alone, and for a while.
+type export struct {
+	by   string
+	file []byte
+	at   time.Time
+}
+
+const (
+	exportsKept = 20               // files at a time, the oldest going first
+	exportFor   = 15 * time.Minute // how long a file is there
+)
+
+// SaveExport keeps a file for by, who asked for it, and returns its key. An
+// app keeps it in its file storage, and records the export in the same
+// transaction.
+func (s *Store) SaveExport(by string, file []byte, now time.Time) string {
+	key := "export-" + rand.Text()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	oldest := ""
+	for k, e := range s.exports {
+		if now.Sub(e.at) >= exportFor {
+			delete(s.exports, k)
+		} else if oldest == "" || e.at.Before(s.exports[oldest].at) {
+			oldest = k
+		}
+	}
+	if len(s.exports) >= exportsKept {
+		delete(s.exports, oldest)
+	}
+	if s.exports == nil {
+		s.exports = map[string]export{}
+	}
+	s.exports[key] = export{by, file, now}
+	return key
+}
+
+// Export returns the file by asked for, while it is there. The key isn't
+// enough: an address ends up in logs and histories.
+func (s *Store) Export(by, key string, now time.Time) ([]byte, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.exports[key]
+	if !ok || e.by != by || now.Sub(e.at) >= exportFor {
+		return nil, false
+	}
+	return e.file, true
 }
 
 // KeyOf returns the till that signs in with key.

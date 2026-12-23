@@ -66,7 +66,7 @@ func fromHex(c byte) byte {
 	return c - 'a' + 10
 }
 
-var seeds = []string{"", "1042", "A/7", "a-b", "_", "-", "--", "_2d", "é", "\x00", "a b"}
+var seeds = []string{"", "1042", "A/7", "a-b", "_", "-", "--", "_2d", "\u00e9", "\x00", "a b"}
 
 func FuzzKey(f *testing.F) {
 	for _, a := range seeds {
