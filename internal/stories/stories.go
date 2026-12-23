@@ -106,6 +106,7 @@ func All() []catalog.Story {
 			variant("no-match", ordersTable("q=nobody")),
 			variant("past-end", ordersTable("page=9")),
 			variant("totals", stockTable()),
+			variant("export-action", toysTable()),
 			variant("rejected", ordersTable("placed_at.from=2026-11-15&placed_at.to=2026-11-02")),
 		}},
 		{Name: "components/form", Variants: []catalog.Variant{

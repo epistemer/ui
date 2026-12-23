@@ -8,7 +8,7 @@ import (
 func near(a, b, eps float64) bool { return math.Abs(a-b) <= eps }
 
 func TestOKLabKnownValues(t *testing.T) {
-	// Reference values from Björn Ottosson's OKLab post and CSS Color 4.
+	// Reference values from Bjorn Ottosson's OKLab post and CSS Color 4.
 	cases := []struct {
 		hex     string
 		l, a, b float64

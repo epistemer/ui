@@ -113,7 +113,7 @@ func TestKey(t *testing.T) {
 		{[]string{""}, "order-row-_"},
 		{[]string{"a-b"}, "order-row-a_2db"},
 		{[]string{"x", "y"}, "order-row-x-y"},
-		{[]string{"é"}, "order-row-_c3_a9"},
+		{[]string{"\u00e9"}, "order-row-_c3_a9"},
 	} {
 		if got := row.Key(tc.parts...); got != tc.want {
 			t.Errorf("Key(%q) = %q, want %q", tc.parts, got, tc.want)

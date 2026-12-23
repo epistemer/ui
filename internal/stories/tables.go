@@ -62,6 +62,16 @@ func stockTable() templ.Component {
 	})
 }
 
+// toysTable has its export as an action (A22), and is one of two tables of
+// its page.
+func toysTable() templ.Component {
+	return open(func(ctx context.Context) templ.Component {
+		st := toyshop.Toys.Bind(httptest.NewRequest("GET", toyshop.Prefix+"/orders?q=layla&toys.stock.from=1&toys.sort=-stock", nil).WithContext(ctx))
+		rows, n, _ := shopStore.ListToyListView(ctx, st)
+		return templ.Join(toyshop.ToysView.Page(st.Page(rows, n)), shellParts())
+	})
+}
+
 // pager renders the orders' pager alone, without its table.
 func pager(query string) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {

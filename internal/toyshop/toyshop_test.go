@@ -2,7 +2,9 @@ package toyshop
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/epistemer/models/listing"
 
@@ -343,6 +346,85 @@ func TestOrdersExport(t *testing.T) {
 	// A filter that doesn't parse answers as the page does.
 	if w := do(h, "GET", "/shop/orders?placed_at.from=nope&export.as=csv", "", nil); w.Code != http.StatusUnprocessableEntity || strings.Contains(w.Header().Get("Content-Type"), "csv") {
 		t.Errorf("rejected export: %d %v", w.Code, w.Header())
+	}
+}
+
+// TestToysExport: the action saves the file of what the page shows, of every
+// page and in its order, and leads to it, with script and without (A22).
+func TestToysExport(t *testing.T) {
+	h, _ := server(t)
+	html := do(h, "GET", "/shop/orders?q=layla&toys.stock.from=1&toys.sort=-stock&toys.size=5&toys.page=2", "", nil).Body.String()
+	_, button, _ := strings.Cut(html, `<div class="ui-table-export">`)
+	button, _, _ = strings.Cut(button, "</div>")
+	at := regexp.MustCompile(`formaction="([^"]+)"`).FindStringSubmatch(button)
+	if at == nil || !strings.Contains(button, `id="toys-export"`) || !strings.Contains(button, `hx-post="`+at[1]+`"`) {
+		t.Fatalf("no export button:\n%s", button)
+	}
+	address := strings.ReplaceAll(at[1], "&amp;", "&")
+	if address != "/shop/toys/export?toys.sort=-stock&toys.stock.from=1" {
+		t.Errorf("address %q", address)
+	}
+	want := slices.DeleteFunc(NewStore().toys, func(t ToyListView) bool { return t.Stock < 1 })
+	slices.SortStableFunc(want, func(a, b ToyListView) int { return cmp.Or(cmp.Compare(b.Stock, a.Stock), cmp.Compare(a.ID, b.ID)) })
+	if len(want) <= 5 {
+		t.Fatal("the toys fit on one page")
+	}
+	lines := "\uFEFFName,Stock,Electric\r\n"
+	for _, toy := range want {
+		lines += fmt.Sprintf("%s,%d,%s\r\n", toy.Name, toy.Stock, map[bool]string{true: "Yes", false: "No"}[toy.Electric])
+	}
+	for name, c := range map[string]struct {
+		headers map[string]string
+		code    int
+		leads   string
+	}{"script": {hx, 204, "HX-Redirect"}, "no script": {nil, 303, "Location"}} {
+		w := do(h, "POST", address, "", c.headers)
+		file := do(h, "GET", w.Header().Get(c.leads), "", nil)
+		if w.Code != c.code || file.Code != 200 || file.Header().Get("Content-Disposition") != `attachment; filename="toys.csv"` {
+			t.Fatalf("%s: %d %v, then %d %v", name, w.Code, w.Header(), file.Code, file.Header())
+		}
+		if file.Body.String() != lines {
+			t.Errorf("%s: got\n%s\nwant\n%s", name, file.Body.String(), lines)
+		}
+	}
+	if w := do(h, "POST", "/shop/toys/export?toys.stock.from=x", "", hx); w.Code != 422 || !strings.Contains(w.Body.String(), `data-tone="danger"`) {
+		t.Errorf("rejected: %d %s", w.Code, w.Body.String())
+	}
+}
+
+// TestExportIsPrivate: a file is for who asked for it, for a while, and the
+// shop keeps a few.
+func TestExportIsPrivate(t *testing.T) {
+	h, _ := server(t)
+	as := func(name string) map[string]string {
+		return map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(name+":"))}
+	}
+	file := do(h, "POST", "/shop/toys/export", "", as("mona")).Header().Get("Location")
+	for name, c := range map[string]struct {
+		headers map[string]string
+		code    int
+	}{"mona": {as("mona"), 200}, "omar": {as("omar"), 404}, "nobody": {nil, 404}} {
+		if w := do(h, "GET", file, "", c.headers); w.Code != c.code || (c.code != 200 && strings.Contains(w.Body.String(), "Stock")) {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+
+	s, now := NewStore(), time.Now()
+	there := func(key string, at time.Time) bool { _, ok := s.Export("mona", key, at); return ok }
+	first := s.SaveExport("mona", []byte("a"), now)
+	if !there(first, now.Add(exportFor-1)) || there(first, now.Add(exportFor)) {
+		t.Error("the file isn't there for its time, or is after it")
+	}
+	var last string
+	for i := range exportsKept {
+		last = s.SaveExport("mona", []byte("a"), now.Add(time.Duration(i+1)))
+	}
+	if there(first, now) || !there(last, now) || len(s.exports) != exportsKept {
+		t.Errorf("%d files, the first there: %v, the last: %v", len(s.exports), there(first, now), there(last, now))
+	}
+	s.SaveExport("mona", nil, now.Add(2*exportFor))
+	if len(s.exports) != 1 {
+		t.Errorf("%d files after their time", len(s.exports))
 	}
 }
 

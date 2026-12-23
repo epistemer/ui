@@ -22,6 +22,29 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   The chip was right: it reads the column's options, whatever the kind.
 - **Next:** the cross-model review.
 
+## 2026-12-22 — A22: an export that is an action
+
+- **Approved by epistemer** (2026-12-22), and then that the file is saved
+  first. **Landed:** `ExportAs`, `ExportItem` and `WriteFile`
+  ([export-interface.md](export-interface.md), [ADR
+  0023](adr/0023-export-actions.md)); the toy shop's toys export this way.
+- **Decided by epistemer on 2026-12-23** ("Keep both"): a table has this or
+  `Exportable`, not both; the action has to post, so no `Dialog` before an
+  export yet.
+- **`WriteCSV` and `WriteFile` share their code**; `WriteCSV`'s tests passed
+  unchanged.
+- **Fixed in review, before it merged:** the toy shop gave a saved export to
+  whoever had its address, and kept each for good; the document didn't say
+  that guarding it is the app's; and a PUT or DELETE link was taken, which
+  posts to the wrong place without script. How it got in: a random key
+  in the address was taken for enough, and the panic checked the action's
+  kind but not its method.
+  Why nothing caught it: the test asked for the file only as who made it. It
+  now asks as others too, and after its time.
+- **Not checked in a browser:** this session had none. That the page stays
+  when it is led to a file is how browsers treat an attachment.
+- **Next:** a try in a browser, before the release that holds it.
+
 ## 2026-12-22 — A23: a menu's actions, and a code (ui#90)
 
 - **Decided by epistemer on 2026-12-23** ("Take both"):
