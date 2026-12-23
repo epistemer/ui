@@ -74,15 +74,17 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
 
 - **`components.FactsOf(title, cols...)`** (A26, after v0.12.0;
   docs/facts-interface.md): a section of a record's page, declared once, at
-  package level or in the app's constructor. Each `tables.Col` is a labelled
-  row, drawn as a table's cell: `Link` asks the gate, a time is in `ui.Zone`,
-  nothing is a dash. Write no `if` for any of these.
+  package level or in the app's constructor. Each `components.FactCol` is a
+  labelled row, drawn as a table's cell: `Link` asks the gate, a time is in
+  `ui.Zone`, nothing is a dash. Write no `if` for any of these. `FactColumn[R]`
+  is `tables.Column[R]` under a name of its own: write `FactCol` on a record's
+  page and `tables.Col` in a list.
 
   ```go
   var orderFacts = components.FactsOf(L10nOrderDetails,
-  	tables.Col(c.Customer).Link(func(o models.OrderView) ui.Link { return adminroutes.Customer(o.CustomerID) }),
-  	tables.Col(c.Status),
-  	tables.Col(c.Total).Amount(money),
+  	components.FactCol(c.Customer).Link(func(o models.OrderView) ui.Link { return adminroutes.Customer(o.CustomerID) }),
+  	components.FactCol(c.Status),
+  	components.FactCol(c.Total).Amount(money),
   ).Cell(c.Status, statusBadge)
   // templ: @orderFacts.Of(order)
   ```

@@ -8,9 +8,11 @@ All notable changes to this module. The format follows
 
 ### Added
 - `components.FactsOf(title, cols...)`: a section of a record's page, declared
-  once over its view's generated columns and drawn as a table's cells are,
-  with `Cell`, `Check` and `Of(record, more...)`; `components.Fact` for a value
-  the view doesn't hold; `tables.Column.Fact`, which it reads (amendment A26,
+  once over its view's generated columns, each a `components.FactCol(c)`, and
+  drawn as a table's cells are, with `Cell`, `Check` and `Of(record, more...)`;
+  `components.FactColumn[R]`, which is `tables.Column[R]` under a name of its
+  own; `components.Fact` for a value the view doesn't hold;
+  `tables.Column.Fact`, which it reads (amendment A26,
   [facts-interface.md](docs/facts-interface.md)).
 - `components.Section(title, parts...)`: a part of a page under a heading;
   `components.Facts(title, facts...)`: one of values that no view holds (A26).

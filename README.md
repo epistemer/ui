@@ -278,7 +278,7 @@ with it. `go run ./cmd/catalog` serves a toy shop's orders at
 is their contract. A view's array column filters like any other, by
 `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, products)`: the
 orders with that product. A record's page is declared the same way over a view
-of its own: `components.FactsOf(title, tables.Col(c.Total).Amount(money), …)`,
+of its own: `components.FactsOf(title, components.FactCol(c.Total).Amount(money), …)`,
 then `@orderFacts.Of(order)`.
 
 An address is a `ui.Link`: a route link from handlers' generated

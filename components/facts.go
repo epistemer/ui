@@ -32,6 +32,16 @@ type FactsView[R any] struct {
 	used  atomic.Bool
 }
 
+// FactColumn is a column on a record's page: a table's column under a name of
+// its own, so that Link, Amount, Image and Zoom are said the same in both, and
+// a page's declaration doesn't read as a list's. What only a list has is
+// refused (FactsView.Check).
+type FactColumn[R any] = tables.Column[R]
+
+// FactCol is the fact that c holds, for FactsOf, as tables.Col is a list's
+// column.
+func FactCol[R any](c column.Column[R]) FactColumn[R] { return tables.Col(c) }
+
 type fact[R any] struct {
 	name  string
 	label i18n.Ter
@@ -43,16 +53,16 @@ type fact[R any] struct {
 // column, in order:
 //
 //	var orderFacts = components.FactsOf(L10nOrderDetails,
-//		tables.Col(c.Customer).Link(customerPage),
-//		tables.Col(c.Status),
-//		tables.Col(c.Total).Amount(money),
+//		components.FactCol(c.Customer).Link(customerPage),
+//		components.FactCol(c.Status),
+//		components.FactCol(c.Total).Amount(money),
 //	).Cell(c.Status, statusBadge)
 //
 // Then a page says @orderFacts.Of(order). A label is the column's, and a
 // value is drawn as a table's cell of that column: a link the viewer may not
 // open is its text, a time is in ui.Zone, and nothing is elements.Empty.
 // Check says what a column can't have here.
-func FactsOf[R any](title i18n.Ter, cols ...tables.Column[R]) *FactsView[R] {
+func FactsOf[R any](title i18n.Ter, cols ...FactColumn[R]) *FactsView[R] {
 	v := &FactsView[R]{title: title}
 	if blank(context.Background(), title) {
 		v.err = errors.New("components: FactsOf with no title: a section needs its name")

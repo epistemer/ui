@@ -4,9 +4,20 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-23 — A26: a fact has a name of its own
+
+- **Decided by epistemer:** asked whether a record's page takes `tables.Col` or
+  a column type of its own, "Reused but aliased". So `components.FactColumn[R]`
+  is an alias of `tables.Column[R]`, and `components.FactCol(c)` what a page
+  writes. The two names are Claude's pick.
+- `ActionTabs` says that it has no label for a viewer without tabs too (the last
+  note of Neon's review of #96).
+- **Next:** a look by another model at the new head, then #91, #92, #93 and
+  models#33, which #96 stands on.
+
 ## 2026-12-22 — A26: a record's page, declared
 
-- **Claude's pick, waiting on epistemer:** `components.FactsOf`, `Fact`,
+- **Claude's pick, then waiting on epistemer:** `components.FactsOf`, `Fact`,
   `Facts`, `Section`, `AllowedLink` and `ActionTabs`, with the hook `tables.Column.Fact`
   ([facts-interface.md](facts-interface.md)). An app's record pages found it:
   each laid out its Card and rows by hand and asked the gate itself. It takes

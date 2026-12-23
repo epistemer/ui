@@ -9,7 +9,6 @@ import (
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/icons"
-	"github.com/epistemer/ui/tables"
 )
 
 // storeView is a row of store_view: one store, for its own page.
@@ -34,12 +33,12 @@ var storeViewColumns = struct {
 var (
 	sc         = storeViewColumns
 	storeFacts = components.FactsOf(i18n.Static("Bricks & Co"),
-		tables.Col(sc.City),
-		tables.Col(sc.Manager).Link(func(storeView) ui.Link { return ui.URL("/staff/7") }),
-		tables.Col(sc.Open),
-		tables.Col(sc.Kind),
-		tables.Col(sc.Takings).Amount(func(storeView) i18n.Ter { return i18n.Static("EGP 12,400.00") }),
-		tables.Col(sc.Notes),
+		components.FactCol(sc.City),
+		components.FactCol(sc.Manager).Link(func(storeView) ui.Link { return ui.URL("/staff/7") }),
+		components.FactCol(sc.Open),
+		components.FactCol(sc.Kind),
+		components.FactCol(sc.Takings).Amount(func(storeView) i18n.Ter { return i18n.Static("EGP 12,400.00") }),
+		components.FactCol(sc.Notes),
 	)
 	aStore = storeView{City: "Alexandria", Manager: "Layla Adel", Open: true}
 

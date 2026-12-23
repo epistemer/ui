@@ -180,10 +180,10 @@ var (
 
 // OrderFacts is an order's page, over a view of its own (A26).
 var OrderFacts = components.FactsOf(i18n.Key("page.orders.details", "Details"),
-	tables.Col(ov.Customer).Link(func(o OrderView) ui.Link { return CustomerRoute(o.CustomerID) }),
-	tables.Col(ov.Status),
-	tables.Col(ov.Total).Amount(func(o OrderView) i18n.Ter { return egp(o.Total) }),
-	tables.Col(ov.Note),
+	components.FactCol(ov.Customer).Link(func(o OrderView) ui.Link { return CustomerRoute(o.CustomerID) }),
+	components.FactCol(ov.Status),
+	components.FactCol(ov.Total).Amount(func(o OrderView) i18n.Ter { return egp(o.Total) }),
+	components.FactCol(ov.Note),
 ).
 	Cell(ov.Status, func(o OrderView) templ.Component { return statusBadge(o.Status) }).
 	Cell(ov.Note, func(o OrderView) templ.Component { return elements.Prose(o.Note).Lang(o.NoteLang) })

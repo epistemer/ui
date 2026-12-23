@@ -998,7 +998,7 @@ func (d DetailRowSpec) Attrs(a templ.Attributes) DetailRowSpec
 - A detail page is a Card holding a DetailList, with actions in the
   card's header or the page header (inventory: detail page).
 - `FactsOf(title, cols...)` [A26, [facts-interface.md](facts-interface.md)]
-  declares such a section over a view's columns, and is what an app's page
+  declares such a section over a view's columns, each a `FactCol`, and is what an app's page
   uses.
 
 ## 8. Layout (`ui/layout`) (not spiked)

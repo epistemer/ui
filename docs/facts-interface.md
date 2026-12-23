@@ -1,7 +1,8 @@
 # A record's page, declared — Developer Interface (amendment A26)
 
-Additive: Claude's pick, not yet seen by epistemer, who can overturn any of
-it.
+Additive. Decided by epistemer on 2026-12-23: a fact is a table's column,
+"Reused but aliased" (F1). The alias's names and F2 to F5 are Claude's picks,
+which he can overturn.
 
 ## 1. What it is for
 
@@ -13,11 +14,11 @@ declares its table:
 
 ```go
 var orderFacts = components.FactsOf(L10nOrderDetails,
-	tables.Col(c.Customer).Link(func(o models.OrderView) ui.Link { return adminroutes.Customer(o.CustomerID) }),
-	tables.Col(c.Status),
-	tables.Col(c.Total).Amount(money),
-	tables.Col(c.PlacedAt),
-	tables.Col(c.Note),
+	components.FactCol(c.Customer).Link(func(o models.OrderView) ui.Link { return adminroutes.Customer(o.CustomerID) }),
+	components.FactCol(c.Status),
+	components.FactCol(c.Total).Amount(money),
+	components.FactCol(c.PlacedAt),
+	components.FactCol(c.Note),
 ).
 	Cell(c.Status, statusBadge).
 	Cell(c.Note, func(o models.OrderView) templ.Component { return elements.Prose(o.Note).Lang(o.NoteLang) })
@@ -33,13 +34,17 @@ epistemer turned down on 2026-12-22 (`TableView.Details`,
 assumed to contain more *details* than the table columns". It still is:
 `FactsOf` takes no table. A record has a view of its own (`order_view` beside
 `order_list_view`), with more facts than the list's, and only the way to say
-how a column is drawn is shared. An app can pass it a list view's columns;
+how a column is drawn is shared, under a name of its own. An app can pass it a list view's columns;
 the skill says not to.
 
 ## 2. The section (`components.FactsOf`)
 
 ```go
-func FactsOf[R any](title i18n.Ter, cols ...tables.Column[R]) *FactsView[R]
+type FactColumn[R any] = tables.Column[R]
+
+func FactCol[R any](c column.Column[R]) FactColumn[R]
+
+func FactsOf[R any](title i18n.Ter, cols ...FactColumn[R]) *FactsView[R]
 
 func (v *FactsView[R]) Cell(c column.Column[R], f func(R) templ.Component) *FactsView[R]
 func (v *FactsView[R]) Check() error
@@ -50,6 +55,10 @@ func Fact(label i18n.Ter, value templ.Component) templ.Component
 
 - Declared once, at package level or in the app's constructor. A page with
   several sections declares one of each.
+- **A fact is `FactCol(c)`**, with `Link`, `Amount`, `Image` and `Zoom` as a
+  list's column has them. `FactColumn` is an alias, so the compiler takes a
+  `tables.Col` for one too: the name is for whoever reads the page, and `Check`
+  refuses what only a list has.
 - `Of` writes a Card, its header with a level 2 heading of the title, and a
   `DetailList`: a row for each column, in order, then `more`.
 - **A value is the table's cell of that column**, by the same code: a link the
@@ -142,7 +151,7 @@ is `@elements.Alert()…{ … }` for a page written in Go: an `Alert`'s body, a
 
 | | Choice | Taken | Alternative |
 |---|---|---|---|
-| F1 | What declares a fact | `tables.Col`, which a page knows from its lists | A column type of its own, with `Link`, `Amount` and `Image` again |
+| F1 | What declares a fact | `FactCol`, an alias of `tables.Col`, which a page knows from its lists (epistemer, 2026-12-23: "Reused but aliased") | `tables.Col` itself; a column type of its own, with `Link`, `Amount` and `Image` again |
 | F2 | What only a list has | Refused, so that a copied list declaration is seen | Ignored |
 | F3 | A fact with no value | Its row stays, with `elements.Empty` | The row left out, so that two records differ in shape |
 | F4 | The record's actions | In the page's header | A footer of the section, one more method |
