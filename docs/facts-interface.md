@@ -126,6 +126,16 @@ parts is a call too.
 - `components.Form(…).Before(parts...)` puts parts inside a form above its
   fields ([pages-interface.md](pages-interface.md) §2).
 
+## 5C. Children, said in Go (`elements.With`)
+
+```go
+func With(parent templ.Component, children ...templ.Component) templ.Component
+```
+
+`elements.With(elements.Alert().Tone(elements.Warning), elements.Text(L10nLate))`
+is `@elements.Alert()…{ … }` for a page written in Go: an `Alert`'s body, a
+`Badge`'s words. It takes any component of ui's that has children.
+
 ## 6. Choices
 
 | | Choice | Taken | Alternative |

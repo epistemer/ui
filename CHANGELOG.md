@@ -16,6 +16,8 @@ All notable changes to this module. The format follows
   `components.Facts(title, facts...)`: one of values that no view holds (A26).
 - `components.Form(…).Before(parts...)`: parts inside the form above its
   fields, such as the selectable rows it is about (A26).
+- `elements.With(parent, children...)`: a component's children, said in Go
+  (A26).
 - `components.AllowedLink(to, text)`: a link in a `Cell` or a `Fact`, which is
   its text for a viewer who may not open it (A26).
 - `components.ActionTabs(label, items, current)`: a record's tabs from its
