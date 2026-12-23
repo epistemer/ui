@@ -9,6 +9,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/i18n/i18ntest"
+
+	"github.com/epistemer/ui/internal/testtext"
 )
 
 func TestProseParagraphs(t *testing.T) {
@@ -89,7 +91,7 @@ func TestProseLang(t *testing.T) {
 		"es-419": "es-419", "sl-rozaj-biske": "sl-rozaj-biske", "de-1996": "de-1996", "ar-u-nu-latn": "ar-u-nu-latn",
 		"en-x-shop": "en-x-shop", "en-u-ca-gregory-x-a": "en-u-ca-gregory-x-a",
 		"": "", "-EG": "", "_": "", "a": "", "ar-": "", "ar--EG": "", "ar EG": "", "not a tag": "", "ar-invalid tag!": "",
-		"arabic": "", "Arabic": "", "ar-u": "", "ar-x": "", "x-shop": "", "ar\nEG": "", "ar\n": "ar", "12": "", "\u0639\u0631": "",
+		"arabic": "", "Arabic": "", "ar-u": "", "ar-x": "", "x-shop": "", "ar\nEG": "", "ar\n": "ar", "12": "", testtext.Arabic("ar"): "",
 		"\u212aa": "", // the Kelvin sign, which folds to k
 	} {
 		got := text(t, ctx, Prose("x").Lang(code))

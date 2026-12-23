@@ -2,7 +2,6 @@ package stories
 
 import (
 	"context"
-	_ "embed"
 	"io"
 	"net/http/httptest"
 	"net/url"
@@ -19,6 +18,7 @@ import (
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/rule"
 	"github.com/epistemer/ui/icons"
+	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/internal/toyshop"
 )
 
@@ -124,14 +124,11 @@ func paragraphs() templ.Component {
 	)
 }
 
-//go:embed prose/returns-ar.txt
-var returnsArabic string
-
 // proses are texts somebody wrote, in the language they wrote them in.
 func proses() templ.Component {
 	return templ.Join(
 		elements.Prose("Toys can be sent back within 14 days of the delivery.\nThe box has to be with them.\n\nWe pay the money back to the card it came from, within a week. <Batteries> are not returned.").Lang("en"),
-		elements.Prose(returnsArabic).Lang("ar"),
+		elements.Prose(testtext.Hebrew("Toys can be sent back within a week.\n\nWe pay the money back to the same card.")).Lang("he"),
 	)
 }
 

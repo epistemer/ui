@@ -16,6 +16,7 @@ import (
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
 
+	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/tables"
 	"github.com/epistemer/ui/tables/tablestest"
 )
@@ -64,22 +65,22 @@ func (l *lister) list(_ context.Context, src listing.Source) ([]order, int64, er
 
 func TestSafeCell(t *testing.T) {
 	for in, want := range map[string]string{
-		"":               "",
-		"=1+1":           "'=1+1",
-		"+cmd":           "'+cmd",
-		"-cmd|' /C calc": "'-cmd|' /C calc",
-		"@SUM(A1)":       "'@SUM(A1)",
-		"\t=1":           "'\t'=1",
-		"\r=1":           "'\r=1",
-		"\n=1":           "'\n=1",
-		"-99.00":         "-99.00",
-		"+20":            "+20",
-		"-.5":            "-.5",
-		"-1e5":           "-1e5",
-		"-Infinity":      "'-Infinity",
-		"-0x1p3":         "'-0x1p3",
-		"a=1":            "a=1",
-		"علي":            "علي",
+		"":                     "",
+		"=1+1":                 "'=1+1",
+		"+cmd":                 "'+cmd",
+		"-cmd|' /C calc":       "'-cmd|' /C calc",
+		"@SUM(A1)":             "'@SUM(A1)",
+		"\t=1":                 "'\t'=1",
+		"\r=1":                 "'\r=1",
+		"\n=1":                 "'\n=1",
+		"-99.00":               "-99.00",
+		"+20":                  "+20",
+		"-.5":                  "-.5",
+		"-1e5":                 "-1e5",
+		"-Infinity":            "'-Infinity",
+		"-0x1p3":               "'-0x1p3",
+		"a=1":                  "a=1",
+		testtext.Arabic("ali"): testtext.Arabic("ali"),
 		// A spreadsheet that separates on ';' or a tab reads what follows
 		// one as a new cell (review of 2026-12-14).
 		"a;=HYPERLINK(\"x\")": "a;'=HYPERLINK(\"x\")",
@@ -160,10 +161,11 @@ func TestWriteCSV(t *testing.T) {
 		t.Errorf("%d %v", rec.Code, h)
 	}
 	body := rec.Body.String()
-	if !strings.HasPrefix(body, "\uFEFF") {
+	const byteOrderMark = "\xEF\xBB\xBF"
+	if !strings.HasPrefix(body, byteOrderMark) {
 		t.Fatal("no byte-order mark")
 	}
-	lines := strings.Split(strings.TrimSuffix(strings.TrimPrefix(body, "\uFEFF"), "\r\n"), "\r\n")
+	lines := strings.Split(strings.TrimSuffix(strings.TrimPrefix(body, byteOrderMark), "\r\n"), "\r\n")
 	if len(lines) != 2501 {
 		t.Fatalf("%d lines", len(lines))
 	}

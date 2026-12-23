@@ -34,7 +34,7 @@ var locales = sync.OnceValue(func() *i18n.Translator {
 	if err := t.Load(); err != nil {
 		panic(err)
 	}
-	for _, l := range []i18n.Locale{{Code: "ar-EG", NativeName: "العربية", RTL: true}, {Code: "fr", NativeName: "Français"}} {
+	for _, l := range []i18n.Locale{{Code: "ar-EG", NativeName: "Arabic", RTL: true}, {Code: "fr", NativeName: "Français"}} {
 		if err := t.CreateLocale(l); err != nil {
 			panic(err)
 		}
