@@ -525,6 +525,9 @@ func ActionMenu(label i18n.Ter, items []actions.Item) ActionMenuSpec
 func (m ActionMenuSpec) ID(id string) ActionMenuSpec        // a keyed id for the trigger [T3]
 func (m ActionMenuSpec) LabelledBy(id string) ActionMenuSpec // a row's label cell joins the trigger's name
 func (m ActionMenuSpec) Attrs(a templ.Attributes) ActionMenuSpec
+
+// MenuActions renders actions in a Menu's MenuItems slot [A23].
+func MenuActions(items []actions.Item) templ.Component
 ```
 
 | Kind | Renders |
@@ -539,6 +542,9 @@ func (m ActionMenuSpec) Attrs(a templ.Attributes) ActionMenuSpec
 - `ActionMenu`: a ghost icon trigger (`icons.More`) named by the label and,
   with `LabelledBy`, the row's label: "Actions omar42@example.com". Danger
   items last, after a separator.
+- `MenuActions(items)` [A23]: the same items in the `MenuItems` slot of a
+  Menu whose trigger the page chooses, such as an account menu that signs
+  out. A `Request` item posts through the shell's action form.
 - In a table, each row's menu is keyed `<table>-row-<key>-actions`, and
   each bulk button `<table>-bulk-<n>` (from 1), so focus can come back to
   it after a refresh replaced it (finding 5). When it is gone (the row was

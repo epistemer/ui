@@ -100,7 +100,8 @@ gives it the new address.
 # Amendment A22: an export that is an action
 
 Approved by epistemer on 2026-12-22: the file is saved first, and the browser
-is led to it. Reasons: [ADR 0023](adr/0023-export-actions.md). Additive;
+is led to it. Decided by epistemer on 2026-12-23: a table has this or
+`Exportable`, never both, and the action posts, so no form opens before it. Reasons: [ADR 0023](adr/0023-export-actions.md). Additive;
 `Exportable` and `WriteCSV` stay as they are.
 
 `Exportable`'s file is a GET link. An export that is recorded, needs a

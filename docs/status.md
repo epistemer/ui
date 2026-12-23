@@ -10,8 +10,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   first. **Landed:** `ExportAs`, `ExportItem` and `WriteFile`
   ([export-interface.md](export-interface.md), [ADR
   0023](adr/0023-export-actions.md)); the toy shop's toys export this way.
-- **Decided for epistemer, overturnable:** a table has this or `Exportable`,
-  not both; the action has to post, so no `Dialog` before an export yet.
+- **Decided by epistemer on 2026-12-23** ("Keep both"): a table has this or
+  `Exportable`, not both; the action has to post, so no `Dialog` before an
+  export yet.
 - **`WriteCSV` and `WriteFile` share their code**; `WriteCSV`'s tests passed
   unchanged.
 - **Fixed in review, before it merged:** the toy shop gave a saved export to
@@ -24,7 +25,27 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   now asks as others too, and after its time.
 - **Not checked in a browser:** this session had none. That the page stays
   when it is led to a file is how browsers treat an attachment.
-- **Next:** the cross-model review.
+- **Next:** a try in a browser, before the release that holds it.
+
+## 2026-12-22 — A23: a menu's actions, and a code (ui#90)
+
+- **Decided by epistemer on 2026-12-23** ("Take both"):
+  `components.MenuActions` and `elements.Code`.
+- An account menu that signs out needed a form of the page's own, since a
+  `MenuItem` takes a link or a form's id. `ActionMenu` renders its items with
+  `MenuActions` now, so there is one way an action becomes a menu item.
+- A code had no element, so a page wrote `<code>` by hand. It is inline only:
+  a block of preformatted text is still not offered.
+- **Fixed in review, before it merged:** the story of the account menu set a
+  gate of its own that allows everything, so it showed links that the page's
+  gate refuses, and an app copies stories. How it got in: `Resolve` panics with
+  no gate, and the menu brought one instead of taking the page's. Why nothing
+  caught it: every story's gate allows everything. A test now gives it one that doesn't.
+- **Tests of A17 made to fail:** `Serve`'s missing functions, its rejected
+  export and a day's end with no zone were tested in ways that passed without
+  the code they were for.
+- **Next:** points 1 to 3 of ui#90; point 2 (a filter on a column with
+  several values) is A24.
 
 ## 2026-12-22 — A link on a column that isn't text, and a QR code's key
 

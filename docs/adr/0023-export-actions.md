@@ -5,7 +5,7 @@
 | Status | Accepted |
 | Date | 2026-12-22 |
 | Roadmap item | Amendment A22 |
-| Deciders | epistemer: an export is an action, and its file is saved first; the rest by Claude under neozp D19 |
+| Deciders | epistemer: an export is an action, and its file is saved first (2026-12-22); a table has one kind of export, and the action posts (2026-12-23); the rest by Claude under neozp D19 |
 
 ## Context
 

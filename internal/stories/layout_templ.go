@@ -12,6 +12,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
@@ -1022,7 +1023,10 @@ func accountMenu() templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<a class=\"ui-menu-item\" role=\"menuitem\" tabindex=\"-1\" href=\"/account\">Profile</a> <a class=\"ui-menu-item\" role=\"menuitem\" tabindex=\"-1\" href=\"/account/devices\">Devices</a>")
+				templ_7745c5c3_Err = components.MenuActions(actions.Resolve(ctx,
+					actions.New(i18n.Static("Profile")).To(ui.URL("/account")),
+					actions.New(i18n.Static("Devices")).To(ui.URL("/account/devices")),
+					actions.New(i18n.Static("Sign out")).To(signOut{}))).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1106,7 +1110,7 @@ func authLocale() templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<p>Sign in with your email.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<p>Sign in with your email.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

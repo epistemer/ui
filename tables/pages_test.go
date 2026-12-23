@@ -65,8 +65,9 @@ func TestServe(t *testing.T) {
 	untouched := func(w *httptest.ResponseRecorder) bool {
 		return w.Body.Len() == 0 && w.Header().Get("Content-Type") == "" && w.Header().Get("Content-Disposition") == ""
 	}
-	if w, status, v, err := serve("/visits?export.as=csv&at.from=nope", list); err != nil || status != http.StatusUnprocessableEntity || !v.Rejected || !untouched(w) {
-		t.Errorf("a rejected export answers as the page: %d %v %v", status, err, w.Header())
+	asked = nil
+	if w, status, v, err := serve("/visits?export.as=csv&at.from=nope", list); err != nil || status != http.StatusUnprocessableEntity || !v.Rejected || !untouched(w) || asked != nil {
+		t.Errorf("a rejected export answers as the page: %d %v %v, asked %v", status, err, w.Header(), asked)
 	}
 	boom := errors.New("down")
 	fail := func(context.Context, listing.Source) ([]visit, int64, error) { return nil, 0, boom }
@@ -75,20 +76,24 @@ func TestServe(t *testing.T) {
 			t.Errorf("%s: a failed list gave %v, %v", target, v, err)
 		}
 	}
-	for what, call := range map[string]func() error{
-		"list": func() error {
-			return visits().Serve(w, httptest.NewRequest(http.MethodGet, "/visits", nil), nil, func(int, View[visit]) error { return nil })
-		},
-		"page": func() error { return visits().Serve(w, httptest.NewRequest(http.MethodGet, "/visits", nil), list, nil) },
+	// A missing function panics before anything is asked, also where the request
+	// wouldn't have called it.
+	page := func(int, View[visit]) error { return nil }
+	for what, call := range map[string]func(r *http.Request) error{
+		"list": func(r *http.Request) error { return visits().Serve(w, r, nil, page) },
+		"page": func(r *http.Request) error { return visits().Serve(w, r, list, nil) },
 	} {
-		func() {
-			defer func() {
-				if recover() == nil {
-					t.Errorf("no %s: no panic", what)
-				}
+		for _, target := range []string{"/visits", "/visits?export.as=csv", "/visits?at.from=nope"} {
+			asked = nil
+			func() {
+				defer func() {
+					if p := recover(); p != "tables: visits: Serve with no list or no page" || asked != nil {
+						t.Errorf("no %s, %s: panic %v, asked %v", what, target, p, asked)
+					}
+				}()
+				_ = call(httptest.NewRequest(http.MethodGet, target, nil))
 			}()
-			_ = call()
-		}()
+		}
 	}
 }
 
@@ -100,19 +105,26 @@ func TestZone(t *testing.T) {
 		r := httptest.NewRequest(http.MethodGet, "/visits?at.from=2026-03-02&at.to=2026-03-02", nil)
 		return tb.Bind(r.WithContext(ctx)).ListingQuery().Filters
 	}
-	in := func(fs []listing.Filter) bool {
+	in := func(at time.Time, fs []listing.Filter) bool {
 		from, to := fs[0].Value.(time.Time), fs[1].Value.(time.Time)
 		return !at.Before(from) && at.Before(to)
 	}
 	ctx := context.Background()
-	if in(query(ctx)) {
-		t.Error("with no zone, a day isn't UTC's")
+	for at, want := range map[time.Time]bool{
+		at: false,
+		time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC):         true,
+		time.Date(2026, 3, 2, 23, 59, 59, 999999, time.UTC): true,
+		time.Date(2026, 3, 3, 0, 0, 0, 0, time.UTC):         false,
+	} {
+		if in(at, query(ctx)) != want {
+			t.Errorf("with no zone, %v is in UTC's day: %v", at, !want)
+		}
 	}
 	if got := tb.Row(ctx, visit{1, at}).Cells[0].Value.Time; got.Location() != time.UTC {
 		t.Errorf("with no zone, the cell's time moved to %v", got)
 	}
 	ctx = ui.Zone.With(ctx, cairo)
-	if !in(query(ctx)) {
+	if !in(at, query(ctx)) {
 		t.Error("the filter's day isn't the zone's")
 	}
 	if got := tb.Row(ctx, visit{1, at}).Cells[0].Value.Time.Format(time.DateTime); got != "2026-03-02 01:30:00" {
