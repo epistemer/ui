@@ -51,3 +51,12 @@ func TestDateTimeInTheZone(t *testing.T) {
 		t.Errorf("in the zone: %s", got)
 	}
 }
+
+func TestCode(t *testing.T) {
+	if got, want := text(t, context.Background(), Code("A<1>")), `<code class="ui-code" dir="ltr">A&lt;1&gt;</code>`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got := text(t, context.Background(), Code(" ")); !strings.Contains(got, "ui-empty") {
+		t.Errorf("a blank code isn't Empty: %s", got)
+	}
+}

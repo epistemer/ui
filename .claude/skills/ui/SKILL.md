@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A21, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A21 and A23, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -393,7 +393,7 @@ generated (`go generate ./icons`, ADR 0014) from vendored, checked shapes.
 `CardHeader`, `CardBody`, `CardFooter`), `Avatar`, `Spinner`, `Tooltip`
 (`TooltipTrigger`), `Separator`, `Heading(level)`, and value renderers for
 tables and detail lists: `Text`, `Bool`, `Date`, `DateTime`, `Enum`, `Link`,
-`Image`, `Amount`, `Empty`.
+`Image`, `Amount`, `Code` (a code in fixed-width letters), `Empty`.
 
 **Inputs.** `for c := range f.Controls() { @inputs.Field(c) }` renders every
 kind, groups and lists included: label, help above the control, the error led by an icon and
@@ -486,7 +486,9 @@ items := actions.Resolve(ctx,
   POST route. A DELETE, PATCH or PUT action needs script; one that must
   work without script takes a POST route (no `_method`, neozp D11).
 - Render: `components.ActionButtons(items)`,
-  `components.ActionMenu(label, items).ID(keyed).LabelledBy(rowLabelID)`.
+  `components.ActionMenu(label, items).ID(keyed).LabelledBy(rowLabelID)`,
+  or `components.MenuActions(items)` in the `MenuItems` of a menu with a
+  trigger of its own (the account menu: Profile, Sign out).
   The shells render `ActionForm` and `ActionDialog`. A form loaded into the
   dialog starts with `components.ActionTitle(t)`; its handler renders it
   alone when `components.InActionDialog(r)`.

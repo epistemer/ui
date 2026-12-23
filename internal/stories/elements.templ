@@ -267,6 +267,13 @@ templ idBadges() {
 	</p>
 }
 
+templ codes() {
+	<p class="catalog-row">
+		Gift card
+		@elements.Code("BLUE-7X2K-01")
+	</p>
+}
+
 templ zoomImages() {
 	<div class="catalog-row">
 		@elements.ImageOf(ui.URL("/shop/files/box-png"), i18n.Static("The gift box")).Zoom()

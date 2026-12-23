@@ -3,6 +3,7 @@ package stories
 import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
@@ -153,8 +154,10 @@ templ accountMenu() {
 			}
 		}
 		@components.MenuItems {
-			<a class="ui-menu-item" role="menuitem" tabindex="-1" href="/account">Profile</a>
-			<a class="ui-menu-item" role="menuitem" tabindex="-1" href="/account/devices">Devices</a>
+			@components.MenuActions(actions.Resolve(ctx,
+				actions.New(i18n.Static("Profile")).To(ui.URL("/account")),
+				actions.New(i18n.Static("Devices")).To(ui.URL("/account/devices")),
+				actions.New(i18n.Static("Sign out")).To(signOut{})))
 		}
 	}
 }

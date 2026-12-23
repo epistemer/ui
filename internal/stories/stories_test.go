@@ -1,11 +1,14 @@
 package stories
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/catalog/catalogtest"
 	"github.com/epistemer/ui/internal/themehook"
 )
@@ -28,6 +31,18 @@ func TestStories(t *testing.T) {
 		themehook.ScriptSelectors = nil
 	}()
 	catalogtest.Check(t, All())
+}
+
+// The account menu asks the page's own gate, as an app that copies it must.
+func TestAccountMenuAsksTheGate(t *testing.T) {
+	var b strings.Builder
+	ctx := actions.Gate.With(ui.WithIDs(context.Background(), ui.Sequence("t")), func(l ui.Link) bool { return l.URL() == "/account" })
+	if err := accountMenu().Render(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.String(); !strings.Contains(got, `"/account"`) || strings.Contains(got, "/account/devices") || strings.Contains(got, "/sign-out") {
+		t.Errorf("a gate that allows /account alone:\n%s", got)
+	}
 }
 
 func TestDemoCustomerSearch(t *testing.T) {
