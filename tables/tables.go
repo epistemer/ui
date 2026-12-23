@@ -212,6 +212,8 @@ func (c Column[R]) checkValue() error {
 		return fmt.Errorf("Amount on %q, which isn't an integer or a number", n)
 	case drawn > 1:
 		return fmt.Errorf("column %q has more than one of Link, Amount and Image", n)
+	case c.src == nil && c.alt != nil:
+		return fmt.Errorf("Image on %q with no address", n)
 	case c.src != nil && c.alt == nil:
 		return fmt.Errorf("Image on %q with no alternative text", n)
 	case c.zoom && c.src == nil:
@@ -240,8 +242,10 @@ func (c Column[R]) Fact() (Head, func(context.Context, R) Cell, error) {
 	switch {
 	case c.many():
 		return Head{}, nil, fmt.Errorf("%q holds many values, which one fact can't show", c.c.Name)
-	case c.c.Label == nil:
+	case c.c.Label == nil || strings.TrimSpace(c.c.Label.T(context.Background())) == "":
 		return Head{}, nil, fmt.Errorf("column %q has no label", c.c.Name)
+	case c.c.Get == nil:
+		return Head{}, nil, fmt.Errorf("column %q has no Get, so nothing to show", c.c.Name)
 	}
 	if err := c.checkValue(); err != nil {
 		return Head{}, nil, err

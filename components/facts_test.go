@@ -151,31 +151,47 @@ func TestFactsMistakes(t *testing.T) {
 	name, n := plushCol("name", column.Text), plushCol("n", column.Integer)
 	many, bare := plushCol("ids", column.Many), plushCol("bare", column.Text)
 	many.Elem, bare.Label = column.Integer, nil
+	blankLabel, unread := plushCol("blank", column.Text), plushCol("unread", column.Text)
+	blankLabel.Label, unread.Get = i18n.Key("t.blank", " "), nil
 	title := i18n.Static("Bear")
 	badge := func(plush) templ.Component { return elements.Empty() }
 	for want, facts := range map[string]*FactsView[plush]{
-		"no title":              FactsOf(nil, tables.Col(name)),
-		"needs its name":        FactsOf(i18n.Static(" "), tables.Col(name)),
-		"no columns":            FactsOf[plush](title),
-		`"name" is listed`:      FactsOf(title, tables.Col(name), tables.Col(n), tables.Col(name)),
-		`Cell on "n"`:           FactsOf(title, tables.Col(name)).Cell(n, badge),
-		`Searchable on "name"`:  FactsOf(title, tables.Col(n), tables.Col(name).Searchable()),
-		`Sortable on "name"`:    FactsOf(title, tables.Col(name).Sortable()),
-		`Filter on "name"`:      FactsOf(title, tables.Col(name).Filter()),
-		`Remote on "n"`:         FactsOf(title, tables.Col(n).Remote(ui.URL("/s"), noLabels{})),
-		`Hidden on "name"`:      FactsOf(title, tables.Col(name).Hidden()),
-		`Total on "n"`:          FactsOf(title, tables.Col(n).Total()),
-		`CSV on "n"`:            FactsOf(title, tables.Col(n).CSV(func(plush) string { return "" })),
-		`"ids" holds many`:      FactsOf(title, tables.Col(many)),
-		`"bare" has no label`:   FactsOf(title, tables.Col(bare)),
-		`Amount on "name"`:      FactsOf(title, tables.Col(name).Amount(func(plush) i18n.Ter { return title })),
-		`Zoom on "name", which`: FactsOf(title, tables.Col(name).Zoom()),
+		"no title":               FactsOf(nil, tables.Col(name)),
+		"needs its name":         FactsOf(i18n.Static(" "), tables.Col(name)),
+		"no columns":             FactsOf[plush](title),
+		`"name" is listed`:       FactsOf(title, tables.Col(name), tables.Col(n), tables.Col(name)),
+		`Cell on "n"`:            FactsOf(title, tables.Col(name)).Cell(n, badge),
+		`Searchable on "name"`:   FactsOf(title, tables.Col(n), tables.Col(name).Searchable()),
+		`Sortable on "name"`:     FactsOf(title, tables.Col(name).Sortable()),
+		`Filter on "name"`:       FactsOf(title, tables.Col(name).Filter()),
+		`Remote on "n"`:          FactsOf(title, tables.Col(n).Remote(ui.URL("/s"), noLabels{})),
+		`Hidden on "name"`:       FactsOf(title, tables.Col(name).Hidden()),
+		`Total on "n"`:           FactsOf(title, tables.Col(n).Total()),
+		`CSV on "n"`:             FactsOf(title, tables.Col(n).CSV(func(plush) string { return "" })),
+		`"ids" holds many`:       FactsOf(title, tables.Col(many)),
+		`"bare" has no label`:    FactsOf(title, tables.Col(bare)),
+		`"blank" has no label`:   FactsOf(title, tables.Col(blankLabel)),
+		`"unread" has no Get`:    FactsOf(title, tables.Col(unread)),
+		`"name" with no address`: FactsOf(title, tables.Col(name).Image(nil, func(plush) i18n.Ter { return title })),
+		`Amount on "name"`:       FactsOf(title, tables.Col(name).Amount(func(plush) i18n.Ter { return title })),
+		`Zoom on "name", which`:  FactsOf(title, tables.Col(name).Zoom()),
 	} {
 		if err := facts.Check(); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Check() = %v, want one with %q", err, want)
 		}
 		mustPanic(t, want, func() { facts.Of(plush{}) })
 	}
+}
+
+// A Cell that gives no component shows nothing, not the column's own value.
+func TestACellMayShowNothing(t *testing.T) {
+	name := plushCol("name", column.Text)
+	v := FactsOf(i18n.Static("Bear"), tables.Col(name)).Cell(name, func(plush) templ.Component { return nil })
+	got := rendered(t, refusing(), v.Of(plush{column.Value{Text: "secret"}}))
+	wants(t, got, "ui-empty")
+	lacks(t, got, "secret")
+	// Every request shares the declaration, so no request may change it.
+	mustPanic(t, "after the FactsOf's first use", func() { v.Cell(name, nil) })
 }
 
 type noLabels struct{}
@@ -210,6 +226,12 @@ func TestActionTabs(t *testing.T) {
 	if got := rendered(t, refusing(), ActionTabs(label, nil, ui.URL("/o/1"))); got != "" {
 		t.Errorf("no items rendered %s", got)
 	}
+	mustPanic(t, "no label", func() {
+		rendered(t, refusing(), ActionTabs(label, []actions.Item{{URL: "/o/1", Kind: actions.Navigate}}, nil))
+	})
+	// An item with no address is no page, so it isn't the page shown when the
+	// page shown has none either.
+	lacks(t, rendered(t, refusing(), ActionTabs(label, []actions.Item{{Label: label, Kind: actions.Navigate, Reason: unpaid}}, nil)), "aria-current")
 	for _, a := range []actions.Bound{
 		details.To(methodLink{"/o/1", "POST"}),
 		actions.New(i18n.Static("Details")).Dialog().To(ui.URL("/o/1")),
@@ -241,7 +263,12 @@ func TestSection(t *testing.T) {
 		t.Errorf("the parts are out of order in\n%s", got)
 	}
 	// What is drawn inside a component with children doesn't get those children.
-	lacks(t, rendered(t, templ.WithChildren(refusing(), elements.Text(i18n.Static("outer"))), Section(title, elements.Text(i18n.Static("one")))), "outer")
+	part := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error { return templ.GetChildren(ctx).Render(ctx, w) })
+	lacks(t, rendered(t, templ.WithChildren(refusing(), elements.Text(i18n.Static("outer"))), Section(title, part)), "outer")
+	for _, none := range []i18n.Ter{nil, i18n.Static(" ")} {
+		mustPanic(t, "Section with no title", func() { rendered(t, refusing(), Section(none, part)) })
+		mustPanic(t, "Facts with no title", func() { rendered(t, refusing(), Facts(none, Fact(title, part))) })
+	}
 }
 
 func TestFactsWithoutAView(t *testing.T) {
@@ -268,7 +295,9 @@ func TestFormBefore(t *testing.T) {
 	}
 	// Children still take the fields' place, after the parts.
 	got = rendered(t, templ.WithChildren(refusing(), elements.Text(i18n.Static("mine"))), Form(send, f).Before(rows))
-	wants(t, got, "the &lt;rows&gt;", "mine")
+	if part, mine := strings.Index(got, "the &lt;rows&gt;"), strings.Index(got, "mine"); part < 0 || mine < part {
+		t.Errorf("the part at %d, the children at %d in\n%s", part, mine, got)
+	}
 	lacks(t, got, `name="why"`)
 	if got := rendered(t, refusing("/send"), Form(send, f).Before(rows)); strings.TrimSpace(got) != "" {
 		t.Errorf("a form the viewer may not send draws %s", got)

@@ -51,11 +51,15 @@ templ factTmpl(label i18n.Ter, value templ.Component) {
 //	), adminroutes.Order(o.ID))
 templ ActionTabs(label i18n.Ter, items []actions.Item, current ui.Link) {
 	if len(items) > 0 {
-		@Tabs(label) {
-			for _, it := range items {
-				@actionTab(ctx, it, current) {
-					@itemContent(it)
-				}
+		@actionTabsTmpl(label, items, actionTabs(ctx, items, current))
+	}
+}
+
+templ actionTabsTmpl(label i18n.Ter, items []actions.Item, tabs []TabSpec) {
+	@Tabs(label) {
+		for i, t := range tabs {
+			@t {
+				@itemContent(items[i])
 			}
 		}
 	}

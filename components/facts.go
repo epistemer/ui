@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -28,6 +29,7 @@ type FactsView[R any] struct {
 	title i18n.Ter
 	facts []fact[R]
 	err   error // the first mistake in the declaration
+	used  atomic.Bool
 }
 
 type fact[R any] struct {
@@ -52,7 +54,7 @@ type fact[R any] struct {
 // Check says what a column can't have here.
 func FactsOf[R any](title i18n.Ter, cols ...tables.Column[R]) *FactsView[R] {
 	v := &FactsView[R]{title: title}
-	if title == nil || strings.TrimSpace(title.T(context.Background())) == "" {
+	if blank(context.Background(), title) {
 		v.err = errors.New("components: FactsOf with no title: a section needs its name")
 		return v
 	}
@@ -89,9 +91,13 @@ func (v *FactsView[R]) fact(name string) *fact[R] {
 }
 
 // Cell replaces one column's value, as TableView.Cell does: a toned Badge
-// for an enum, a Prose for a long text. When it writes nothing, the value is
-// elements.Empty.
+// for an enum, a Prose for a long text. When it is nil or writes nothing, the
+// value is elements.Empty. It panics after the view's first use, which every
+// request shares.
 func (v *FactsView[R]) Cell(c column.Column[R], f func(R) templ.Component) *FactsView[R] {
+	if v.used.Load() {
+		panic("components: Cell on " + strconv.Quote(c.Name) + " after the FactsOf's first use: declare one once, at package level")
+	}
 	if at := v.fact(c.Name); at != nil {
 		at.draw = f
 	} else {
@@ -113,14 +119,15 @@ func (v *FactsView[R]) Of(r R, more ...templ.Component) templ.Component {
 	if v.err != nil {
 		panic(v.err.Error())
 	}
+	v.used.Store(true)
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		rows := make([]templ.Component, 0, len(v.facts)+len(more))
 		for _, f := range v.facts {
-			d := cellData{c: f.cell(ctx, r)}
 			if f.draw != nil {
-				d.custom = f.draw(r)
+				rows = append(rows, Fact(f.label, f.draw(r)))
+				continue
 			}
-			rows = append(rows, Fact(f.label, cellTmpl(d)))
+			rows = append(rows, Fact(f.label, cellTmpl(cellData{c: f.cell(ctx, r)})))
 		}
 		return factsTmpl(v.title, append(rows, present(more)...)).Render(templ.ClearChildren(ctx), w)
 	})
@@ -143,14 +150,29 @@ func Facts(title i18n.Ter, facts ...templ.Component) templ.Component {
 	if len(rows) == 0 {
 		return Section(title, elements.Empty())
 	}
-	return factsTmpl(title, rows)
+	return titled("Facts", title, factsTmpl(title, rows))
 }
 
 // Section is a part of a page under a heading: a Card with the title and
 // parts one after another, such as a table's Rows and a note. A nil part is
 // left out.
 func Section(title i18n.Ter, parts ...templ.Component) templ.Component {
-	return sectionTmpl(title, templ.Join(present(parts)...))
+	return titled("Section", title, sectionTmpl(title, templ.Join(present(parts)...)))
+}
+
+// titled is body, drawn under title by the function named what. With none to read it panics:
+// a screen reader finds a section by its heading.
+func titled(what string, title i18n.Ter, body templ.Component) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		if blank(ctx, title) {
+			panic("components: " + what + " with no title: a section needs its name")
+		}
+		return body.Render(ctx, w)
+	})
+}
+
+func blank(ctx context.Context, t i18n.Ter) bool {
+	return t == nil || strings.TrimSpace(t.T(ctx)) == ""
 }
 
 func present(cs []templ.Component) []templ.Component {
@@ -186,15 +208,28 @@ func orEmpty(value templ.Component) templ.Component {
 	})
 }
 
-// actionTab is an action's tab. The page shown stays Current even when its
-// action is unavailable: the viewer is already on it.
-func actionTab(ctx context.Context, it actions.Item, current ui.Link) TabSpec {
-	if it.Kind != actions.Navigate {
-		panic("components: ActionTabs has the action " + it.Label.T(ctx) + ", which changes something or opens a dialog: a tab is a page")
+// actionTabs are the items' tabs, once each is known to be a page's.
+func actionTabs(ctx context.Context, items []actions.Item, current ui.Link) []TabSpec {
+	tabs := make([]TabSpec, len(items))
+	here := links.Href(current)
+	for i, it := range items {
+		if blank(ctx, it.Label) {
+			panic("components: ActionTabs has an action with no label: a tab needs its name")
+		}
+		if it.Kind != actions.Navigate {
+			panic("components: ActionTabs has the action " + it.Label.T(ctx) + ", which changes something or opens a dialog: a tab is a page")
+		}
+		tabs[i] = actionTab(it, here)
 	}
+	return tabs
+}
+
+// actionTab is an action's tab. The page shown, here, stays Current even when
+// its action is unavailable: the viewer is already on it.
+func actionTab(it actions.Item, here templ.SafeURL) TabSpec {
 	t := Tab(ui.URL(string(it.URL))).Attrs(it.Attrs)
 	switch {
-	case it.URL == links.Href(current):
+	case here != "" && it.URL == here:
 		return t.Current(true)
 	case it.Reason != nil:
 		return t.Disabled(reasonTer{it.Reason})

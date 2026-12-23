@@ -56,7 +56,9 @@ func Fact(label i18n.Ter, value templ.Component) templ.Component
   gate refuses is its text, a time is `elements.DateTime` in `ui.Zone`, an
   enum a badge, a bool a tick, an `Image` can `Zoom`, a null or a blank text
   is `elements.Empty`.
-- `Cell` draws one column its own way, as `TableView.Cell` does.
+- `Cell` draws one column its own way, as `TableView.Cell` does, and a nil
+  component is `elements.Empty`. It panics after the first `Of`: every request
+  shares the declaration.
 - `Fact` is a value the view doesn't hold, for `more`.
 - What a `Cell` or a `Fact` gives that writes nothing, as `Prose` does for a
   blank text, is `elements.Empty`, so the page needs no `if`.
@@ -65,8 +67,8 @@ func Fact(label i18n.Ter, value templ.Component) templ.Component
 ## 3. Mistakes
 
 `Check` reports the first one, and `Of` panics on it: no title, no columns, a
-column twice, a `Cell` for a column that isn't there, a column of many values
-or without a label, what `tables.New` refuses of `Link`, `Amount`, `Image` and
+column twice, a `Cell` for a column that isn't there, a column of many values,
+without a label or without a `Get`, what `tables.New` refuses of `Link`, `Amount`, `Image` and
 `Zoom`, and what only a list has: `Searchable`, `Sortable`, `Filter`,
 `Remote`, `Hidden`, `Total`, `CSV`. An app's test calls `Check`.
 
