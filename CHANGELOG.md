@@ -7,6 +7,8 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+- `remote.New` takes a text column as its key, for records whose id is text
+  (A25, ui#90).
 - A filter on a view's array column, "the orders with this product" (amendment
   A24, [many-filter-interface.md](docs/many-filter-interface.md)):
   `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text
@@ -29,6 +31,13 @@ All notable changes to this module. The format follows
   passes.
 
 ### Fixed
+- A page whose path holds an escaped `#`, `?`, `%` or `/`, such as
+  `/categories/c%23/toys`, keeps it in the addresses `tables` builds (since
+  v0.3.0) and in a remote select's next page (since v0.7.0). They were cut
+  short at it, or pointed elsewhere.
+- `remote`: a text `Scope` value that isn't valid UTF-8, or holds a zero byte,
+  is `ErrScope` (400), and such a search finds nothing. PostgreSQL refused
+  both, which was a 500 (since v0.7.0).
 - The pager's "Rows a page" box shows its whole number. It cut off "10".
 
 ## [v0.12.0] - 2026-12-22

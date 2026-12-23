@@ -270,6 +270,14 @@ func TestIDsAndSelection(t *testing.T) {
 	if v := st.Page(nil, 0); strings.HasPrefix(v.URL, "//") || strings.HasPrefix(string(v.Clear), "//") {
 		t.Errorf("not local: %q %q", v.URL, v.Clear)
 	}
+	// And on the page: a path that holds a text key keeps it.
+	for _, path := range []string{"/stores/c%23/orders", "/stores/a%3Fb/orders", "/stores/100%25/orders", "/stores/a%2Fb/orders"} {
+		r := httptest.NewRequest("GET", path+"?q=a&sort=-total", nil)
+		v := orders.Bind(r.WithContext(actions.Gate.With(r.Context(), actions.AllowAll))).Page(nil, 0)
+		if v.URL != path+"?q=a&sort=-total" || string(v.Clear) != path+"?sort=-total" {
+			t.Errorf("%s: %q, clear %q", path, v.URL, v.Clear)
+		}
+	}
 }
 
 func TestCheck(t *testing.T) {

@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A24, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A25, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -675,7 +675,7 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   models' generated `List<Type>` and column set. It is the `Labeler` and
   the whole search handler:
   ```go
-  customers := remote.New(q.ListCustomerListView, cc.ID, cc.Name). // key: an integer column (int64)
+  customers := remote.New(q.ListCustomerListView, cc.ID, cc.Name). // key: an integer column (int64) or a text one (A25)
   	Search(cc.Name, cc.Email). // default: the label
   	Sort(cc.Name, false).      // default: the label; the key always ends it
   	Label(func(c Customer) string { return c.Name + " <" + c.Email + ">" }) // optional: the text shown, in place of the label column (v0.10.0)

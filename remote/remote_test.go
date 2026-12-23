@@ -65,6 +65,8 @@ func (f *fake) list(_ context.Context, src listing.Source) ([]toy, int64, error)
 			switch fl.Column {
 			case "id":
 				keep = keep && t.ID == fl.Value.(int64)
+			case "name":
+				keep = keep && t.Name == fl.Value.(string)
 			case "shop_id":
 				keep = keep && t.Shop == fl.Value.(int64)
 			case "color":
@@ -162,6 +164,36 @@ func TestServeReads(t *testing.T) {
 	w, _ := serve(t, s, "//evil.example/s")
 	if strings.Contains(w.Body.String(), "//evil") || !strings.Contains(w.Body.String(), `data-ui-next="/evil.example/s?offset=20"`) {
 		t.Errorf("next link not local: %s", w.Body.String())
+	}
+}
+
+// A path that holds a text key keeps it in the next page's link, whatever is
+// in the key.
+func TestNextLinkKeepsThePath(t *testing.T) {
+	s := remote.New((&fake{rows: toys(30)}).list, cID, cName)
+	for _, path := range []string{"/categories/c%23/toys", "/categories/a%3Fb/toys", "/categories/100%25%20off/toys", "/categories/a%2Fb/toys"} {
+		w, err := serve(t, s, path+"?q=toy")
+		if err != nil || !strings.Contains(w.Body.String(), `data-ui-next="`+path+`?offset=20&amp;q=toy"`) {
+			t.Errorf("%s: %v, %s", path, err, w.Body.String()[max(0, w.Body.Len()-120):])
+		}
+	}
+}
+
+// Text that PostgreSQL holds nowhere is refused as a scope, and finds nothing
+// as a search; it never reaches the listing, whose error would be a 500.
+func TestServeTextThatNoRowHolds(t *testing.T) {
+	f := &fake{rows: toys(3)}
+	s := remote.New(f.list, cID, cName).Scope(cName)
+	for _, bad := range []string{"%ff", "a%00b"} {
+		if _, err := serve(t, s, "/s?name="+bad); !stderrors.Is(err, remote.ErrScope) {
+			t.Errorf("a scope of %s: %v, want ErrScope", bad, err)
+		}
+		if w, err := serve(t, s, "/s?name=Toy&q="+bad); err != nil || strings.Contains(w.Body.String(), `role="option"`) {
+			t.Errorf("a search for %s: %v, %s", bad, err, w.Body.String())
+		}
+	}
+	if len(f.queries) != 0 {
+		t.Errorf("the listing was asked: %+v", f.queries)
 	}
 }
 
@@ -292,6 +324,36 @@ func TestLabelOf(t *testing.T) {
 	}
 }
 
+// A record whose id is text, such as a category's slug (A25): the field holds
+// the text as it is.
+func TestTextKey(t *testing.T) {
+	f := &fake{rows: toys(3)}
+	s := remote.New(f.list, cName, cID)
+	ctx := context.Background()
+	if name, ok, err := s.LabelOf(ctx, "Toy 02"); name != "2" || !ok || err != nil {
+		t.Errorf("found: %q %v %v", name, ok, err)
+	}
+	if q := f.queries[0]; len(q.Filters) != 1 || q.Filters[0] != (listing.Filter{Column: "name", Op: listing.Eq, Value: "Toy 02"}) {
+		t.Errorf("LabelOf's query: %+v", q)
+	}
+	if _, ok, err := s.LabelOf(ctx, "Toy 09"); ok || err != nil {
+		t.Errorf("no such row: %v %v", ok, err)
+	}
+	asked := len(f.queries)
+	for _, id := range []string{"", "a\x00b", "\xff"} {
+		if name, ok, err := s.LabelOf(ctx, id); name != "" || ok || err != nil {
+			t.Errorf("%q: %q %v %v, want no row and no error", id, name, ok, err)
+		}
+	}
+	if len(f.queries) != asked {
+		t.Error("an id that no text holds must not reach the listing")
+	}
+	w, err := serve(t, s, "/s")
+	if err != nil || !strings.Contains(w.Body.String(), `data-value="Toy 02">2</li>`) {
+		t.Errorf("%v: %s", err, w.Body.String())
+	}
+}
+
 // Label names a row by a function of it (A14, F78): what Serve shows and
 // LabelOf answers, while the search still reads the label column.
 func TestLabelFunction(t *testing.T) {
@@ -343,7 +405,8 @@ func TestEnumLabel(t *testing.T) {
 func TestDeclarationPanics(t *testing.T) {
 	f := &fake{}
 	for name, fn := range map[string]func(){
-		"text key":    func() { remote.New(f.list, cName, cName) },
+		"bool key":    func() { remote.New(f.list, cBool, cName) },
+		"enum key":    func() { remote.New(f.list, cColor, cName) },
 		"nil list":    func() { remote.New[toy](nil, cID, cName) },
 		"bool label":  func() { remote.New(f.list, cID, cBool) },
 		"bool search": func() { remote.New(f.list, cID, cName).Search(cBool) },
