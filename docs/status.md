@@ -4,6 +4,16 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-23: v0.13.0
+
+- **In it:** A22 to A26 (#89, #91, #92, #93, #96) and the pager's size box
+  (#101), on models v0.8.0. Each was decided by epistemer on 2026-12-23, or
+  approved the day before. Releases need no question of their own: "I never want
+  to be asked about neozp releases, just release" (epistemer, 2026-12-23).
+- **The nested modules** have no change of their own, so no tag: `palette` stays at
+  v0.10.1 and `theme/themeschema` at v0.2.0.
+- **Next:** the tag `v0.13.0` on the merge commit.
+
 ## 2026-12-23 — The pager's size box
 
 - **Fixed:** the "Rows a page" box cut off "10". How it got in: it was 6

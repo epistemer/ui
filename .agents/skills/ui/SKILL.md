@@ -5,7 +5,7 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
+Written for **ui v0.13.0** (2026-12-23, A22 to A26), with models v0.8.0,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
@@ -29,7 +29,7 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.12.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.13.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
 
 ## An app writes no HTML
 
@@ -72,7 +72,7 @@ over loaded rows, `r.URL.Query()` in a list handler, `r.FormValue`, a cell
 that decides whether to link (the table asks the gate), a `.In(zone)` before
 a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
 
-- **`components.FactsOf(title, cols...)`** (A26, after v0.12.0;
+- **`components.FactsOf(title, cols...)`** (A26, v0.13.0;
   docs/facts-interface.md): a section of a record's page, declared once, at
   package level or in the app's constructor. Each `components.FactCol` is a
   labelled row, drawn as a table's cell: `Link` asks the gate, a time is in
@@ -580,7 +580,7 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   first is the default), `Unpaged()`. With several tables on a page,
   `tables.Targeted(r, Orders)` says whether an htmx request is for that one,
   so the handler queries only it.
-- **Rows by a record that another table links to them** (A24, after v0.12.0;
+- **Rows by a record that another table links to them** (A24, v0.13.0;
   docs/many-filter-interface.md): "the orders with this product". The view
   holds the ids as an array (`ARRAY(SELECT l.product_id …)::bigint[] AS
   product_ids`), models gives it kind `column.Many` (its A12, v0.8.0),
