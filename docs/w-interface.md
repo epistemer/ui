@@ -579,7 +579,7 @@ defaults on 2026-11-29.
 | W1 | Names: `remote.New`, `Source`, `Search`, `Sort`, `Scope`, `Serve`; `components.Next`, `Page`, `EmptyState`, `RowForm`; `remote.ErrScope`; `layout.LocaleMenu`, `AppLocale`, `AuthLocale`; `Collapsible`, `Disabled`, `Card.Href`, `ImageOf`, `Zoom`, `elements.ID`, `Busy`, `SameAs` | **Yes** (epistemer) |
 | W2 | Where the source lives | `ui/remote`, in the root module |
 | W3 | `Serve`'s parameters | `q` and `offset` |
-| W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500. **A25 adds a text column as a key** |
+| W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500. **A25 adds a text column as a key** (epistemer, 2026-12-23: "Take text keys") |
 | W5 | `Scope`: the search link's query filters by a parent, on columns the source names | Yes |
 | W6 | The combobox debounce | htmz's `delay:250ms` |
 | W7 | Search submits on Enter or its button, never as you type | **Yes, as zp** (epistemer) |

@@ -33,7 +33,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 ## 2026-12-22 — A25: a remote source with a text key (ui#90)
 
-- **Claude's pick, waiting on epistemer:** `remote.New` takes a text column as
+- **Decided by epistemer on 2026-12-23** ("Take text keys"): `remote.New` takes a text column as
   its key, for a `Text` field and a text or array column's filter. W4 had left
   other keys for later.
 - A key that is no text in PostgreSQL (invalid UTF-8, a NUL) names no row and
@@ -63,7 +63,8 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   ([many-filter-interface.md](many-filter-interface.md)): a remote select for
   ids, a select for an enum. An app's list pages found it: filters by a record
   that another table links to. The toy shop's orders filter by product.
-- **Decided for epistemer, overturnable:** M1 to M4 there. Such a column is
+- **Decided by epistemer on 2026-12-23** ("The feature is welcomed"): it stays in
+  ui. M1 to M4 there were decided for him. Such a column is
   never shown, and ids need `Remote`.
 - **Waits on models:** go.mod pins the commit of models' branch with A12, here
   and in examples/shop. A release needs models' first.
@@ -76,8 +77,8 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 ## 2026-12-22 — A23: a menu's actions, and a code (ui#90)
 
-- **Claude's pick, waiting on epistemer:** `components.MenuActions` and
-  `elements.Code`. No release holds them before epistemer has seen them.
+- **Decided by epistemer on 2026-12-23** ("Take both"):
+  `components.MenuActions` and `elements.Code`.
 - An account menu that signs out needed a form of the page's own, since a
   `MenuItem` takes a link or a form's id. `ActionMenu` renders its items with
   `MenuActions` now, so there is one way an action becomes a menu item.
