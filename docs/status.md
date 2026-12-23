@@ -4,6 +4,14 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-23 — The pager's size box
+
+- **Fixed:** the "Rows a page" box cut off "10". How it got in: it was 6
+  characters wide, but that width holds the input's padding, border and spin
+  buttons too, which left room for about one digit. Why nothing caught it: the
+  goldens compare markup, not pixels. It was seen in the browser try of A22. A
+  test now ties the box's width to the input's padding. **Not seen in a browser yet.**
+
 ## 2026-12-22 — A22: an export that is an action
 
 - **Approved by epistemer** (2026-12-22), and then that the file is saved
