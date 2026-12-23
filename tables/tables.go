@@ -176,12 +176,6 @@ func New[R any](name string, key column.Column[R], cols ...Column[R]) *Table[R] 
 	seen := map[string]bool{}
 	for _, c := range cols {
 		n := c.c.Name
-		renderers := 0
-		for _, set := range []bool{c.link != nil, c.amount != nil, c.src != nil} {
-			if set {
-				renderers++
-			}
-		}
 		switch {
 		case seen[n]:
 			panic(fmt.Sprintf("tables: %s: column %q listed twice", name, n))
@@ -191,14 +185,8 @@ func New[R any](name string, key column.Column[R], cols ...Column[R]) *Table[R] 
 			panic(fmt.Sprintf("tables: %s: a filter on %q, which forms can't take as a field's name", name, n))
 		case c.searchable && c.c.Kind != column.Text:
 			panic(fmt.Sprintf("tables: %s: Searchable on %q, which isn't text", name, n))
-		case c.amount != nil && c.c.Kind != column.Integer && c.c.Kind != column.Number:
-			panic(fmt.Sprintf("tables: %s: Amount on %q, which isn't an integer or a number", name, n))
-		case renderers > 1:
-			panic(fmt.Sprintf("tables: %s: column %q has more than one of Link, Amount and Image", name, n))
-		case c.src != nil && c.alt == nil:
-			panic(fmt.Sprintf("tables: %s: Image on %q with no alternative text", name, n))
-		case c.zoom && c.src == nil:
-			panic(fmt.Sprintf("tables: %s: Zoom on %q, which isn't an Image column", name, n))
+		case c.checkValue() != nil:
+			panic(fmt.Sprintf("tables: %s: %v", name, c.checkValue()))
 		case c.total && c.c.Kind != column.Integer && c.c.Kind != column.Number:
 			panic(fmt.Sprintf("tables: %s: Total on %q, which isn't an integer or a number", name, n))
 		case c.total && c.hidden:
@@ -209,6 +197,61 @@ func New[R any](name string, key column.Column[R], cols ...Column[R]) *Table[R] 
 		seen[n] = true
 	}
 	return &Table[R]{name: name, key: key, cols: slices.Clone(cols), sizes: []int{20, 50, 100}}
+}
+
+// checkValue reports a mistake in how the column's value is drawn, in a cell
+// or as a fact.
+func (c Column[R]) checkValue() error {
+	drawn := 0
+	for _, set := range []bool{c.link != nil, c.amount != nil, c.src != nil} {
+		if set {
+			drawn++
+		}
+	}
+	switch n := c.c.Name; {
+	case c.amount != nil && c.c.Kind != column.Integer && c.c.Kind != column.Number:
+		return fmt.Errorf("Amount on %q, which isn't an integer or a number", n)
+	case drawn > 1:
+		return fmt.Errorf("column %q has more than one of Link, Amount and Image", n)
+	case c.src == nil && c.alt != nil:
+		return fmt.Errorf("Image on %q with no address", n)
+	case c.src != nil && c.alt == nil:
+		return fmt.Errorf("Image on %q with no alternative text", n)
+	case c.zoom && c.src == nil:
+		return fmt.Errorf("Zoom on %q, which isn't an Image column", n)
+	}
+	return nil
+}
+
+// Fact is the column on a record's page, for components.FactsOf (amendment
+// A26): its head, and what gives a record's cell, the same as in a table's
+// row. The error says why it can't be a fact: it has something only a list
+// has (Searchable, Sortable, Filter, Remote, Hidden, Total, CSV), holds many
+// values, has no label, or is one that New refuses.
+func (c Column[R]) Fact() (Head, func(context.Context, R) Cell, error) {
+	for _, only := range []struct {
+		set  bool
+		what string
+	}{
+		{c.searchable, "Searchable"}, {c.sortable, "Sortable"}, {c.filter, "Filter"}, {c.labeler != nil, "Remote"},
+		{c.hidden, "Hidden"}, {c.total, "Total"}, {c.csv != nil, "CSV"},
+	} {
+		if only.set {
+			return Head{}, nil, fmt.Errorf("%s on %q, which only a table's column has", only.what, c.c.Name)
+		}
+	}
+	switch {
+	case c.many():
+		return Head{}, nil, fmt.Errorf("%q holds many values, which one fact can't show", c.c.Name)
+	case c.c.Label == nil || strings.TrimSpace(c.c.Label.T(context.Background())) == "":
+		return Head{}, nil, fmt.Errorf("column %q has no label", c.c.Name)
+	case c.c.Get == nil:
+		return Head{}, nil, fmt.Errorf("column %q has no Get, so nothing to show", c.c.Name)
+	}
+	if err := c.checkValue(); err != nil {
+		return Head{}, nil, err
+	}
+	return Head{Name: c.c.Name, Label: c.c.Label, Kind: c.c.Kind}, c.seen, nil
 }
 
 func (t *Table[R]) builder(what string) {

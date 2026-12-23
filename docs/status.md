@@ -12,6 +12,33 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   goldens compare markup, not pixels. It was seen in the browser try of A22. A
   test now ties the box's width to the input's padding. **Not seen in a browser yet.**
 
+## 2026-12-23 — A26: a fact has a name of its own
+
+- **Decided by epistemer:** asked whether a record's page takes `tables.Col` or
+  a column type of its own, "Reused but aliased". So `components.FactColumn[R]`
+  is an alias of `tables.Column[R]`, and `components.FactCol(c)` what a page
+  writes. The two names are Claude's pick.
+- `ActionTabs` says that it has no label for a viewer without tabs too (the last
+  note of Neon's review of #96).
+- **Next:** a look by another model at the new head, then #91, #92, #93 and
+  models#33, which #96 stands on.
+
+## 2026-12-22 — A26: a record's page, declared
+
+- **Claude's pick, then waiting on epistemer:** `components.FactsOf`, `Fact`,
+  `Facts`, `Section`, `AllowedLink` and `ActionTabs`, with the hook `tables.Column.Fact`
+  ([facts-interface.md](facts-interface.md)). An app's record pages found it:
+  each laid out its Card and rows by hand and asked the gate itself. It takes
+  a view's columns, not a table, so it isn't what ui#81 turned down.
+- **Decided for epistemer, overturnable:** F1 to F4 there.
+- The toy shop's order has a view of its own now, with the note its list
+  never showed. Its page changed: the section has a heading, the actions moved
+  to the page's header, and an order with no note shows a dash. Customer,
+  status and total are drawn as before.
+- The story `components/detail-list` is `components/facts`.
+- **Not checked in a browser:** this session had none.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A25: a remote source with a text key (ui#90)
 
 - **Decided by epistemer on 2026-12-23** ("Take text keys"): `remote.New` takes a text column as

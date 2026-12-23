@@ -1,0 +1,67 @@
+package components
+
+import (
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
+	"github.com/epistemer/ui/elements"
+)
+
+templ sectionTmpl(title i18n.Ter, body templ.Component) {
+	@elements.Card() {
+		@elements.CardHeader {
+			@elements.Heading(2).Size(elements.Small) {
+				{ title.T(ctx) }
+			}
+		}
+		@elements.CardBody {
+			@body
+		}
+	}
+}
+
+templ factsTmpl(title i18n.Ter, rows []templ.Component) {
+	@sectionTmpl(title, factListTmpl(rows))
+}
+
+templ factListTmpl(rows []templ.Component) {
+	@DetailList() {
+		for _, r := range rows {
+			@r
+		}
+	}
+}
+
+templ factTmpl(label i18n.Ter, value templ.Component) {
+	@DetailRow(label) {
+		@value
+	}
+}
+
+// ActionTabs renders actions as Tabs, each a page of the record (A26), from
+// what actions.Resolve admits: a page the viewer may not open has no tab,
+// and one with an Unless reason is a Disabled tab that says why. The tab
+// whose address is current's is the page shown. It renders nothing for no
+// items, and panics on an action that isn't a plain GET link, or with no label.
+//
+//	@components.ActionTabs(L10nOrder, actions.Resolve(ctx,
+//		viewOrder.To(adminroutes.Order(o.ID)),
+//		viewPayments.To(adminroutes.OrderPayments(o.ID)),
+//	), adminroutes.Order(o.ID))
+templ ActionTabs(label i18n.Ter, items []actions.Item, current ui.Link) {
+	{{ tabs := actionTabs(ctx, label, items, current) }}
+	if len(tabs) > 0 {
+		@actionTabsTmpl(label, items, tabs)
+	}
+}
+
+templ actionTabsTmpl(label i18n.Ter, items []actions.Item, tabs []TabSpec) {
+	@Tabs(label) {
+		for i, t := range tabs {
+			@t {
+				@itemContent(items[i])
+			}
+		}
+	}
+}

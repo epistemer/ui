@@ -28,6 +28,7 @@ type FormSpec struct {
 	cancel ui.Link
 	dialog bool
 	attrs  templ.Attributes
+	before []templ.Component
 }
 
 // Form renders f as a page's form, submitted by a declared action bound to
@@ -66,6 +67,17 @@ func (s FormSpec) Cancel(to ui.Link) FormSpec { s.cancel = to; return s }
 // the form's place there. Cancel isn't shown: the dialog has its own close
 // button.
 func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = in; return s }
+
+// Before puts parts inside the form, above its fields: the selectable rows that
+// the submit is about, or a note.
+//
+//	components.Form(send, f.Form).Before(chosen.Rows(orders))
+//
+// A nil part is left out.
+func (s FormSpec) Before(parts ...templ.Component) FormSpec {
+	s.before = append(slices.Clone(s.before), present(parts)...)
+	return s
+}
 
 // Attrs adds attributes to the <form>, merged as elements.Merge does. The
 // form keeps method, action, enctype and novalidate, and htmx's own ways to
@@ -124,6 +136,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		err:    s.form.Control().Err(), // the form's own: a field shows its error itself
 		submit: submitButton(ctx, it),
 		item:   it,
+		before: s.before,
 	}
 	if len(bytes.TrimSpace(fields.Bytes())) > 0 {
 		d.body = templ.Raw(fields.String())
@@ -138,6 +151,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 
 type formData struct {
 	attrs  templ.Attributes
+	before []templ.Component
 	err    error
 	body   templ.Component // the children, in place of fields
 	fields iter.Seq[forms.Control]

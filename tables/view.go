@@ -580,16 +580,22 @@ func (c Column[R]) asSeen(ctx context.Context, r R, cell *Cell) {
 	}
 }
 
+// seen is the column's cell in r's row, for who looks at it.
+func (c Column[R]) seen(ctx context.Context, r R) Cell {
+	cell := c.cell(r)
+	if !cell.Value.Null {
+		c.asSeen(ctx, r, &cell)
+	}
+	return cell
+}
+
 func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 	key := t.keyText(t.key.Get(r))
 	id := t.RowID(key)
 	row := Row[R]{Row: r, Key: key, ID: id, LabelID: id + "-label", Selectable: t.bulk != nil}
 	labelCol := t.labelColumn()
 	for _, c := range t.shown() {
-		cell := c.cell(r)
-		if !cell.Value.Null {
-			c.asSeen(ctx, r, &cell)
-		}
+		cell := c.seen(ctx, r)
 		cell.Label = c.c.Name == labelCol
 		if c.searchable {
 			cell.Mark = search

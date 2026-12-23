@@ -920,6 +920,8 @@ func (t TabSpec) Attrs(a templ.Attributes) TabSpec
   Tabs, with panels) wait for a page that needs them.
 - Attrs go to the `<nav>` and to each `<a>`; a Tab owns `href` and
   `aria-current`.
+- `ActionTabs(label, items, current)` [A26,
+  [facts-interface.md](facts-interface.md)]: a record's tabs from its actions.
 
 ### 7.5 Toasts (not spiked) [V12, V18]
 
@@ -995,6 +997,9 @@ func (d DetailRowSpec) Attrs(a templ.Attributes) DetailRowSpec
   container query), label above value where it isn't.
 - A detail page is a Card holding a DetailList, with actions in the
   card's header or the page header (inventory: detail page).
+- `FactsOf(title, cols...)` [A26, [facts-interface.md](facts-interface.md)]
+  declares such a section over a view's columns, each a `FactCol`, and is what an app's page
+  uses.
 
 ## 8. Layout (`ui/layout`) (not spiked)
 

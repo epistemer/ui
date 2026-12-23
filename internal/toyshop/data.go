@@ -61,8 +61,6 @@ type OrderListView struct {
 	Assignee   string
 	Tags       []string
 	ProductIDs []int64 // its lines' products, an array the view works out; nil when it has none
-	Note       string  // what the customer wrote with the order
-	NoteLang   string  // the language they wrote it in
 }
 
 // OrderListViewColumns is what models would generate for the view.
@@ -83,6 +81,29 @@ var OrderListViewColumns = struct {
 		return textOf(o.Assignee)
 	}},
 	ProductIDs: column.Column[OrderListView]{Name: "product_ids", Label: i18n.Key("table.order_list_view.ProductIDs", "Product"), Kind: column.Many, Elem: column.Integer, Get: column.Each(column.Integer, func(o OrderListView) any { return o.ProductIDs })},
+}
+
+// OrderView is a row of order_view: one order, for its own page. It holds
+// what the list has no room for, such as the note.
+type OrderView struct {
+	ID         int64
+	Email      string
+	Customer   string
+	CustomerID int64
+	Status     OrderStatus
+	Total      int64  // piastres
+	Note       string // what the customer wrote with the order
+	NoteLang   string // the language they wrote it in
+}
+
+// OrderViewColumns is what models would generate for the view.
+var OrderViewColumns = struct {
+	Customer, Status, Total, Note column.Column[OrderView]
+}{
+	Customer: column.Column[OrderView]{Name: "customer", Label: i18n.Key("table.order_view.Customer", "Customer"), Kind: column.Text, Get: func(o OrderView) column.Value { return textOf(o.Customer) }},
+	Status:   column.Column[OrderView]{Name: "status", Label: i18n.Key("table.order_view.Status", "Status"), Kind: column.Enum, Options: AllOrderStatusOptions(), Get: func(o OrderView) column.Value { return enumOf(o.Status) }},
+	Total:    column.Column[OrderView]{Name: "total", Label: i18n.Key("table.order_view.Total", "Total"), Kind: column.Integer, Get: func(o OrderView) column.Value { return intOf(o.Total) }},
+	Note:     column.Column[OrderView]{Name: "note", Label: i18n.Key("table.order_view.Note", "Note"), Kind: column.Text, Get: func(o OrderView) column.Value { return textOf(o.Note) }},
 }
 
 // ToyListView is a row of toy_list_view.
@@ -128,10 +149,14 @@ var CustomerListViewColumns = struct {
 	Email: column.Column[CustomerListView]{Name: "email", Label: i18n.Key("table.customer_list_view.Email", "Email"), Kind: column.Text, Get: func(c CustomerListView) column.Value { return textOf(c.Email) }},
 }
 
+// note is what a customer wrote with an order, and in which language.
+type note struct{ text, lang string }
+
 // Store holds the shop's rows.
 type Store struct {
 	mu        sync.Mutex
 	orders    []OrderListView
+	notes     map[int64]note // an order's, by its id
 	toys      []ToyListView
 	customers []CustomerListView
 	keys      map[[sha256.Size]byte]string // a till's name by its key's hash
@@ -173,7 +198,7 @@ func NewStore() *Store {
 			Total: int64(2500 + (i*7919)%40000), PlacedAt: day.AddDate(0, 0, i%21), ProductIDs: products,
 		})
 	}
-	s.orders[0].Note, s.orders[0].NoteLang = noteArabic, "ar"
+	s.notes = map[int64]note{s.orders[0].ID: {text: noteArabic, lang: "ar"}}
 	for i, n := range append(slices.Clone(names), extraNames...) {
 		first := strings.ToLower(strings.Fields(n)[0])
 		s.customers = append(s.customers, CustomerListView{
@@ -306,6 +331,7 @@ func columns[R any](cs ...column.Column[R]) map[string]column.Column[R] {
 
 var (
 	oc        = OrderListViewColumns
+	ov        = OrderViewColumns
 	tc        = ToyListViewColumns
 	cc        = CustomerListViewColumns
 	orderCols = columns(oc.ID, oc.Email, oc.Customer, oc.CustomerID, oc.Status, oc.Total, oc.PlacedAt, oc.Assignee, oc.ProductIDs)
@@ -383,6 +409,16 @@ func (s *Store) Order(id int64) (OrderListView, bool) {
 		return OrderListView{}, false
 	}
 	return s.orders[i], true
+}
+
+// OrderView returns the row of one order's page.
+func (s *Store) OrderView(id int64) (OrderView, bool) {
+	o, ok := s.Order(id)
+	n := s.notes[id] // written once, by NewStore
+	return OrderView{
+		ID: o.ID, Email: o.Email, Customer: o.Customer, CustomerID: o.CustomerID, Status: o.Status, Total: o.Total,
+		Note: n.text, NoteLang: n.lang,
+	}, ok
 }
 
 // Update changes one order.

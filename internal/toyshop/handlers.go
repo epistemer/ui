@@ -175,12 +175,12 @@ func id(r *http.Request) int64 {
 }
 
 func (a *App) order(w http.ResponseWriter, r *http.Request) error {
-	o, ok := a.Store.Order(id(r))
+	o, ok := a.Store.OrderView(id(r))
 	if !ok {
 		http.NotFound(w, r)
 		return nil
 	}
-	return a.page(w, r, http.StatusOK, i18n.Static(o.Email), orderPage(o, orderActions(r.Context(), o)))
+	return a.page(w, r, http.StatusOK, i18n.Static(o.Email), orderPage(o))
 }
 
 func (a *App) customers(w http.ResponseWriter, r *http.Request) error {
@@ -199,7 +199,7 @@ func (a *App) refund(w http.ResponseWriter, r *http.Request) error {
 		http.NotFound(w, r)
 		return nil
 	}
-	if err := CanRefund(o); err != nil {
+	if err := CanRefund(o.Status); err != nil {
 		return components.Reply(w, r).Fail(err).Else(OrdersRoute())
 	}
 	a.Store.Update(o.ID, func(o *OrderListView) { o.Status = Refunded })

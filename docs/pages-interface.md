@@ -15,7 +15,7 @@ markup:
 |---|---|
 | A list | a `tables.Table` over a models view, answered by `Table.Serve` (§5) |
 | A form | a `forms.Form`, rendered by `components.Form` (§2) |
-| One record | a `DetailList` with its own, fuller set of facts: more than its list's columns |
+| One record | a view of its own, with more facts than its list's, declared by `components.FactsOf` and `ActionTabs` ([A26](facts-interface.md)) |
 | A few rows of a record | a `tables.Table`, by `TableView.Rows` (§3) |
 | A change | an `actions.Action`, by the row's menu, `ActionButtons`, or a form's submit |
 | A heading, a sentence, a short list | `elements.Heading`, `Paragraph`, `List` (§4) |
@@ -32,6 +32,7 @@ func Form(submit actions.Bound, f *forms.Form) FormSpec
 
 func (s FormSpec) Cancel(to ui.Link) FormSpec
 func (s FormSpec) InDialog(in bool) FormSpec
+func (s FormSpec) Before(parts ...templ.Component) FormSpec // A26
 func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 ```
 
@@ -51,6 +52,8 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 - A form with a file field, in a group or a list's rows too, posts as
   `multipart/form-data`.
 - `Cancel` isn't there when the gate refuses its page.
+- `Before(parts...)` puts parts inside the form above its fields, such as a
+  table's selectable rows that the submit is about (A26).
 - `InDialog(components.InActionDialog(r))` makes the 422 of a refused submit
   take the form's place in the action dialog. Cancel isn't shown there.
 - **Children take the place of the fields** when they write anything: rows to
@@ -111,7 +114,7 @@ func List(items ...templ.Component) templ.Component // <ul class="ui-bullets">
 what ui covers: a value is `Text`, a message with a tone is `Alert`, nothing
 to show is `EmptyState`, help for a field is the field's `Help`. `List` is a
 few links or words; records with more than one fact each are rows (§3), and
-labels with values a `DetailList`. A blank text and an empty list write
+labels with values are `FactsOf` (A26). A blank text and an empty list write
 nothing; an item that writes nothing gets no bullet.
 
 ## 4A. Long text (`elements.Prose`) *(A18)*

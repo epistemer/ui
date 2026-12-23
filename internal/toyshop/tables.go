@@ -61,8 +61,8 @@ func Gate(l ui.Link) bool { return !strings.HasSuffix(l.URL(), "/archive") }
 var ErrNotPaid = errors.Key("errors.shop.not_paid", "only a paid order can be refunded", errors.Conflict)
 
 // CanRefund is the rule behind Refund, for the button and the handler.
-func CanRefund(o OrderListView) error {
-	if o.Status != Paid {
+func CanRefund(s OrderStatus) error {
+	if s != Paid {
 		return ErrNotPaid
 	}
 	return nil
@@ -87,13 +87,14 @@ var (
 	createOrder  = actions.New(i18n.Key("page.orders.create", "Create order")).Primary()
 )
 
-func orderActions(ctx context.Context, o OrderListView) []actions.Item {
+// orderActions are an order's, in its list row's menu and on its page.
+func orderActions(ctx context.Context, id int64, s OrderStatus) []actions.Item {
 	return actions.Resolve(ctx,
-		View.To(OrderRoute(o.ID)),
-		Reassign.To(OrderReassign(o.ID)),
-		Archive.To(OrderArchive(o.ID)),
-		Refund.To(OrderRefund(o.ID)).Unless(CanRefund(o)),
-		Delete.To(OrderDelete(o.ID)).If(o.Status != Shipped),
+		View.To(OrderRoute(id)),
+		Reassign.To(OrderReassign(id)),
+		Archive.To(OrderArchive(id)),
+		Refund.To(OrderRefund(id)).Unless(CanRefund(s)),
+		Delete.To(OrderDelete(id)).If(s != Shipped),
 	)
 }
 
@@ -101,9 +102,11 @@ func bulkOrderActions(ctx context.Context) []actions.Item {
 	return actions.Resolve(ctx, Ship.To(OrdersShip()), Tag.To(OrdersTag()))
 }
 
-func money(o OrderListView) i18n.Ter {
-	return i18n.Static(fmt.Sprintf("EGP %d.%02d", o.Total/100, o.Total%100))
+func egp(piastres int64) i18n.Ter {
+	return i18n.Static(fmt.Sprintf("EGP %d.%02d", piastres/100, piastres%100))
 }
+
+func money(o OrderListView) i18n.Ter { return egp(o.Total) }
 
 // exactTotal is the total's exact decimal, for the CSV export.
 func exactTotal(o OrderListView) string { return fmt.Sprintf("%d.%02d", o.Total/100, o.Total%100) }
@@ -122,7 +125,7 @@ var Orders = tables.New("orders", oc.ID,
 	RowLabel(oc.Email).
 	Sort(oc.PlacedAt, tables.Desc).
 	Sizes(10, 25, 50).
-	Actions(orderActions).
+	Actions(func(ctx context.Context, o OrderListView) []actions.Item { return orderActions(ctx, o.ID, o.Status) }).
 	Bulk(bulkOrderActions).
 	Exportable()
 
@@ -163,17 +166,27 @@ var Customers = tables.New("customers", cc.ID,
 	Label(customersTitle).
 	Exportable()
 
-// Toned badges for the status, through Cell.
-func statusCell(o OrderListView) templ.Component {
-	tone := map[OrderStatus]elements.Tone{Paid: elements.Success, Pending: elements.Warning, Refunded: elements.Neutral, Shipped: elements.Info}[o.Status]
+// statusBadge is a status in its tone, for a list's Cell and a record's.
+func statusBadge(s OrderStatus) templ.Component {
+	tone := map[OrderStatus]elements.Tone{Paid: elements.Success, Pending: elements.Warning, Refunded: elements.Neutral, Shipped: elements.Info}[s]
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		return elements.Badge().Tone(tone).Render(templ.WithChildren(ctx, templ.Raw(templ.EscapeString(o.Status.Label().T(ctx)))), w)
+		return elements.Badge().Tone(tone).Render(templ.WithChildren(ctx, templ.Raw(templ.EscapeString(s.Label().T(ctx)))), w)
 	})
 }
 
 var (
-	OrdersView    = components.TableOf(Orders).Cell(oc.Status, statusCell)
+	OrdersView    = components.TableOf(Orders).Cell(oc.Status, func(o OrderListView) templ.Component { return statusBadge(o.Status) })
 	ToysView      = components.TableOf(Toys)
 	ChosenView    = components.TableOf(Chosen)
 	CustomersView = components.TableOf(Customers)
 )
+
+// OrderFacts is an order's page, over a view of its own (A26).
+var OrderFacts = components.FactsOf(i18n.Key("page.orders.details", "Details"),
+	components.FactCol(ov.Customer).Link(func(o OrderView) ui.Link { return CustomerRoute(o.CustomerID) }),
+	components.FactCol(ov.Status),
+	components.FactCol(ov.Total).Amount(func(o OrderView) i18n.Ter { return egp(o.Total) }),
+	components.FactCol(ov.Note),
+).
+	Cell(ov.Status, func(o OrderView) templ.Component { return statusBadge(o.Status) }).
+	Cell(ov.Note, func(o OrderView) templ.Component { return elements.Prose(o.Note).Lang(o.NoteLang) })

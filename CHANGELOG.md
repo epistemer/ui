@@ -7,6 +7,23 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+- `components.FactsOf(title, cols...)`: a section of a record's page, declared
+  once over its view's generated columns, each a `components.FactCol(c)`, and
+  drawn as a table's cells are, with `Cell`, `Check` and `Of(record, more...)`;
+  `components.FactColumn[R]`, which is `tables.Column[R]` under a name of its
+  own; `components.Fact` for a value the view doesn't hold;
+  `tables.Column.Fact`, which it reads (amendment A26,
+  [facts-interface.md](docs/facts-interface.md)).
+- `components.Section(title, parts...)`: a part of a page under a heading;
+  `components.Facts(title, facts...)`: one of values that no view holds (A26).
+- `components.Form(…).Before(parts...)`: parts inside the form above its
+  fields, such as the selectable rows it is about (A26).
+- `elements.With(parent, children...)`: a component's children, said in Go
+  (A26).
+- `components.AllowedLink(to, text)`: a link in a `Cell` or a `Fact`, which is
+  its text for a viewer who may not open it (A26).
+- `components.ActionTabs(label, items, current)`: a record's tabs from its
+  actions, so a page the viewer may not open has none (A26).
 - `remote.New` takes a text column as its key, for records whose id is text
   (A25, ui#90).
 - A filter on a view's array column, "the orders with this product" (amendment

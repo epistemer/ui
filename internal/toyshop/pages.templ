@@ -3,7 +3,6 @@ package toyshop
 import (
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/epistemer/i18n"
 
@@ -51,32 +50,11 @@ templ ordersPage(orders, toys templ.Component) {
 	@toys
 }
 
-templ orderPage(o OrderListView, items []actions.Item) {
+templ orderPage(o OrderView) {
 	@layout.PageHeader(i18n.Static(o.Email)).Breadcrumbs(layout.Crumb{Href: OrdersRoute(), Text: ordersTitle}, layout.Crumb{Text: i18n.Static(fmt.Sprintf("#%d", o.ID))}) {
+		@components.ActionButtons(orderActions(ctx, o.ID, o.Status))
 	}
-	@elements.Card() {
-		@elements.CardBody {
-			@components.DetailList() {
-				@components.DetailRow(i18n.Static("Customer")) {
-					@elements.Link(CustomerRoute(o.CustomerID), i18n.Static(o.Customer))
-				}
-				@components.DetailRow(i18n.Static("Status")) {
-					@statusCell(o)
-				}
-				@components.DetailRow(i18n.Static("Total")) {
-					@elements.Amount(money(o))
-				}
-				if strings.TrimSpace(o.Note) != "" {
-					@components.DetailRow(i18n.Static("Note")) {
-						@elements.Prose(o.Note).Lang(o.NoteLang)
-					}
-				}
-			}
-		}
-		@elements.CardFooter {
-			@components.ActionButtons(items)
-		}
-	}
+	@OrderFacts.Of(o)
 }
 
 templ customersPage(customers templ.Component) {
