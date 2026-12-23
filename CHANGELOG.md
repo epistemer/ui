@@ -6,6 +6,8 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.13.1] - 2026-12-23
+
 ### Fixed
 - `forms.FromRequest`, and so `Submit`, leaves the form it read on the request, in
   `r.PostForm`, as net/http does. It read the body and kept nothing there, or for

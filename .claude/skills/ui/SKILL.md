@@ -5,12 +5,12 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.13.0** (2026-12-23, A22 to A26), with models v0.8.0,
+Written for **ui v0.13.1** (2026-12-23, A22 to A27), with models v0.8.0,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A26, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A27, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -29,7 +29,7 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.13.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.13.1`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
 
 ## An app writes no HTML
 

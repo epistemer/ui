@@ -4,6 +4,13 @@ Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
 
+## 2026-12-23: v0.13.1
+
+- **In it:** A27 (#103), a fix: a form that was read stays on the request. No
+  exported name changes.
+- Neon's look at it was clean, and what it saw beside it is #104.
+- **Next:** the tag `v0.13.1` on the merge commit.
+
 ## 2026-12-23: a form that was read stays on the request
 
 - **Fixed:** `forms.FromRequest` read an urlencoded body and left nothing on the
