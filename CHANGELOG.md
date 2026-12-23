@@ -23,6 +23,9 @@ All notable changes to this module. The format follows
   as `&#233;`, so a golden file holds none. A file that has the letters still
   passes.
 
+### Fixed
+- The pager's "Rows a page" box shows its whole number. It cut off "10".
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendments A17 to A21, ui#79):
