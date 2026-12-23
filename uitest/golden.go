@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 
 	nethtml "golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -30,6 +31,10 @@ func isUpdate() bool {
 // Golden normalises html and compares it with testdata/<name>.golden.html
 // relative to the test's working directory. With the -update flag, it writes
 // the file (creating testdata/) and passes.
+//
+// A letter outside ASCII stands in the file as a character reference, so aleph is
+// &#1488;: a repository then holds none, whatever language a page is in. A
+// file that has the letter itself passes too.
 func Golden(t testing.TB, name, rawHTML string) {
 	t.Helper()
 	path := filepath.Join("testdata", name+".golden.html")
@@ -38,7 +43,7 @@ func Golden(t testing.TB, name, rawHTML string) {
 
 func goldenAt(t testing.TB, path, rawHTML string, update bool) {
 	t.Helper()
-	normalised := normalise(rawHTML)
+	normalised := references(normalise(rawHTML))
 	if update {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatalf("uitest: %v", err)
@@ -59,11 +64,27 @@ func goldenAt(t testing.TB, path, rawHTML string, update bool) {
 		t.Fatalf("uitest: %v", err)
 		return
 	}
-	golden := strings.ReplaceAll(string(data), "\r\n", "\n")
+	golden := references(strings.ReplaceAll(string(data), "\r\n", "\n"))
 	if golden != normalised {
 		diff := diffLines(golden, normalised)
 		t.Errorf("uitest: golden mismatch in %s:\n%s", path, diff)
 	}
+}
+
+// references writes each letter outside ASCII, and each mark that combines
+// with one, as a character reference. normalise has escaped every & of the
+// page's own, so none can be taken for another.
+func references(s string) string {
+	var sb strings.Builder
+	sb.Grow(len(s))
+	for _, r := range s {
+		if r > unicode.MaxASCII && unicode.In(r, unicode.L, unicode.M) {
+			fmt.Fprintf(&sb, "&#%d;", r)
+			continue
+		}
+		sb.WriteRune(r)
+	}
+	return sb.String()
 }
 
 var voidElements = map[string]bool{

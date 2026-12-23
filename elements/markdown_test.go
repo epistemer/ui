@@ -80,8 +80,8 @@ func TestMarkdown(t *testing.T) {
 
 		// Links.
 		{"link", `[a *b*](/c?d=1&e=2 "f \"g\"")`, inP + inA + `/c?d=1&amp;e=2" title="f &#34;g&#34;">a <em>b</em></a></p>`},
-		{"link defined below", "[a]\n\n[a]: https://shop.example/ü", inP + inA + `https://shop.example/%C3%BC">a</a></p>`},
-		{"address in brackets", "<https://shop.example/ü> <me@shop.example>", inP + inA + `https://shop.example/%C3%BC">https://shop.example/ü</a> ` + inA + `mailto:me@shop.example">me@shop.example</a></p>`},
+		{"link defined below", "[a]\n\n[a]: https://shop.example/\u00fc", inP + inA + `https://shop.example/%C3%BC">a</a></p>`},
+		{"address in brackets", "<https://shop.example/\u00fc> <me@shop.example>", inP + inA + `https://shop.example/%C3%BC">` + "https://shop.example/\u00fc</a> " + inA + `mailto:me@shop.example">me@shop.example</a></p>`},
 		{"brackets around no address", "<soap:Envelope> <javascript:a>", inP + `&lt;soap:Envelope&gt; &lt;javascript:a&gt;</p>`},
 		{"link without words", "[](/a) [ ](/b)", inP + inA + `/a">/a</a> ` + inA + `/b"> /b</a></p>`},
 		{"link to a section", "[a](#b) [c](/d#e)", inP + `a ` + inA + `/d#e">c</a></p>`},
@@ -141,7 +141,7 @@ func TestMarkdownRefusedAddresses(t *testing.T) {
 		"javascript&#58;alert(1)", "javascript&#x3A;alert(1)", "javascript&colon;alert(1)", "&#106;avascript:alert(1)", "&#x6A&#x61;vascript:alert(1)",
 		`javascript\:alert(1)`, `\javascript:alert(1)`, "java&Tab;script:alert(1)", "java&NewLine;script:alert(1)", "java&#10;script:alert(1)", "java&#0;script:alert(1)",
 		"&#1;javascript:alert(1)", "\x01javascript:alert(1)", "\x1bjavascript:alert(1)", "&#32;javascript:alert(1)", "&nbsp;javascript:alert(1)", "\u200bjavascript:alert(1)", "\ufeffjavascript:alert(1)",
-		"< javascript:alert(1)>", "<java\tscript:alert(1)>", "<\tjavascript:alert(1)>", "<javascript :alert(1)>", "javascript%3Aalert(1):x", "ｊavascript:alert(1)",
+		"< javascript:alert(1)>", "<java\tscript:alert(1)>", "<\tjavascript:alert(1)>", "<javascript :alert(1)>", "javascript%3Aalert(1):x", "\uff4aavascript:alert(1)",
 	} {
 		for _, s := range []string{"[a](" + addr + ")", "![a](" + addr + ")", "[a]\n\n[a]: " + addr} {
 			got := inMarkdown(t, s)
