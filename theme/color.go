@@ -70,7 +70,7 @@ func fromLinear(v float64) float64 {
 	return 1.055*math.Pow(v, 1/2.4) - 0.055
 }
 
-// lab converts c to OKLab (Björn Ottosson's matrices, as CSS Color 4 uses).
+// lab converts c to OKLab (Bjorn Ottosson's matrices, as CSS Color 4 uses).
 func (c rgb) lab() lab {
 	r, g, b := toLinear(c.R), toLinear(c.G), toLinear(c.B)
 	l := math.Cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b)

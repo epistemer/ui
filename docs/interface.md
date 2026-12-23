@@ -726,7 +726,8 @@ func External(ids ...string) RefOption
 - `Render` and `RenderErr` render with `ui.Sequence("t")`; a render error
   fails `t` in `Render`.
 - `Golden` compares the normalised HTML (one element per line, attributes
-  sorted, text trimmed) with `testdata/<name>.golden.html`; with
+  sorted, text trimmed) with `testdata/<name>.golden.html`, in which a letter
+  outside ASCII is a character reference such as `&#233;`; with
   `go test -update` it rewrites the file. uitest registers `-update` unless
   a package initialised before it already defined a flag of that name, in
   which case it reads that one. A test package that imports uitest reads

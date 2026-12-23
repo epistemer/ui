@@ -18,7 +18,7 @@ func TestMinLen(t *testing.T) {
 		pass  bool
 	}{
 		{"abc", true},
-		{"héé", true}, // 3 runes, 5 bytes
+		{"h\u00e9\u00e9", true}, // 3 runes, 5 bytes
 		{"abcd", true},
 		{"ab", false},
 		{"", false},
@@ -52,8 +52,8 @@ func TestMaxLen(t *testing.T) {
 		pass  bool
 	}{
 		{"abc", true},
-		{"héé", true}, // 3 runes, 5 bytes: must pass rune count
-		{"hééé", false},
+		{"h\u00e9\u00e9", true}, // 3 runes, 5 bytes: must pass rune count
+		{"h\u00e9\u00e9\u00e9", false},
 		{"abcd", false},
 		{"", true},
 	} {

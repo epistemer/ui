@@ -198,7 +198,8 @@ children, not a slot.
 `uitest.CheckIDs(t, html, uitest.External("page"))` (unique ids, every
 for/aria-*/href="#"/hx-target reference resolves; table rows and whole
 pages keep their structure); `uitest.Golden(t, "name", html)` against
-`testdata/name.golden.html`, regenerated with `go test -update`. A test
+`testdata/name.golden.html`, regenerated with `go test -update`; a letter
+outside ASCII stands there as a reference such as `&#233;`. A test
 package importing uitest reads its `-update` flag instead of declaring one.
 `uitest.RenderErr` returns the render error, for a test that expects one;
 `CheckNames(t, html)` fails every button, link, control, image or dialog

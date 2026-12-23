@@ -6,6 +6,11 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `uitest.Golden` writes a letter outside ASCII as a character reference, such
+  as `&#233;`, so a golden file holds none. A file that has the letters still
+  passes.
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendments A17 to A21, ui#79):
