@@ -1,8 +1,8 @@
 # A filter on an array — Developer Interface (amendment A24)
 
-Additive. Point 2 of ui#90: Claude's pick, not yet seen by epistemer, who
-can overturn any of it. It needs models' amendment A12 (`column.Many`,
-`listing.Has`), which is after models v0.7.0.
+Additive. Point 2 of ui#90. Decided by epistemer on 2026-12-23: "The feature is
+welcomed". It needs models' amendment A12 (`column.Many`, `listing.Has`), which
+is after models v0.7.0.
 
 ## 1. What it is for
 
