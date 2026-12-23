@@ -18,6 +18,9 @@ templ formTmpl(d formData) {
 				{ errors.T(ctx, d.err) }
 			}
 		}
+		for _, part := range d.before {
+			@part
+		}
 		if d.body != nil {
 			@d.body
 		} else {

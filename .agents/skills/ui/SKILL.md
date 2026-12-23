@@ -102,7 +102,8 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   GET links only.
 - **`components.Form(submit, f)`**: the submit is a bound action (label, tone,
   question, reason, permission); GET or POST by its link; multipart when a
-  field takes files; `.Cancel(link)`; `.InDialog(components.InActionDialog(r))`
+  field takes files; `.Cancel(link)`; `.Before(chosen.Rows(orders).Selectable(keys...))`
+  for the rows it is about, above its fields; `.InDialog(components.InActionDialog(r))`
   for a form in the action dialog; children in place of the fields only for a
   layout of the page's own. Not there when the gate refuses the submit.
 - **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,

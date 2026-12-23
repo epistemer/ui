@@ -16,6 +16,7 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/tables"
 )
 
@@ -253,4 +254,23 @@ func TestFactsWithoutAView(t *testing.T) {
 	none := rendered(t, refusing(), Facts(title))
 	wants(t, none, "Answer", "ui-empty")
 	lacks(t, none, "<dl")
+}
+
+func TestFormBefore(t *testing.T) {
+	f := forms.New()
+	f.Text("why").Label(i18n.Static("Why"))
+	send := actions.New(i18n.Key("t.send", "Send")).To(ui.URL("/send"))
+	rows := elements.Text(i18n.Static("the <rows>"))
+	got := rendered(t, refusing(), Form(send, f).Before(rows, nil))
+	form, part, field := strings.Index(got, "<form"), strings.Index(got, "the &lt;rows&gt;"), strings.Index(got, `name="why"`)
+	if form < 0 || part < form || field < part {
+		t.Errorf("form at %d, the part at %d, the field at %d in\n%s", form, part, field, got)
+	}
+	// Children still take the fields' place, after the parts.
+	got = rendered(t, templ.WithChildren(refusing(), elements.Text(i18n.Static("mine"))), Form(send, f).Before(rows))
+	wants(t, got, "the &lt;rows&gt;", "mine")
+	lacks(t, got, `name="why"`)
+	if got := rendered(t, refusing("/send"), Form(send, f).Before(rows)); strings.TrimSpace(got) != "" {
+		t.Errorf("a form the viewer may not send draws %s", got)
+	}
 }

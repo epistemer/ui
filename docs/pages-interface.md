@@ -32,6 +32,7 @@ func Form(submit actions.Bound, f *forms.Form) FormSpec
 
 func (s FormSpec) Cancel(to ui.Link) FormSpec
 func (s FormSpec) InDialog(in bool) FormSpec
+func (s FormSpec) Before(parts ...templ.Component) FormSpec // A26
 func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 ```
 
@@ -51,6 +52,8 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 - A form with a file field, in a group or a list's rows too, posts as
   `multipart/form-data`.
 - `Cancel` isn't there when the gate refuses its page.
+- `Before(parts...)` puts parts inside the form above its fields, such as a
+  table's selectable rows that the submit is about (A26).
 - `InDialog(components.InActionDialog(r))` makes the 422 of a refused submit
   take the form's place in the action dialog. Cancel isn't shown there.
 - **Children take the place of the fields** when they write anything: rows to
