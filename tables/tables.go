@@ -136,6 +136,7 @@ type Table[R any] struct {
 	actions  func(context.Context, R) []actions.Item
 	bulk     func(context.Context) []actions.Item
 	export   bool
+	exportAs func(context.Context) actions.Bound
 	empty    i18n.Ter
 	sealed   atomic.Bool
 }
@@ -297,7 +298,8 @@ func (t *Table[R]) labelColumn() string {
 // than Text or Integer, or a table with actions or bulk actions and no row
 // label, which names a row's controls; a table whose every shown column has
 // a Total, which leaves no cell for the foot's name (A19); and an
-// Exportable table whose integer Amount column has no CSV (A16).
+// exportable table whose integer Amount column has no CSV (A16), or that is
+// both Exportable and ExportAs (A22).
 func (t *Table[R]) Check() error {
 	if t.label == nil {
 		return fmt.Errorf("tables: %s has no Label: its caption names it", t.name)

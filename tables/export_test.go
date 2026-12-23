@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,8 @@ import (
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
 
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/tables"
 	"github.com/epistemer/ui/tables/tablestest"
@@ -316,5 +319,165 @@ func TestExportCheck(t *testing.T) {
 		if err := ok.Check(); err != nil {
 			t.Errorf("Check = %v", err)
 		}
+	}
+}
+
+// A table's export through an action (A22).
+
+type posting string
+
+func (p posting) URL() string  { return string(p) }
+func (posting) Method() string { return http.MethodPost }
+
+type putting string
+
+func (p putting) URL() string  { return string(p) }
+func (putting) Method() string { return http.MethodPut }
+
+var exportSales = actions.New(i18n.Static("Export"))
+
+func salesAs(to ui.Link) *tables.Table[order] {
+	return tables.New("sales", c.ID,
+		tables.Col(c.ID),
+		tables.Col(c.Email).Searchable().Sortable(),
+		tables.Col(c.Status).Filter(),
+		tables.Col(c.Total).Sortable().Filter().CSV(piastres),
+		tables.Col(c.Placed).Sortable().Filter(),
+		tables.Col(c.Gift).Hidden().Filter(),
+	).Label(i18n.Static("Sales")).Sort(c.Placed, tables.Desc).ExportAs(func(context.Context) actions.Bound { return exportSales.To(to) })
+}
+
+func bindAt[R any](t *tables.Table[R], gate func(ui.Link) bool, address string) *tables.State[R] {
+	r := httptest.NewRequest("GET", address, nil)
+	return t.Bind(r.WithContext(actions.Gate.With(r.Context(), gate)))
+}
+
+// TestExportAs: the action's address selects the rows the page shows, of
+// every page, and carries nothing else of the page's.
+func TestExportAs(t *testing.T) {
+	rows := []order{{ID: 1}}
+	page := "/sales?q=a%26b&status=paid&total.from=5&placed_at.to=2026-12-31&gift=true&sort=-total&page=3&size=50&month=12&export.as=csv"
+	plain, prefixed := salesAs(posting("/sales/export?kind=all")), salesAs(posting("/sales/export")).Prefixed()
+	for name, c := range map[string]struct {
+		table         *tables.Table[order]
+		address, want string
+	}{
+		"everything set":   {plain, page, "/sales/export?gift=true&kind=all&placed_at.to=2026-12-31&q=a%26b&sort=-total&status=paid&total.from=5"},
+		"nothing set":      {plain, "/sales", "/sales/export?kind=all"},
+		"its own of two":   {prefixed, "/sales?q=x&sales.q=a&sales.status=paid&sales.sort=email&other.q=b&sales.page=2", "/sales/export?sales.q=a&sales.sort=email&sales.status=paid"},
+		"the table's sort": {plain, "/sales?sort=-placed_at", "/sales/export?kind=all"},
+	} {
+		st := bindAt(c.table, actions.AllowAll, c.address)
+		if st.Exporting() {
+			t.Errorf("%s: the page's own address asks for the file", name)
+		}
+		v := st.Page(rows, 200)
+		if v.Export != "" || v.ExportItem == nil {
+			t.Fatalf("%s: a link %q, an item %v", name, v.Export, v.ExportItem)
+		}
+		if got := string(v.ExportItem.URL); got != c.want || v.ExportItem.Method != "POST" || !v.ExportItem.Is(exportSales) {
+			t.Errorf("%s: %s %s, want %s", name, v.ExportItem.Method, got, c.want)
+		}
+		// Bound to the export's own request, it selects what the page did.
+		r := httptest.NewRequest(v.ExportItem.Method, string(v.ExportItem.URL), strings.NewReader("q=body&sales.q=body"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		got, want := c.table.Bind(r).ListingQuery(), st.ListingQuery()
+		got.Limit, got.Offset, want.Limit, want.Offset = 0, 0, 0, 0
+		if g, w := fmt.Sprintf("%+v", got), fmt.Sprintf("%+v", want); g != w {
+			t.Errorf("%s: the export selects\n%s\nand the page\n%s", name, g, w)
+		}
+	}
+
+	if v := bindAt(plain, func(l ui.Link) bool { return l.URL() != "/sales/export?kind=all" }, page).Page(rows, 200); v.ExportItem != nil {
+		t.Error("the gate refuses the export, and it is offered")
+	}
+	if v := bindAt(plain, actions.AllowAll, "/sales?q=nobody").Page(nil, 0); v.ExportItem != nil {
+		t.Error("an export of no rows")
+	}
+	if v := bindAt(plain, actions.AllowAll, "/sales?total.from=x").Rejected(); v.ExportItem != nil {
+		t.Error("an export of a rejected page")
+	}
+	if v := bindAt(exported, actions.AllowAll, "/sales").Page(rows, 1); v.ExportItem != nil {
+		t.Error("an Exportable table has an item")
+	}
+}
+
+func TestExportAsMistakes(t *testing.T) {
+	for name, l := range map[string]ui.Link{"GET": ui.URL("/sales/export"), "PUT": putting("/sales/export")} {
+		func() {
+			defer func() {
+				if r := fmt.Sprint(recover()); !strings.Contains(r, "sales") || !strings.Contains(r, "doesn't post") {
+					t.Errorf("a %s export: %s", name, r)
+				}
+			}()
+			bindAt(salesAs(l), actions.AllowAll, "/sales").Page([]order{{ID: 1}}, 1)
+		}()
+	}
+	if err := salesAs(posting("/x")).Exportable().Check(); err == nil || !strings.Contains(err.Error(), "ExportAs") {
+		t.Errorf("both: %v", err)
+	}
+	amount := tables.New("sales", c.ID, tables.Col(c.Total).Amount(egp)).Label(lbl("Sales")).
+		ExportAs(func(context.Context) actions.Bound { return exportSales.To(posting("/x")) })
+	if err := amount.Check(); err == nil || !strings.Contains(err.Error(), "CSV") {
+		t.Errorf("an integer Amount without CSV: %v", err)
+	}
+}
+
+type failing struct{ after int }
+
+var errFull = errors.New("full")
+
+func (f *failing) Write(p []byte) (int, error) {
+	if f.after -= len(p); f.after < 0 {
+		return 0, errFull
+	}
+	return len(p), nil
+}
+
+// TestWriteFile: the bytes are WriteCSV's, and every failure is returned.
+func TestWriteFile(t *testing.T) {
+	const query = "q=u&status=paid&sort=-total"
+	l := &lister{}
+	for i := range 2000 { // the last batch is empty
+		l.rows = append(l.rows, order{ID: int64(i + 1), Email: "=u" + strconv.Itoa(i), Status: "paid", Total: int64(i)})
+	}
+	rec := httptest.NewRecorder()
+	if err := tablestest.Bind(t, exported, query).WriteCSV(rec, l.list); err != nil {
+		t.Fatal(err)
+	}
+	for name, tb := range map[string]*tables.Table[order]{"ExportAs": salesAs(posting("/x")), "Exportable": exported} {
+		var file bytes.Buffer
+		if err := tablestest.Bind(t, tb, query).WriteFile(&file, l.list); err != nil || file.String() != rec.Body.String() {
+			t.Errorf("%s: %v, %d bytes, WriteCSV has %d", name, err, file.Len(), rec.Body.Len())
+		}
+	}
+
+	tb, boom := salesAs(posting("/x")), errors.New("boom")
+	for _, c := range []struct {
+		name  string
+		table *tables.Table[order]
+		query string
+		list  *lister
+		want  error
+		wrote bool
+	}{
+		{"no export", orders, "", l, tables.ErrNotExportable, false},
+		{"rejected", tb, "total.from=x", l, tables.ErrExportRejected, false},
+		{"the first call fails", tb, "", &lister{rows: l.rows, failAt: 1, failErr: boom}, boom, false},
+		{"a later call fails", tb, "", &lister{rows: l.rows, failAt: 2, failErr: boom}, boom, true},
+	} {
+		var file bytes.Buffer
+		if err := tablestest.Bind(t, c.table, c.query).WriteFile(&file, c.list.list); !errors.Is(err, c.want) || (file.Len() > 0) != c.wrote {
+			t.Errorf("%s: %v, %d bytes", c.name, err, file.Len())
+		}
+	}
+	for _, after := range []int{0, 30_000} {
+		if err := tablestest.Bind(t, tb, "").WriteFile(&failing{after}, l.list); !errors.Is(err, errFull) {
+			t.Errorf("a writer full after %d bytes: %v", after, err)
+		}
+	}
+	// WriteCSV is Exportable's alone: a page's GET can't give the file away.
+	if err := tablestest.Bind(t, tb, "export.as=csv").WriteCSV(httptest.NewRecorder(), l.list); !errors.Is(err, tables.ErrNotExportable) {
+		t.Errorf("WriteCSV: %v", err)
 	}
 }

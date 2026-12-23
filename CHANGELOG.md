@@ -7,6 +7,12 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+- **`Table.ExportAs(action)`** (amendment A22,
+  [export-interface.md](docs/export-interface.md)): a table's CSV export
+  through an action, for one that is recorded, has a permission of its own or
+  asks first. The action's address carries the table's search, filters and
+  sort. `State.WriteFile(w, list)` writes the file to any writer, to save it
+  and lead to it with `Reply`'s `Go`. New with it: `View.ExportItem`.
 - `components.MenuActions(items)`: actions as the items of a menu with a
   trigger of its own, such as an account menu that signs out (A23, ui#90).
 - `elements.Code(text)`: a code in fixed-width letters, left to right in any
