@@ -537,7 +537,9 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   OrdersView.Row(o))`, or `.Refresh(Orders.ID())` to reload the results.
 - A page of one table is `Orders.Serve(w, r, q.ListOrderListView, page)`
   (v0.12.0, A17), which does all of the above and the export; bind by hand
-  only for two tables on a page.
+  only for two tables on a page, and for a table with a `Total` column (A19):
+  `Serve` has no way to run the query of the sums, so the page would panic for
+  want of `Totals`.
 - Other builders: `Col(c).Hidden()`, `.Link(func(R) ui.Link)` (a link to
   another record; its text alone when the gate refuses it, v0.12.0), `.Image(src, alt)`; `Table.Sizes(25, 50, 100)` (the
   first is the default), `Unpaged()`. With several tables on a page,
