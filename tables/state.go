@@ -158,20 +158,23 @@ func (st *State[R]) ListingQuery() listing.Query {
 	}
 	if st.valid {
 		for _, f := range st.filters {
-			n := f.c.c.Name
+			n, is := f.c.c.Name, listing.Eq
+			if f.c.many() {
+				is = listing.Has
+			}
 			add := func(op listing.Op, v any) { q.Filters = append(q.Filters, listing.Filter{Column: n, Op: op, Value: v}) }
 			switch {
 			case f.i64 != nil:
 				if v, ok := f.i64.Get(); ok {
-					add(listing.Eq, v)
+					add(is, v)
 				}
 			case f.text != nil:
 				if v, ok := f.text.Get(); ok && v != "" {
-					add(listing.Eq, v)
+					add(is, v)
 				}
 			case f.b != nil:
 				if v, ok := f.b.Get(); ok {
-					add(listing.Eq, v)
+					add(is, v)
 				}
 			case f.ifrom != nil:
 				if v, ok := f.ifrom.Get(); ok {

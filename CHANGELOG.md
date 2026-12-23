@@ -7,6 +7,11 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+- A filter on a view's array column, "the orders with this product" (amendment
+  A24, [many-filter-interface.md](docs/many-filter-interface.md)):
+  `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text
+  or integers, and `tables.Col(c.PaymentKinds).Hidden().Filter()` over an enum.
+  Needs models with `column.Many` and `listing.Has` (its A12, v0.8.0).
 - **`Table.ExportAs(action)`** (amendment A22,
   [export-interface.md](docs/export-interface.md)): a table's CSV export
   through an action, for one that is recorded, has a permission of its own or

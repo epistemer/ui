@@ -905,6 +905,7 @@ entry in status.md.
 | A21 | 2026-12-22 | visual-interface.md §5; [markdown-interface.md](markdown-interface.md) | A text written in Markdown: `elements.Markdown`, with `Lang` and `Attrs`, read by goldmark, [ADR 0022](adr/0022-markdown.md). Approved by epistemer on 2026-12-22. Additive |
 | A22 | 2026-12-22 | server-state-interface.md §3; [export-interface.md](export-interface.md) | An export that is an action: `Table.ExportAs`, `View.ExportItem`, `State.WriteFile`, [ADR 0023](adr/0023-export-actions.md). Approved by epistemer on 2026-12-22, the file saved first; on 2026-12-23 epistemer kept both limits: this or `Exportable`, and a POST with no form before it. Additive |
 | A23 | 2026-12-22 | visual-interface.md §5; server-state-interface.md §4.2 | What an account menu and a code need ([ui#90](https://github.com/epistemer/ui/issues/90), points 4 and 5): `components.MenuActions`, `elements.Code`. Decided by epistemer on 2026-12-23: "Take both". Additive |
+| A24 | 2026-12-22 | server-state-interface.md §3.4; rich-inputs-interface.md §5; [many-filter-interface.md](many-filter-interface.md) | A filter on an array: `Filter()` on a hidden column of kind `column.Many` (models' A12) keeps the rows that hold the value picked, by `Remote` for text and integers, or among an enum's options. Point 2 of [ui#90](https://github.com/epistemer/ui/issues/90). Decided by epistemer on 2026-12-23: "The feature is welcomed". Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

@@ -12,6 +12,23 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   goldens compare markup, not pixels. It was seen in the browser try of A22. A
   test now ties the box's width to the input's padding. **Not seen in a browser yet.**
 
+## 2026-12-22 — A24: a filter on an array
+
+- **Landed:** `Filter()` on a hidden column of many values, with models' A12
+  ([many-filter-interface.md](many-filter-interface.md)): a remote select for
+  ids, a select for an enum. An app's list pages found it: filters by a record
+  that another table links to. The toy shop's orders filter by product.
+- **Decided by epistemer on 2026-12-23** ("The feature is welcomed"): it stays in
+  ui. M1 to M4 there were decided for him. Such a column is
+  never shown, and ids need `Remote`.
+- Needs models v0.8.0, which has A12.
+- **Not checked in a browser:** this session had none. The control is the
+  remote select that other filters use.
+- **A test made to fail, in review:** the chip of an enum's array was tested
+  with an option whose label is its value, so a chip of the raw value passed.
+  The chip was right: it reads the column's options, whatever the kind.
+- **Next:** the cross-model review.
+
 ## 2026-12-22 — A22: an export that is an action
 
 - **Approved by epistemer** (2026-12-22), and then that the file is saved

@@ -290,6 +290,7 @@ column (a range's group too, finding 12) and rendered by `inputs.Field`.
 | bool | `Bool` | `=` |
 | integer, number | a group of `from` and `to` | `>=`, `<=` |
 | date, time | a group of two `Date`s | `>=`; `<=` (date) or `<` the next day's start (time), UTC |
+| many (A24, [many-filter-interface.md](many-filter-interface.md)) | of text or integers, the remote select of `Remote`; of an enum, a select of its `Options` | the array holds the value: `listing.Has` |
 
 ### 3.5 The view
 

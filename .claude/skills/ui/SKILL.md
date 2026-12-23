@@ -10,7 +10,7 @@ Written for **ui v0.12.0** (2026-12-22, A17: pages without HTML), with
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A23, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A24, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
 (A6), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
@@ -18,8 +18,9 @@ list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
 docs/palette-interface.md A10 and A12 (the command palette and the nested
 module `ui/palette`), docs/w-interface.md A11 (htmz, `ui/remote`, tables as
 zp), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
-docs/export-interface.md A16 and A22 (CSV export), and docs/pages-interface.md A17
-(pages without HTML); docs/brief.md,
+docs/export-interface.md A16 and A22 (CSV export), docs/pages-interface.md A17
+(pages without HTML), and docs/many-filter-interface.md A24 (a filter on an
+array); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
 `errors`, `i18n` and `models` skills too: forms reports errors declarations,
 labels are i18n keys, choices are models' `option.SelectOption`, and tables
@@ -510,7 +511,7 @@ items := actions.Resolve(ctx,
   `Assert`, `Unavailable`.
 
 **Tables** (A6; v0.3.0). Columns come from models'
-generated `<Type>Columns` (models' `column`; ui requires models v0.6.0):
+generated `<Type>Columns` (models' `column`):
 
 ```go
 var Orders = tables.New("orders", c.ID,
@@ -545,6 +546,18 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   first is the default), `Unpaged()`. With several tables on a page,
   `tables.Targeted(r, Orders)` says whether an htmx request is for that one,
   so the handler queries only it.
+- **Rows by a record that another table links to them** (A24, after v0.12.0;
+  docs/many-filter-interface.md): "the orders with this product". The view
+  holds the ids as an array (`ARRAY(SELECT l.product_id …)::bigint[] AS
+  product_ids`), models gives it kind `column.Many` (its A12, v0.8.0),
+  and the page declares one line and writes no query:
+  ```go
+  tables.Col(c.ProductIds).Hidden().Filter().Remote(adminroutes.ProductSearch(), h.products), // ids: Remote is required
+  tables.Col(c.PaymentKinds).Hidden().Filter(),                                               // an enum's values: a select
+  ```
+  Such a column is always `Hidden()`, never `Sortable`, `Searchable` or
+  `Amount`. One value at a time; to show the names, give the view a text of
+  them.
 - **CSV export** (v0.11.0, A16, docs/export-interface.md): mark the table
   `.Exportable()`; `TableOf` then renders `View.Export` as a "Download as
   CSV" link under the pager (`export.as=csv`, `<name>.export.as` when

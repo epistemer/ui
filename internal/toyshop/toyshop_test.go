@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/epistemer/models/listing"
+
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/actions/actionstest"
@@ -221,6 +223,39 @@ func TestOrdersPage(t *testing.T) {
 	uitest.CheckIDs(t, filtered)
 	uitest.CheckNames(t, filtered)
 	uitest.CheckSelectors(t, filtered, css(t))
+}
+
+// TestOrdersByProduct: the orders that have a product among their lines, by
+// one declared filter on the view's array (A24).
+func TestOrdersByProduct(t *testing.T) {
+	h, s := server(t)
+	const kite = 3
+	var with []int64
+	rows, _, _ := s.ListOrderListView(t.Context(), listing.Query{Sort: []listing.Sort{{Column: oc.ID.Name}}})
+	for _, o := range rows {
+		if slices.Contains(o.ProductIDs, kite) {
+			with = append(with, o.ID)
+		}
+	}
+	if len(with) == 0 || len(with) == len(rows) {
+		t.Fatalf("%d of %d orders have the product: the filter would show nothing", len(with), len(rows))
+	}
+	w := do(h, "GET", "/shop/orders?size=50&product_ids=3", "", nil)
+	html := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(html, "Product: Kite") {
+		t.Fatalf("%d, or no chip with the product's name:\n%s", w.Code, html)
+	}
+	for _, o := range rows {
+		if got, want := strings.Contains(html, fmt.Sprintf(`id="orders-row-%d"`, o.ID)), slices.Contains(with, o.ID); got != want {
+			t.Errorf("order %d shown %v, want %v", o.ID, got, want)
+		}
+	}
+	uitest.CheckIDs(t, html)
+	uitest.CheckNames(t, html)
+	uitest.CheckSelectors(t, html, css(t))
+	if w := do(h, "GET", "/shop/orders?product_ids=kite", "", nil); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("a product that isn't an id: %d", w.Code)
+	}
 }
 
 // TestOrdersTotal: the foot is the sum of what the search and filters

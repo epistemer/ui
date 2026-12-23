@@ -116,6 +116,7 @@ var Orders = tables.New("orders", oc.ID,
 	tables.Col(oc.Total).Sortable().Amount(money).CSV(exactTotal).Total(),
 	tables.Col(oc.PlacedAt).Sortable().Filter(),
 	tables.Col(oc.Assignee),
+	tables.Col(oc.ProductIDs).Hidden().Filter().Remote(ProductSearchRoute(), defaultStore.Products()),
 ).
 	Label(i18n.Key("page.orders.title", "Orders")).
 	RowLabel(oc.Email).
