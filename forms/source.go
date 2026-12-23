@@ -22,9 +22,12 @@ type Source interface {
 // (at most 10 MB, as net/http allows) or multipart (with net/http's 32 MB of
 // memory before files spill to disk), without the query, which isn't even
 // parsed, so a query net/http would refuse doesn't spoil a body; a GET or
-// HEAD reads the query; any other method is an error. The multipart form is
-// left on r, so net/http removes its temporary files after the handler
-// returns. Limiting the body's size is the app's (http.MaxBytesReader).
+// HEAD reads the query; any other method is an error. The form is left on r,
+// as net/http leaves one that it parsed, in r.PostForm and r.MultipartForm: what
+// looks at r after the handler, such as an error page that keeps what was sent
+// until the person has confirmed who they are, finds it, and net/http removes a
+// multipart form's temporary files. Limiting the body's size is the app's
+// (http.MaxBytesReader).
 //
 // A body something already parsed (r.ParseForm, r.ParseMultipartForm, or
 // a middleware that called them) is read from what net/http kept,
@@ -62,6 +65,7 @@ func FromRequest(r *http.Request) (Source, error) {
 		if err != nil {
 			return nil, fmt.Errorf("forms: %w", err)
 		}
+		r.PostForm = v // the body is spent, and whoever asks r next must not see a blank form
 		return FromValues(v), nil
 	case "multipart/form-data":
 		if r.MultipartForm != nil {
@@ -76,6 +80,7 @@ func FromRequest(r *http.Request) (Source, error) {
 			return nil, fmt.Errorf("forms: %w", err)
 		}
 		r.MultipartForm = form // net/http's server removes its files
+		r.PostForm = maps.Clone(form.Value)
 		return &source{values: form.Value, files: form.File}, nil
 	}
 	return nil, fmt.Errorf("forms: a form can't be read from %q", ct)

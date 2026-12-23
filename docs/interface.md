@@ -821,7 +821,8 @@ above precise without changing its intent.
 
 ### 9.3 Forms: requests and controls
 
-- `FromRequest` reads a POST, PUT or PATCH body (urlencoded or multipart,
+- `FromRequest` leaves the form that it read on the request, in `PostForm`,
+  as net/http does. It reads a POST, PUT or PATCH body (urlencoded or multipart,
   through `ParseMultipartForm` with net/http's 32 MB default memory) without
   merging the query; a GET or HEAD reads the query. Any other content type
   is unreadable. net/http removes multipart temporary files after the
@@ -908,6 +909,7 @@ entry in status.md.
 | A24 | 2026-12-22 | server-state-interface.md §3.4; rich-inputs-interface.md §5; [many-filter-interface.md](many-filter-interface.md) | A filter on an array: `Filter()` on a hidden column of kind `column.Many` (models' A12) keeps the rows that hold the value picked, by `Remote` for text and integers, or among an enum's options. Point 2 of [ui#90](https://github.com/epistemer/ui/issues/90). Decided by epistemer on 2026-12-23: "The feature is welcomed". Additive |
 | A25 | 2026-12-22 | w-interface.md §3, W4 | A record whose id is text in a remote select: `remote.New` takes a text key, which W4 left for later. Half of point 3 of [ui#90](https://github.com/epistemer/ui/issues/90); a field that takes several records stays a proposal. Decided by epistemer on 2026-12-23: "Take text keys". Additive |
 | A26 | 2026-12-22 | visual-interface.md §7.4 and §7.6; server-state-interface.md §3.5; [facts-interface.md](facts-interface.md) | A record's page declared over its own view's generated columns: `components.FactsOf` and `Fact`, tabs from actions, `components.ActionTabs`, and a link that asks the gate, `components.AllowedLink`; `tables.Column.Fact` is the hook they need. Decided by epistemer on 2026-12-23, on whether a fact is a table's column or has a type of its own: "Reused but aliased", so `components.FactColumn` and `FactCol`. Additive |
+| A27 | 2026-12-23 | §9.3 | A fix: `FromRequest` leaves the form it read in `r.PostForm`, for a multipart one too. It kept only `r.MultipartForm`, so whatever read an urlencoded request after `Submit` found a blank form |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

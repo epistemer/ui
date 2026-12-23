@@ -6,6 +6,13 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `forms.FromRequest`, and so `Submit`, leaves the form it read on the request, in
+  `r.PostForm`, as net/http does. It read the body and kept nothing there, or for
+  a multipart one only `r.MultipartForm`, so `r.ParseForm` or `r.PostFormValue` after it found a
+  blank form: an app whose error page kept what was sent, to send it again once
+  the person had confirmed who they are, sent an empty one.
+
 ## [v0.13.0] - 2026-12-23
 
 A record's page as a declaration, an export that is an action, and what an
