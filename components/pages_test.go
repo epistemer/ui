@@ -157,11 +157,11 @@ func TestForm(t *testing.T) {
 		got := rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(templ.Attributes{"action": "/elsewhere", "id": "toy"}))
 		wants(t, got, `action="/toys/new"`, `id="toy"`)
 		at := templ.Attributes{"hx-post": "/elsewhere", "hx-target": "#other", "hx-delete": "/toys/1",
-			"data-hx-post": "/elsewhere", "data-hx-swap": "none"}
+			"data-hx-post": "/elsewhere", "data-hx-target": "#other", "data-hx-swap": "none"}
 		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(at)), "/elsewhere", "/toys/1")
 		got = rendered(t, refusing(), Form(saveToy.To(post), nameForm()).InDialog(true).Attrs(at))
 		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
-		lacks(t, got, "/elsewhere", "#other")
+		lacks(t, got, "/elsewhere", "#other", "data-hx-")
 	})
 	t.Run("what no form can send panics", func(t *testing.T) {
 		mustPanic(t, "GET or POST", func() { rendered(t, refusing(), Form(saveToy.To(methodLink{"/toys/1", "DELETE"}), nameForm())) })

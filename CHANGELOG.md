@@ -6,6 +6,12 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+- `components.MenuActions(items)`: actions as the items of a menu with a
+  trigger of its own, such as an account menu that signs out (A23, ui#90).
+- `elements.Code(text)`: a code in fixed-width letters, left to right in any
+  locale (A23, ui#90).
+
 ## [v0.12.0] - 2026-12-22
 
 Pages without HTML (amendments A17 to A21, ui#79):

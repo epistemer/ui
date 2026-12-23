@@ -34,20 +34,28 @@ templ actionMenu(m ActionMenuSpec) {
 			}
 		}
 		@MenuItems {
-			{{ plain, danger := split(m.items) }}
-			for _, it := range plain {
-				@menuItem(ctx, it) {
-					@itemContent(it)
-				}
-			}
-			if len(danger) > 0 && len(plain) > 0 {
-				@elements.Separator()
-			}
-			for _, it := range danger {
-				@menuItem(ctx, it) {
-					@itemContent(it)
-				}
-			}
+			@MenuActions(m.items)
+		}
+	}
+}
+
+// MenuActions renders actions as the items of a Menu of the page's own, such
+// as an account menu that signs out: they go in the MenuItems slot, alone or
+// beside MenuItem components. Danger items come last, after a separator.
+// ActionMenu is the whole menu, with its icon as the trigger.
+templ MenuActions(items []actions.Item) {
+	{{ plain, danger := split(items) }}
+	for _, it := range plain {
+		@menuItem(ctx, it) {
+			@itemContent(it)
+		}
+	}
+	if len(danger) > 0 && len(plain) > 0 {
+		@elements.Separator()
+	}
+	for _, it := range danger {
+		@menuItem(ctx, it) {
+			@itemContent(it)
 		}
 	}
 }
