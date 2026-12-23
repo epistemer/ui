@@ -72,6 +72,7 @@ func (a *App) Mount(mux *http.ServeMux) {
 	mux.Handle("POST "+Prefix+"/orders/ship", h(a.ship))
 	mux.Handle("GET "+Prefix+"/orders/tag", h(a.tag))
 	mux.Handle("POST "+Prefix+"/orders/tag", h(a.tag))
+	mux.Handle("GET "+Prefix+"/customers", h(a.customers))
 	mux.Handle("GET "+Prefix+"/keys/new", h(a.newStoreKey))
 	mux.Handle("POST "+Prefix+"/keys/new", h(a.newStoreKey))
 	mux.Handle("GET "+Prefix+"/customers/search", h(a.customerSearch))
@@ -112,24 +113,25 @@ func fragment(w http.ResponseWriter, r *http.Request, status int, c templ.Compon
 }
 
 var (
-	ordersTitle   = i18n.Key("page.orders.title", "Orders")
-	orderNewTitle = i18n.Key("page.orders.new_title", "New order")
-	refunded      = i18n.Key("page.orders.refunded", "The order was refunded.")
-	deleted       = i18n.Key("page.orders.deleted", "The order was deleted.")
-	reassigned    = i18n.Key("page.orders.reassigned", "The order was reassigned.")
-	shipped       = i18n.Key("page.orders.shipped", "The orders were marked shipped.")
-	tagged        = i18n.Key("page.orders.tagged", "The orders were tagged.")
-	assigneeLabel = i18n.Key("page.orders.assignee", "Assignee")
-	tagLabel      = i18n.Key("page.orders.tag_name", "Tag")
-	customerLabel = i18n.Key("page.orders.customer", "Customer")
-	receiptLabel  = i18n.Key("page.orders.receipt", "Receipts")
-	receiptHelp   = i18n.Key("page.orders.receipt_help", "PNG, JPEG or PDF, up to 1 MB each.")
-	linesLabel    = i18n.Key("page.orders.lines", "Order lines")
-	productLabel  = i18n.Key("page.orders.product", "Product")
-	qtyLabel      = i18n.Key("page.orders.qty", "Quantity")
-	storeKeyTitle = i18n.Key("page.keys.title", "New store key")
-	storeKeyOnce  = i18n.Key("page.keys.once", "The till signs in with this key. Copy it now: it isn't shown again.")
-	tillLabel     = i18n.Key("page.keys.till", "Till")
+	ordersTitle    = i18n.Key("page.orders.title", "Orders")
+	customersTitle = i18n.Key("page.customers.title", "Customers")
+	orderNewTitle  = i18n.Key("page.orders.new_title", "New order")
+	refunded       = i18n.Key("page.orders.refunded", "The order was refunded.")
+	deleted        = i18n.Key("page.orders.deleted", "The order was deleted.")
+	reassigned     = i18n.Key("page.orders.reassigned", "The order was reassigned.")
+	shipped        = i18n.Key("page.orders.shipped", "The orders were marked shipped.")
+	tagged         = i18n.Key("page.orders.tagged", "The orders were tagged.")
+	assigneeLabel  = i18n.Key("page.orders.assignee", "Assignee")
+	tagLabel       = i18n.Key("page.orders.tag_name", "Tag")
+	customerLabel  = i18n.Key("page.orders.customer", "Customer")
+	receiptLabel   = i18n.Key("page.orders.receipt", "Receipts")
+	receiptHelp    = i18n.Key("page.orders.receipt_help", "PNG, JPEG or PDF, up to 1 MB each.")
+	linesLabel     = i18n.Key("page.orders.lines", "Order lines")
+	productLabel   = i18n.Key("page.orders.product", "Product")
+	qtyLabel       = i18n.Key("page.orders.qty", "Quantity")
+	storeKeyTitle  = i18n.Key("page.keys.title", "New store key")
+	storeKeyOnce   = i18n.Key("page.keys.once", "The till signs in with this key. Copy it now: it isn't shown again.")
+	tillLabel      = i18n.Key("page.keys.till", "Till")
 )
 
 func (a *App) orders(w http.ResponseWriter, r *http.Request) error {
@@ -177,6 +179,12 @@ func (a *App) order(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	return a.page(w, r, http.StatusOK, i18n.Static(o.Email), orderPage(o, orderActions(r.Context(), o)))
+}
+
+func (a *App) customers(w http.ResponseWriter, r *http.Request) error {
+	return Customers.Serve(w, r, a.Store.ListCustomerListView, func(status int, v tables.View[CustomerListView]) error {
+		return a.page(w, r, status, customersTitle, customersPage(CustomersView.Page(v)))
+	})
 }
 
 func (a *App) customer(w http.ResponseWriter, r *http.Request) error {

@@ -49,12 +49,14 @@ func Date(t time.Time) templ.Component {
 }
 
 // DateTime renders a date and time as <time class="ui-date">, as
-// 2006-01-02 15:04 in the time's own location.
+// 2006-01-02 15:04 in the request's ui.Zone, or the time's own location
+// without one.
 func DateTime(t time.Time) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if t.IsZero() {
 			return emptyValue().Render(ctx, w)
 		}
+		t := ui.InZone(ctx, t)
 		return timeValue(t.Format(time.RFC3339), t.Format("2006-01-02 15:04")).Render(ctx, w)
 	})
 }

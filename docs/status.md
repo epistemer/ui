@@ -126,13 +126,22 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 - **Picked by epistemer** (2026-12-22, "Yes, your way", to ui#79): an app
   holds no HTML, and what ui lacks for that goes into ui.
-- **Landed:** `components.Form`, `TableView.Rows`, `Table.Rows`/`Empty`,
-  `elements.Paragraph`/`List`
+- **Landed:** `components.Form`, `TableView.Rows`,
+  `Table.Serve`/`Rows`/`Empty`, `elements.Paragraph`/`List`, `ui.Zone`
   ([pages-interface.md](pages-interface.md), [ADR
   0020](adr/0020-pages-without-html.md)). The toy shop's pages hold no HTML
   element: its forms and headings are declared.
+- **Then picked by epistemer** (2026-12-22, ui#81, "Do 1 & 3 since the detail
+  page is assumed to contain more *details* than the table columns"):
+  `Table.Serve`, a cell's link that asks the gate, `ui.Zone`. Turned down: a
+  record's page from its list's columns.
+  Neon's review of #82, before it merged: where the clocks change at midnight,
+  a filter's day began an hour off (Havana, Amman). How it got in: `time.Date`
+  was taken for the first moment of a day; why nothing caught it: the test's
+  zone had no change of the clocks. The test now walks each day by quarter
+  hours in seven zones.
 - **Decided for epistemer, overturnable:** a form's submit is an action, not
-  a label; no preformatted-text element (its one use is a `DetailList`).
+  a label; no preformatted-text element.
 - **Fixed:** the search box of a table with nothing searchable. How it got
   in: the tools bar was written for tables that all search; why nothing
   caught it: every table in the stories and the shop has a searchable column.
@@ -157,6 +166,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Not checked in a browser:** this session had none. The markup is covered
   by goldens and the ticking by a script test.
 - **Next:** the cross-model review, then tag v0.12.0.
+- **Brought together with A18 to A21** (2026-12-22): v0.12.0 holds them all.
+  A cell's link asks the gate and its time takes the zone in one place,
+  `Column.asSeen`, for a linked column of any kind.
 
 ## 2026-12-22 — No Arabic written in the repository
 

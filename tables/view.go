@@ -11,6 +11,7 @@ import (
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/models/column"
 
+	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/internal/links"
@@ -548,9 +549,6 @@ func (c Column[R]) cell(r R) Cell {
 	if cell.Value.Null {
 		return cell
 	}
-	if c.link != nil {
-		cell.Link = links.Href(c.link(r))
-	}
 	if c.amount != nil {
 		cell.Amount = c.amount(r)
 	}
@@ -560,6 +558,24 @@ func (c Column[R]) cell(r R) Cell {
 	return cell
 }
 
+// asSeen gives a cell what depends on who looks and where: a time in the
+// request's zone, and a link the viewer may open. One they may not is its
+// text (A17); a page with no gate asks nobody. A total is neither.
+func (c Column[R]) asSeen(ctx context.Context, r R, cell *Cell) {
+	if c.c.Kind == column.Time {
+		cell.Value.Time = ui.InZone(ctx, cell.Value.Time)
+	}
+	if c.link == nil {
+		return
+	}
+	to := c.link(r)
+	if href := links.Href(to); href != "" {
+		if gate := actions.Gate.Value(ctx); gate == nil || gate(to) {
+			cell.Link = href
+		}
+	}
+}
+
 func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 	key := t.keyText(t.key.Get(r))
 	id := t.RowID(key)
@@ -567,6 +583,9 @@ func (t *Table[R]) row(ctx context.Context, r R, search string) Row[R] {
 	labelCol := t.labelColumn()
 	for _, c := range t.shown() {
 		cell := c.cell(r)
+		if !cell.Value.Null {
+			c.asSeen(ctx, r, &cell)
+		}
 		cell.Label = c.c.Name == labelCol
 		if c.searchable {
 			cell.Mark = search

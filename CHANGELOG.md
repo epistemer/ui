@@ -6,7 +6,23 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-12-22
+
+Pages without HTML (amendments A17 to A21, ui#79):
+[pages-interface.md](docs/pages-interface.md).
+
 ### Added
+- `components.Form(submit, form)`: a page's whole form, submitted by a
+  declared action, with `Cancel`, `InDialog` and `Attrs`.
+- `TableView.Rows(rows)`: a declared table's rows with no search, pager or
+  address, with `Key`, `Label`, `Selectable` (checkboxes for the form
+  around them), and `Row` and `RowID` for a row action's answer; `Table.Rows`, its view; `Table.Empty`, what a table with no
+  rows says.
+- `Table.Serve(w, r, list, page)`: the handler of a page whose list is one
+  table, CSV export and rejected filters included.
+- `elements.Paragraph` and `elements.List`.
+- `ui.Zone`: the location `DateTime`, a table's Time cells and filters and
+  its CSV export use, set once per request; `ui.InZone`.
 - `elements.Prose(text)`: a long text kept as data, such as terms or a note,
   in paragraphs, all of it escaped; `Lang(code)` gives it its own language
   and direction (amendment A18, [pages-interface.md](docs/pages-interface.md)
@@ -32,10 +48,15 @@ All notable changes to this module. The format follows
   `ui.elements.markdown.code` and `ui.elements.markdown.table`.
 
 ### Changed
+- `tables.Column.Link`: where the request's `actions.Gate` refuses the
+  address, the cell shows its text with no link.
 - A column's `Amount`, `Link` and `Image` functions aren't called for a null
   value, which showed as nothing before too.
 
 ### Fixed
+- A table with no `Searchable` column showed a search box that searched
+  nothing. It has none now, and leaves the page's `q` alone.
+- Enter in a page-size box submits it whatever the form's first button is.
 - `Column.Link` on an integer, bool, date, time or enum column, or on a number
   kept as a float: the cell was a dash, with no link. The link now holds the
   value as its column shows it, with the search's marks in a searchable text
@@ -43,25 +64,6 @@ All notable changes to this module. The format follows
 - The key beside `components.QR(…).Secret` keeps its order on a right-to-left
   page, isn't offered for translation, and is selected by one click in Safari
   too.
-
-## [v0.12.0] - 2026-12-22
-
-Pages without HTML (amendment A17, ui#79):
-[pages-interface.md](docs/pages-interface.md).
-
-### Added
-- `components.Form(submit, form)`: a page's whole form, submitted by a
-  declared action, with `Cancel`, `InDialog` and `Attrs`.
-- `TableView.Rows(rows)`: a declared table's rows with no search, pager or
-  address, with `Key`, `Label`, `Selectable` (checkboxes for the form
-  around them), and `Row` and `RowID` for a row action's answer; `Table.Rows`, its view; `Table.Empty`, what a table with no
-  rows says.
-- `elements.Paragraph` and `elements.List`.
-
-### Fixed
-- A table with no `Searchable` column showed a search box that searched
-  nothing. It has none now, and leaves the page's `q` alone.
-- Enter in a page-size box submits it whatever the form's first button is.
 
 ## [v0.11.1] - 2026-12-20
 

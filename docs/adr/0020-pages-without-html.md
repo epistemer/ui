@@ -34,16 +34,23 @@ declares actions.
 For the rows alone: a flag on `Page` would need an address and a query it
 doesn't have, so `Rows` is its own renderer over the same cells.
 
+For `Serve`: every list handler had the same fourteen lines, and leaving out
+one (the rejected export, the 422) is a bug nobody sees.
+
 ## Decision
 
-`components.Form`, `TableView.Rows`, `Table.Empty`, `elements.Paragraph` and
-`List`, as
-[pages-interface.md](../pages-interface.md) says. No preformatted-text
+`components.Form`, `TableView.Rows`, `Table.Serve` and `Empty`,
+`elements.Paragraph` and `List`, and `ui.Zone`, as
+[pages-interface.md](../pages-interface.md) says. No record's page made from
+its list's columns: epistemer turned it down (ui#81), since a record's page
+is expected to hold more details than the columns of a table. No preformatted-text
 element: the one use found shows settings that belong in a `DetailList`.
 
 ## Consequences
 
 - An app can refuse HTML elements in CI, and point at the table in §1.
+- A cell's link is asked of the gate, so apps drop their own "link or text"
+  cells.
 - A page that wants a layout ui doesn't have asks for it here.
 - `examples/shop`, which shows the kernel and forms without the visual
   packages, still writes its own markup, as its own component library.
