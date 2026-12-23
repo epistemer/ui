@@ -902,7 +902,7 @@ entry in status.md.
 | A19 | 2026-12-22 | server-state-interface.md §3, §4.1; [totals-interface.md](totals-interface.md) | A row of totals under a table: `Column.Total`, `View.Totals`, `View.Foot` with `Foot`, `Head.Total`, `Cell.Blank`, [ADR 0021](adr/0021-totals.md). Approved by epistemer on 2026-12-22. Additive |
 | A20 | 2026-12-22 | visual-interface.md §7; [secret-interface.md](secret-interface.md) | A key shown one time, with a copy button: `components.Secret`. Approved by epistemer on 2026-12-22. Additive |
 | A21 | 2026-12-22 | visual-interface.md §5; [markdown-interface.md](markdown-interface.md) | A text written in Markdown: `elements.Markdown`, with `Lang` and `Attrs`, read by goldmark, [ADR 0022](adr/0022-markdown.md). Approved by epistemer on 2026-12-22. Additive |
-| A23 | 2026-12-22 | visual-interface.md §5; server-state-interface.md §4.2 | What an account menu and a code need ([ui#90](https://github.com/epistemer/ui/issues/90), points 4 and 5): `components.MenuActions`, `elements.Code`. Claude's pick, not yet seen by epistemer: not released before he has. Additive |
+| A23 | 2026-12-22 | visual-interface.md §5; server-state-interface.md §4.2 | What an account menu and a code need ([ui#90](https://github.com/epistemer/ui/issues/90), points 4 and 5): `components.MenuActions`, `elements.Code`. Decided by epistemer on 2026-12-23: "Take both". Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

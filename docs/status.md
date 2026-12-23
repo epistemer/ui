@@ -6,8 +6,8 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 ## 2026-12-22 — A23: a menu's actions, and a code (ui#90)
 
-- **Claude's pick, waiting on epistemer:** `components.MenuActions` and
-  `elements.Code`. No release holds them before epistemer has seen them.
+- **Decided by epistemer on 2026-12-23** ("Take both"):
+  `components.MenuActions` and `elements.Code`.
 - An account menu that signs out needed a form of the page's own, since a
   `MenuItem` takes a link or a form's id. `ActionMenu` renders its items with
   `MenuActions` now, so there is one way an action becomes a menu item.
