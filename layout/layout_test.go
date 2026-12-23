@@ -72,7 +72,7 @@ func TestDocument(t *testing.T) {
 
 func TestDocumentLocale(t *testing.T) {
 	tr := i18ntest.New(t, i18n.Locale{Code: "en", NativeName: "English"})
-	if err := tr.CreateLocale(i18n.Locale{Code: "ar-EG", NativeName: "العربية", RTL: true}); err != nil {
+	if err := tr.CreateLocale(i18n.Locale{Code: "ar-EG", RTL: true}); err != nil {
 		t.Fatal(err)
 	}
 	html := renderCtx(t, i18ntest.Context(t, tr, "ar-EG"), Document(i18n.Static("x")))

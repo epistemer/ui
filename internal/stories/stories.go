@@ -52,7 +52,7 @@ func All() []catalog.Story {
 		{Name: "elements/heading", Variants: []catalog.Variant{variant("sizes", headings())}},
 		{Name: "elements/paragraph", Variants: []catalog.Variant{variant("tones", paragraphs())}},
 		{Name: "elements/prose", Variants: []catalog.Variant{variant("languages", proses())}},
-		{Name: "elements/markdown", Variants: []catalog.Variant{variant("all", markdownAll()), variant("arabic", markdownArabic())}},
+		{Name: "elements/markdown", Variants: []catalog.Variant{variant("all", markdownAll()), variant("right-to-left", markdownRightToLeft())}},
 		{Name: "elements/list", Variants: []catalog.Variant{variant("links", linkList())}},
 		{Name: "elements/values", Variants: []catalog.Variant{variant("kinds", valueList()), variant("empty", valueEmpties())}},
 		{Name: "inputs/field", Variants: []catalog.Variant{
