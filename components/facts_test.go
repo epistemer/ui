@@ -226,6 +226,7 @@ func TestActionTabs(t *testing.T) {
 	if got := rendered(t, refusing(), ActionTabs(label, nil, ui.URL("/o/1"))); got != "" {
 		t.Errorf("no items rendered %s", got)
 	}
+	mustPanic(t, "with no label", func() { rendered(t, refusing(), ActionTabs(i18n.Static(" "), nil, nil)) })
 	mustPanic(t, "no label", func() {
 		rendered(t, refusing(), ActionTabs(label, []actions.Item{{URL: "/o/1", Kind: actions.Navigate}}, nil))
 	})

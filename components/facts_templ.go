@@ -240,7 +240,7 @@ func factTmpl(label i18n.Ter, value templ.Component) templ.Component {
 // what actions.Resolve admits: a page the viewer may not open has no tab,
 // and one with an Unless reason is a Disabled tab that says why. The tab
 // whose address is current's is the page shown. It renders nothing for no
-// items, and panics on an action that isn't a plain GET link.
+// items, and panics on an action that isn't a plain GET link, or with no label.
 //
 //	@components.ActionTabs(L10nOrder, actions.Resolve(ctx,
 //		viewOrder.To(adminroutes.Order(o.ID)),
@@ -263,8 +263,9 @@ func ActionTabs(label i18n.Ter, items []actions.Item, current ui.Link) templ.Com
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		if len(items) > 0 {
-			templ_7745c5c3_Err = actionTabsTmpl(label, items, actionTabs(ctx, items, current)).Render(ctx, templ_7745c5c3_Buffer)
+		tabs := actionTabs(ctx, label, items, current)
+		if len(tabs) > 0 {
+			templ_7745c5c3_Err = actionTabsTmpl(label, items, tabs).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

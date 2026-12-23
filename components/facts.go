@@ -209,7 +209,10 @@ func orEmpty(value templ.Component) templ.Component {
 }
 
 // actionTabs are the items' tabs, once each is known to be a page's.
-func actionTabs(ctx context.Context, items []actions.Item, current ui.Link) []TabSpec {
+func actionTabs(ctx context.Context, label i18n.Ter, items []actions.Item, current ui.Link) []TabSpec {
+	if blank(ctx, label) {
+		panic("components: ActionTabs with no label: a row of tabs needs its name")
+	}
 	tabs := make([]TabSpec, len(items))
 	here := links.Href(current)
 	for i, it := range items {
