@@ -6,7 +6,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 ## 2026-12-22 — A25: a remote source with a text key (ui#90)
 
-- **Claude's pick, waiting on epistemer:** `remote.New` takes a text column as
+- **Decided by epistemer on 2026-12-23** ("Take text keys"): `remote.New` takes a text column as
   its key, for a `Text` field and a text or array column's filter. W4 had left
   other keys for later.
 - A key that is no text in PostgreSQL (invalid UTF-8, a NUL) names no row and
