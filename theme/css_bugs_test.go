@@ -79,3 +79,19 @@ func TestTableScrollIsolates(t *testing.T) {
 		t.Errorf(".ui-table-scroll doesn't isolate:\n%s", scroll)
 	}
 }
+
+// The pager's size box counts what .ui-input takes from its width. At 6ch, two
+// digits were cut off: the padding, the border and Chrome's spin buttons left
+// room for about one.
+func TestPageSizeBoxFitsItsNumber(t *testing.T) {
+	pad := "padding-inline: var(--ui-space-3)"
+	if in := rule(stylesheet(t, "inputs.css"), ".ui-input"); !strings.Contains(in, pad) {
+		t.Errorf(".ui-input's padding changed: .ui-pagination-size-input counts %q", pad)
+	}
+	box := rule(stylesheet(t, "components.css"), ".ui-pagination-size-input")
+	for _, want := range []string{"4ch", "var(--ui-space-3) * 2", "1.5em", "flex: none"} {
+		if !strings.Contains(box, want) {
+			t.Errorf(".ui-pagination-size-input lacks %q:\n%s", want, box)
+		}
+	}
+}

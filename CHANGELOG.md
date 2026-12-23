@@ -11,7 +11,7 @@ All notable changes to this module. The format follows
   A24, [many-filter-interface.md](docs/many-filter-interface.md)):
   `tables.Col(c.ProductIds).Hidden().Filter().Remote(search, labeler)` over text
   or integers, and `tables.Col(c.PaymentKinds).Hidden().Filter()` over an enum.
-  Needs models with `column.Many` and `listing.Has` (its A12, after v0.7.0).
+  Needs models with `column.Many` and `listing.Has` (its A12, v0.8.0).
 - **`Table.ExportAs(action)`** (amendment A22,
   [export-interface.md](docs/export-interface.md)): a table's CSV export
   through an action, for one that is recorded, has a permission of its own or
@@ -27,6 +27,9 @@ All notable changes to this module. The format follows
 - `uitest.Golden` writes a letter outside ASCII as a character reference, such
   as `&#233;`, so a golden file holds none. A file that has the letters still
   passes.
+
+### Fixed
+- The pager's "Rows a page" box shows its whole number. It cut off "10".
 
 ## [v0.12.0] - 2026-12-22
 

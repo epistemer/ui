@@ -682,8 +682,11 @@ button.ui-pagination-end {
 	align-items: center;
 }
 
+/* Four digits, with the room the input's padding, its border and the
+   browser's spin buttons take inside that width. */
 .ui-pagination-size-input {
-	inline-size: 6ch;
+	flex: none;
+	inline-size: calc(4ch + var(--ui-space-3) * 2 + 1.5em);
 }
 
 /* Remote select, uploads and list fields (rich-inputs-interface.md §3.1). */

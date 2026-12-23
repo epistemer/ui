@@ -549,7 +549,7 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
 - **Rows by a record that another table links to them** (A24, after v0.12.0;
   docs/many-filter-interface.md): "the orders with this product". The view
   holds the ids as an array (`ARRAY(SELECT l.product_id …)::bigint[] AS
-  product_ids`), models gives it kind `column.Many` (its A12, after v0.7.0),
+  product_ids`), models gives it kind `column.Many` (its A12, v0.8.0),
   and the page declares one line and writes no query:
   ```go
   tables.Col(c.ProductIds).Hidden().Filter().Remote(adminroutes.ProductSearch(), h.products), // ids: Remote is required
