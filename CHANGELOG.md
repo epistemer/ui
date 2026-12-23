@@ -6,6 +6,12 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.13.0] - 2026-12-23
+
+A record's page as a declaration, an export that is an action, and what an
+app's pages still wrote by hand (amendments A22 to A26, ui#90). Needs **models
+v0.8.0**: run `go tool genx` after the upgrade, and read its changelog.
+
 ### Added
 - `components.FactsOf(title, cols...)`: a section of a record's page, declared
   once over its view's generated columns, each a `components.FactCol(c)`, and
