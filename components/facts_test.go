@@ -231,3 +231,26 @@ func TestAllowedLink(t *testing.T) {
 	}
 	wants(t, rendered(t, refusing(), AllowedLink(to, i18n.Static(" "))), "ui-empty")
 }
+
+func TestSection(t *testing.T) {
+	title := i18n.Static("Parts <a>")
+	got := rendered(t, refusing(), Section(title, elements.Text(i18n.Static("one")), nil, elements.Text(i18n.Static("two"))))
+	wants(t, got, `<h2`, "Parts &lt;a&gt;", "one", "two")
+	if strings.Index(got, "one") > strings.Index(got, "two") {
+		t.Errorf("the parts are out of order in\n%s", got)
+	}
+	// What is drawn inside a component with children doesn't get those children.
+	lacks(t, rendered(t, templ.WithChildren(refusing(), elements.Text(i18n.Static("outer"))), Section(title, elements.Text(i18n.Static("one")))), "outer")
+}
+
+func TestFactsWithoutAView(t *testing.T) {
+	title := i18n.Static("Answer")
+	fee := Fact(i18n.Static("Fee"), elements.Text(i18n.Static("2.50")))
+	got := rendered(t, refusing(), Facts(title, fee, nil))
+	if of := rendered(t, refusing(), FactsOf(title, tables.Col(plushCol("fee", column.Text))).Of(plush{column.Value{Text: "2.50"}})); strings.ReplaceAll(of, ">fee<", ">Fee<") != got {
+		t.Errorf("Facts draws\n%s\nand FactsOf\n%s", got, of)
+	}
+	none := rendered(t, refusing(), Facts(title))
+	wants(t, none, "Answer", "ui-empty")
+	lacks(t, none, "<dl")
+}

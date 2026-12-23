@@ -108,6 +108,22 @@ A `Link` column asks the gate itself. A `Cell` or a `Fact` that words its own
 link uses `AllowedLink`: the link for a viewer who may open it, else its text.
 It asks nobody when there is no address, and a blank text is `elements.Empty`.
 
+## 5B. A section of anything (`components.Section`, `components.Facts`)
+
+```go
+func Section(title i18n.Ter, parts ...templ.Component) templ.Component
+func Facts(title i18n.Ter, facts ...templ.Component) templ.Component
+```
+
+A page is written in Go, without a templ file, when what stands around its
+parts is a call too.
+
+- `Section` is the Card and the level 2 heading that `Of` writes, around
+  parts one after another: a table's `Rows`, a `Form`, a `Paragraph`.
+- `Facts` is a section of `Fact`s alone, for a record that no view holds, such
+  as a provider's answer. With none, it is `elements.Empty`.
+- A nil part or fact is left out.
+
 ## 6. Choices
 
 | | Choice | Taken | Alternative |
@@ -116,6 +132,7 @@ It asks nobody when there is no address, and a blank text is `elements.Empty`.
 | F2 | What only a list has | Refused, so that a copied list declaration is seen | Ignored |
 | F3 | A fact with no value | Its row stays, with `elements.Empty` | The row left out, so that two records differ in shape |
 | F4 | The record's actions | In the page's header | A footer of the section, one more method |
+| F5 | What `Section` has | A title and parts | Actions and a description in its header, which nobody has asked for |
 
 ## 7. Tests
 

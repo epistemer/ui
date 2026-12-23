@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -121,12 +122,7 @@ func (v *FactsView[R]) Of(r R, more ...templ.Component) templ.Component {
 			}
 			rows = append(rows, Fact(f.label, cellTmpl(d)))
 		}
-		for _, m := range more {
-			if m != nil {
-				rows = append(rows, m)
-			}
-		}
-		return factsTmpl(v.title, rows).Render(templ.ClearChildren(ctx), w)
+		return factsTmpl(v.title, append(rows, present(more)...)).Render(templ.ClearChildren(ctx), w)
 	})
 }
 
@@ -134,6 +130,31 @@ func (v *FactsView[R]) Of(r R, more ...templ.Component) templ.Component {
 // FactsView.Of. A value that is nil or writes nothing is elements.Empty.
 func Fact(label i18n.Ter, value templ.Component) templ.Component {
 	return factTmpl(label, orEmpty(value))
+}
+
+// Facts is a section, as FactsView.Of writes one, of Facts that no view
+// holds, such as what a provider answered:
+//
+//	components.Facts(L10nQuote, components.Fact(L10nFee, elements.Text(fee)), …)
+//
+// With none it says so with elements.Empty. A nil one is left out.
+func Facts(title i18n.Ter, facts ...templ.Component) templ.Component {
+	rows := present(facts)
+	if len(rows) == 0 {
+		return Section(title, elements.Empty())
+	}
+	return factsTmpl(title, rows)
+}
+
+// Section is a part of a page under a heading: a Card with the title and
+// parts one after another, such as a table's Rows and a note. A nil part is
+// left out.
+func Section(title i18n.Ter, parts ...templ.Component) templ.Component {
+	return sectionTmpl(title, templ.Join(present(parts)...))
+}
+
+func present(cs []templ.Component) []templ.Component {
+	return slices.DeleteFunc(slices.Clone(cs), func(c templ.Component) bool { return c == nil })
 }
 
 // AllowedLink is a link to a page the viewer may open, else its text alone:

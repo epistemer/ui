@@ -6,8 +6,8 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 ## 2026-12-22 — A26: a record's page, declared
 
-- **Claude's pick, waiting on epistemer:** `components.FactsOf`, `Fact` and
-  `ActionTabs`, with the hook `tables.Column.Fact`
+- **Claude's pick, waiting on epistemer:** `components.FactsOf`, `Fact`,
+  `Facts`, `Section`, `AllowedLink` and `ActionTabs`, with the hook `tables.Column.Fact`
   ([facts-interface.md](facts-interface.md)). An app's record pages found it:
   each laid out its Card and rows by hand and asked the gate itself. It takes
   a view's columns, not a table, so it isn't what ui#81 turned down.

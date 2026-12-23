@@ -91,6 +91,9 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   adds what the view doesn't hold. `Searchable`, `Sortable`, `Filter`,
   `Remote`, `Hidden`, `Total` and `CSV` are refused: call `orderFacts.Check()`
   in a test. Take the columns of the record's own view, never its list's.
+- **`components.Section(title, parts...)`** and **`components.Facts(title,
+  facts...)`** (A26): a part of a page under a heading, of anything or of
+  `Fact`s that no view holds. With them a page needs no templ file.
 - **`components.AllowedLink(to, text)`** (A26): the link a `Cell` or `Fact`
   words itself; its text for a viewer who may not open it.
 - **`components.ActionTabs(label, items, current)`** (A26): a record's pages as
