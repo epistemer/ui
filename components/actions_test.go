@@ -15,6 +15,7 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/actions/actionstest"
+	"github.com/epistemer/ui/forms"
 )
 
 type link struct{ url, method string }
@@ -204,6 +205,66 @@ func TestInActionDialog(t *testing.T) {
 		t.Error("InActionDialog")
 	}
 	_ = context.Background
+}
+
+func TestDialogOrPage(t *testing.T) {
+	title := i18n.Static("Reassign order")
+	form := Form(actions.New(i18n.Static("Save")).To(link{"/orders/1/reassign", "POST"}), forms.New()).Cancel(ui.URL("/orders/1"))
+	serve := func(hx bool, target string, status int, body templ.Component) (*httptest.ResponseRecorder, bool) {
+		w, r := req(hx, target)
+		r = r.WithContext(actions.Gate.With(r.Context(), actions.AllowAll))
+		paged := false
+		err := DialogOrPage(w, r, status, title, body, func(status int, body templ.Component) error {
+			paged = true
+			w.WriteHeader(status)
+			return templ.Join(templ.Raw("<html>"), body).Render(r.Context(), w)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := w.Header().Get("Vary"); got != "HX-Request, HX-Target" {
+			t.Errorf("Vary = %q: a cache would mix up the two answers", got)
+		}
+		return w, paged
+	}
+	for _, c := range []struct{ status, dialog int }{{200, 200}, {422, 422}, {409, 422}, {400, 422}} {
+		w, paged := serve(true, actionDialogBodyID, c.status, form)
+		if paged || w.Code != c.dialog || w.Header().Get("Content-Type") != "text/html; charset=utf-8" {
+			t.Errorf("%d in the dialog: paged %v, %d %v", c.status, paged, w.Code, w.Header())
+		}
+		wants(t, w.Body.String(), `id="ui-action-dialog-title"`, "Reassign order", `hx-post="/orders/1/reassign"`, `hx-target="#ui-action-dialog-body"`)
+		lacks(t, w.Body.String(), "Cancel", "<html>")
+	}
+	for _, c := range []struct {
+		hx     bool
+		target string
+	}{{false, ""}, {false, actionDialogBodyID}, {true, "ui-main"}, {true, ""}} {
+		w, paged := serve(c.hx, c.target, http.StatusConflict, form)
+		if !paged || w.Code != http.StatusConflict {
+			t.Errorf("%+v on its page: paged %v, %d", c, paged, w.Code)
+		}
+		wants(t, w.Body.String(), "<html>", "Cancel", `action="/orders/1/reassign"`)
+		lacks(t, w.Body.String(), "ui-action-dialog-title", "hx-post")
+	}
+
+	// A form deeper in the body answers in the dialog too.
+	w, _ := serve(true, actionDialogBodyID, 200, Section(i18n.Static("Who"), form))
+	wants(t, w.Body.String(), `hx-post="/orders/1/reassign"`)
+
+	// What fails to render writes nothing, so the app's error page can.
+	boom := errRefused
+	rec, r := req(true, actionDialogBodyID)
+	err := DialogOrPage(rec, r, 200, title, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, _ = io.WriteString(w, "half")
+		return boom
+	}), func(int, templ.Component) error { return nil })
+	if !errors.Is(err, boom) || rec.Body.Len() != 0 || rec.Header().Get("Content-Type") != "" {
+		t.Errorf("a body that fails: %v, wrote %q %v", err, rec.Body, rec.Header())
+	}
+	page := func(int, templ.Component) error { return nil }
+	mustPanic(t, "no title", func() { _ = DialogOrPage(rec, r, 200, nil, form, page) })
+	mustPanic(t, "no body", func() { _ = DialogOrPage(rec, r, 200, title, nil, page) })
+	mustPanic(t, "no page", func() { _ = DialogOrPage(rec, r, 200, title, form, nil) })
 }
 
 func TestUnavailableItemInert(t *testing.T) {

@@ -6,6 +6,13 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+- `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
+  a `Dialog` action opens, in the action dialog when the request loads into it
+  and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
+  Cancel shows on the page only, and a refusal reaches the dialog as the 422 it
+  shows (amendment A28, [dialog-interface.md](docs/dialog-interface.md)).
+
 ## [v0.13.1] - 2026-12-23
 
 ### Fixed
