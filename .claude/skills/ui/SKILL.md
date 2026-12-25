@@ -19,8 +19,9 @@ docs/palette-interface.md A10 and A12 (the command palette and the nested
 module `ui/palette`), docs/w-interface.md A11 (htmz, `ui/remote`, tables as
 zp), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
 docs/export-interface.md A16 and A22 (CSV export), docs/pages-interface.md A17
-(pages without HTML), and docs/many-filter-interface.md A24 (a filter on an
-array), and docs/facts-interface.md A26 (a record's page); docs/brief.md,
+(pages without HTML), docs/many-filter-interface.md A24 (a filter on an
+array), docs/facts-interface.md A26 (a record's page),
+and docs/filtered-link-interface.md A29 (a link to a filtered table); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
 `errors`, `i18n` and `models` skills too: forms reports errors declarations,
 labels are i18n keys, choices are models' `option.SelectOption`, and tables
@@ -592,6 +593,17 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   Such a column is always `Hidden()`, never `Sortable`, `Searchable` or
   `Amount`. One value at a time; to show the names, give the view a text of
   them.
+- **A link to a table with its filters set** (A29, unreleased; needs models'
+  A14; docs/filtered-link-interface.md): ask the table, from any page, and never
+  write its parameters by hand:
+  ```go
+  Orders.Only(adminroutes.Orders(), c.State.Is(models.OrderStateWaiting), c.Total.From(1000))
+  ```
+  `Is` for a filter of one value, `Has` for a `column.Many`, `From` and `To` for
+  a range of numbers or dates. It gives the link's own type, so the gate still
+  hides it. It panics on a column with no `Filter()` there, on a question that
+  the filter can't ask, on a moment and on blank text, so pass no value that a
+  person typed.
 - **CSV export** (v0.11.0, A16, docs/export-interface.md): mark the table
   `.Exportable()`; `TableOf` then renders `View.Export` as a "Download as
   CSV" link under the pager (`export.as=csv`, `<name>.export.as` when

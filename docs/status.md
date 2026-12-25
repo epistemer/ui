@@ -3,6 +3,18 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-25: a link to a table with its filters set
+
+- **Built (A29):** `Table.Only`, over models' `column.Only` (its A14). Links to a
+  narrowed list wrote the table's parameters as text, so a filter that the page
+  hasn't, or a value that it doesn't take, was found by whoever followed them.
+- **Tried in an app first.** An early form answered a `ui.URL`. The app's gate
+  tests found that it had lost its route: the link showed to somebody who may
+  not open the page. So the answer has the link's own type.
+- **Decided for epistemer:** L1 to L4 of
+  [filtered-link-interface.md](filtered-link-interface.md).
+- **Next:** a look by the other model family; models v0.9.0, then go.mod names
+  that tag; then v0.14.0.
 
 ## 2026-12-23: v0.13.1
 

@@ -183,6 +183,9 @@ func (t *Table[R]) RowID(key string) string // "<name>-row-<key>", the key escap
 // the query for a GET (a bulk Open), under the table's parameter [T6].
 func (t *Table[R]) Selected(r *http.Request) []string
 func (t *Table[R]) SelectionName() string // the parameter, for a form that carries the selection on
+
+// Only is the link to, which leads to the table's page, with filters set [A29].
+func (t *Table[R]) Only[L Address[L]](to L, only ...column.Only[R]) L
 ```
 
 Panics at declaration (`tables: <name>: …`):
