@@ -19,56 +19,56 @@ Examples use the toy shop: an order form with a customer (a remote select
 over `customer_list_view`), a receipt (an upload), and lines (a list whose
 rows each pick a product, another remote select).
 
-## 1. What the record of zp asks for
+## 1. What the needs are
 
-Read from zp on 2026-11-22, as needs. Counts and shapes only.
+From the inventory's coverage list ([ui-inventory.md](ui-inventory.md)).
 
-**The remote select** (18 search handlers, about 10 form call sites, and
-every link-column filter of the server tables):
+**The remote select** (a form's field, and a table's filter on a link
+column):
 
-| Kept | Why |
+| Wanted | Why |
 |---|---|
 | A field holds a record's id and shows its name | The id is what the handler needs; the name is what people read |
 | Suggestions come from the server as people type, a page at a time | The lists are too long to preload |
 | The chosen name is given to the widget, not looked up by the client | The first paint is right, with no request |
 | The same widget filters a table by a link column | One widget for "pick a record" |
 
-| Removed by design | What it let through |
+| Ruled out by design | What it would let through |
 |---|---|
-| The search endpoint and its parameter name were strings written at each call site | Nothing checked that the route existed |
-| The chosen name was passed beside the field, as a separate pointer | A form re-rendered after an error lost it unless every page remembered |
-| A search error rendered an empty list, the same as "no matches" | People retyped their search against a database that was down |
-| Suggestions were clickable list items with no roles, no keyboard and no active option | The widget was mouse-only |
-| Infinite scroll loaded the next page when its last item came into view | No end, nothing announced, and a page of ten |
-| A form to add a new record sat in a modal inside the dropdown | A form inside a form's control; its own errors had nowhere to go |
+| A search endpoint and its parameter name as strings at each call site | Nothing checks that the route exists |
+| The chosen name passed beside the field, on its own | A form re-rendered after an error loses it unless every page remembers |
+| A search error that renders an empty list, the same as "no matches" | People retype their search against a database that is down |
+| Suggestions as clickable list items with no roles, no keyboard and no active option | The widget is mouse-only |
+| Infinite scroll with nothing announced | No end, and a screen reader hears of no new options |
+| A form to add a new record inside the dropdown | A form inside a form's control; its own errors have nowhere to go |
 
-**Uploads** (11 forms, single and multiple files, mostly images):
+**Uploads** (single and multiple files, images among them):
 
-| Kept | Why |
+| Wanted | Why |
 |---|---|
 | A drop zone and a file button | People drag files from their desktop |
 | A preview of what was chosen, with its name and size, and a way to take one out | People check before they send |
 | An edit page shows the files already stored | Otherwise nobody knows what saving does |
-| Storage behind one interface for local disk and object storage, with thumbnails | A storage concern, not a form's (out of ui's scope) |
+| Storage behind one interface | A storage concern, not a form's (out of ui's scope) |
 
-| Removed by design | What it let through |
+| Ruled out by design | What it would let through |
 |---|---|
-| On an edit page, the script downloaded every stored file and put it back into the file input | Every save uploaded every file again; a large file made a small edit slow |
-| Previews were `blob:` image addresses with no `img-src` rule for them | Strict CSP was impossible |
-| The form had no notion of "keep this file" or "remove that one" | Removing a file was a separate page, or not possible |
+| A script that puts the stored files back into an edit page's file input | Every save uploads every file again; a large file makes a small edit slow |
+| Previews as `blob:` image addresses that nobody asked for | A strict CSP is impossible |
+| A form with no notion of "keep this file" or "remove that one" | Removing a file needs a page of its own |
 
-**List fields** (no repeatable rows in markup at all):
+**List fields:**
 
-| Kept | Why |
+| Wanted | Why |
 |---|---|
-| Nested shapes: a record with a list of sub-records, each with typed fields | The domain has them |
+| Nested shapes: a record with a list of sub-records, each with typed fields | An order has lines |
 
-| Removed by design | What it let through |
+| Ruled out by design | What it would let through |
 |---|---|
-| A list travelled as JSON in one hidden input, built by two scripts | No field errors per row, nothing without script, and the server parsed a second format |
-| The client guessed numbers: a value that parsed as a number was sent as one | A code like `007` arrived as `7` |
+| A list that travels as JSON in one hidden input, built by a script | No field errors per row, nothing without script, and a second format for the server to parse |
+| A client that guesses numbers and sends a value that parses as one as a number | A code like `007` arrives as `7` |
 
-forms already removed the last two: a list is a repeatable group posting
+forms already rules out the last two: a list is a repeatable group posting
 `list[i].field` (forms-design §8), with a template row for a client to
 clone (§8.3). D8 renders it.
 

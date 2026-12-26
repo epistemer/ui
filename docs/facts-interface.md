@@ -132,7 +132,7 @@ parts is a call too.
 - `Section` is the Card and the level 2 heading that `Of` writes, around
   parts one after another: a table's `Rows`, a `Form`, a `Paragraph`.
 - `Facts` is a section of `Fact`s alone, for a record that no view holds, such
-  as a provider's answer. With none, it is `elements.Empty`.
+  as another service's answer. With none, it is `elements.Empty`.
 - A nil part or fact is left out.
 - `components.Form(…).Before(parts...)` puts parts inside a form above its
   fields ([pages-interface.md](pages-interface.md) §2).

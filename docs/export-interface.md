@@ -113,15 +113,15 @@ changes nothing.
 ```go
 var export = actions.New(L10nExport).Icon(icons.Download())
 
-var Payments = tables.New("payments", c.ID, …).Label(L10nPayments).
-	ExportAs(func(context.Context) actions.Bound { return export.To(adminroutes.PaymentsExport()) })
+var orders = tables.New("orders", c.ID, …).Label(L10nOrders).
+	ExportAs(func(context.Context) actions.Bound { return export.To(adminroutes.OrdersExport()) })
 
-func (a *App) paymentsExport(w http.ResponseWriter, r *http.Request) error {
-	st := Payments.Bind(r) // the action's address carries the page's search, filters and sort
-	var file bytes.Buffer  // or a file being saved
-	switch err := st.WriteFile(&file, q.ListPaymentView); {
+func (a *App) ordersExport(w http.ResponseWriter, r *http.Request) error {
+	st := orders.Bind(r)  // the action's address carries the page's search, filters and sort
+	var file bytes.Buffer // or a file being saved
+	switch err := st.WriteFile(&file, q.ListOrderListView); {
 	case err == tables.ErrExportRejected:
-		return components.Reply(w, r).Fail(err).Else(adminroutes.Payments())
+		return components.Reply(w, r).Fail(err).Else(adminroutes.Orders())
 	case err != nil:
 		return err
 	}
