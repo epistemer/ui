@@ -126,6 +126,18 @@
 	}
 }
 
+/* How much waits behind an entry (AppSpec.Counts), at its end. */
+.ui-nav-count {
+	margin-inline-start: auto;
+	padding-inline: var(--ui-space-2);
+	border-radius: var(--ui-radius-full);
+	font-size: var(--ui-text-xs);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--ui-color-brand-text);
+	background-color: var(--ui-color-brand-subtle);
+}
+
 .ui-nav-section {
 	display: flex;
 	flex-direction: column;

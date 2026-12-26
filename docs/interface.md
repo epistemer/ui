@@ -911,6 +911,7 @@ entry in status.md.
 | A26 | 2026-12-22 | visual-interface.md §7.4 and §7.6; server-state-interface.md §3.5; [facts-interface.md](facts-interface.md) | A record's page declared over its own view's generated columns: `components.FactsOf` and `Fact`, tabs from actions, `components.ActionTabs`, and a link that asks the gate, `components.AllowedLink`; `tables.Column.Fact` is the hook they need. Decided by epistemer on 2026-12-23, on whether a fact is a table's column or has a type of its own: "Reused but aliased", so `components.FactColumn` and `FactCol`. Additive |
 | A27 | 2026-12-23 | §9.3 | A fix: `FromRequest` leaves the form it read in `r.PostForm`, for a multipart one too. It kept only `r.MultipartForm`, so whatever read an urlencoded request after `Submit` found a blank form |
 | A30 | 2026-12-26 | server-state §7 | What the script does for a page of tables: it opens as it was left, a failed request says so, and rows are cards on a narrow screen. No exported name (A28 and A29 are #107 and #108) |
+| A31 | 2026-12-26 | visual-interface.md §8.2 | How much waits, beside the entries of the navigation: `AppSpec.Counts`, `layout.NavCounts` and `NavCount`. **Proposed: not released before epistemer has seen it.** Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

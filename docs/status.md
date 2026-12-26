@@ -3,6 +3,18 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-26: how much waits, beside the navigation's entries (A31, proposed)
+
+- **Landed on a branch, for epistemer to decide before a release:** `AppSpec.Counts`,
+  `NavCounts` and `NavCount` in `layout`, and `counts.js`.
+- **Decided by Claude:** the numbers are the script's alone, so no page waits for them and
+  a page without script has none. The tab keeps them. They are read again only after
+  somebody used the page: auth counts any request as use, so a timer would keep a page that
+  is left open signed in for ever. A read that fails takes them off without a word.
+- **Not taken:** a general part of a page that reads itself again. Each would have to say
+  what happens to the focus and to what is typed in it, and a menu needs neither.
+- Tested in a fake DOM (`TestHowMuchWaitsInTheNavigation`). **Not seen in a browser yet.**
+
 ## 2026-12-26: a page of tables does more by itself (A30)
 
 - **Landed on a branch:** three things that each app had to do, or did without: a page of

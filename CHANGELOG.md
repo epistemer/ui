@@ -20,6 +20,13 @@ What a page of tables does by itself, for every app and with nothing to declare
   three columns: a line for each column, with its name before the value. The
   columns to sort by stay above the rows. Before, a wide table scrolled sideways.
 
+- **How much waits, beside the navigation's entries** (amendment A31, proposed):
+  `layout.App().Counts(from, every)` has the script read `from`, which
+  `layout.NavCounts(w, r, counts...)` answers. The tab keeps the numbers, so opening a
+  page asks nothing until they are older than `every`. They are read again only when
+  somebody used the page since, as a request counts as use of the session: a page left
+  open is still signed out.
+
 ### Fixed
 - **A request of the script's that fails says so**, in a toast that stays until it is
   closed. A refused action (any 4xx but 422, any 5xx) or one that got no answer, and

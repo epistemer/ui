@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -39,7 +41,9 @@ var (
 // navigation is a plain block above the content. On wide screens it is a
 // static column.
 type AppSpec struct {
-	attrs templ.Attributes
+	attrs  templ.Attributes
+	counts ui.Link
+	every  time.Duration
 }
 
 // App starts the app shell.
@@ -50,6 +54,33 @@ func App() AppSpec { return AppSpec{} }
 func (a AppSpec) Attrs(at templ.Attributes) AppSpec {
 	a.attrs = elements.Merge(a.attrs, nil, at)
 	return a
+}
+
+// Counts has the navigation say how much waits behind its entries: the script reads
+// from, which NavCounts answers, and puts each number on the entry of its address
+// (amendment A31). It keeps them for the tab, so that opening a page asks nothing, and
+// reads them again once they are older than every, when somebody used the page since. A
+// page that is left open asks nothing either, so it doesn't keep its session alive.
+//
+// Rendering an every that isn't at least a second panics. A viewer who may not open from
+// has no numbers.
+func (a AppSpec) Counts(from ui.Link, every time.Duration) AppSpec {
+	a.counts, a.every = from, every
+	return a
+}
+
+func (a AppSpec) countAttrs(ctx context.Context) templ.Attributes {
+	if a.counts == nil {
+		return nil
+	}
+	if a.every < time.Second {
+		panic("layout: App.Counts that reads more often than every second")
+	}
+	href := links.Href(a.counts)
+	if href == "" || !actions.Allowed(ctx, a.counts) {
+		return nil
+	}
+	return templ.Attributes{"data-ui-counts": string(href), "data-ui-counts-every": strconv.FormatInt(a.every.Milliseconds(), 10)}
 }
 
 func (a AppSpec) Render(ctx context.Context, w io.Writer) error {
