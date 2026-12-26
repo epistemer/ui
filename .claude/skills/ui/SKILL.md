@@ -443,7 +443,8 @@ element asks first; render `ConfirmDialog()` once per page (the shells do).
 `QR(otpauthURI).Label(t).Secret(t, key)` (v0.10.0): a server-drawn SVG QR
 code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
-toasts out of band into `#ui-toasts`. `DetailList()` of `DetailRow(label)`
+toasts out of band into `#ui-toasts`. A request that fails (a 4xx but 422, a 5xx,
+no answer) shows a toast of ui's own (A30): answer 422 to say it in your words. `DetailList()` of `DetailRow(label)`
 is what `FactsOf` writes: a page declares `FactsOf`.
 
 **A key shown one time** (A20, docs/secret-interface.md):
@@ -667,6 +668,12 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
     `Bind` clamps, with a hidden `size.was` that sends a changed size to
     page 1;
   - a rejected state reopens the dialog with its errors.
+- The script does the rest, with nothing to declare (A30): a breadcrumb, a
+  form's Cancel and the page an answer goes to (`Reply…Go(list)`) open a page of
+  tables with the filters and the page it was left with, unless the link has a
+  query of its own, while a menu link opens it afresh; under 40rem a row of more
+  than three columns is a card. So never carry a list's state by hand. Sign-out
+  should send `Clear-Site-Data: "storage"`, which empties what the tab remembers.
 - Without script it is a GET form and links, and the dialog opens by
   native invoker commands; with htmz the state form swaps the whole table
   and the clean address replaces the pushed one. theme's config sets

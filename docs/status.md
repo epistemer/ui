@@ -3,6 +3,24 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-26: a page of tables does more by itself (A30)
+
+- **Landed on a branch:** three things that each app had to do, or did without: a page of
+  tables opens as it was left (`left.js`), a request that fails says so
+  (`failed.js`), and a row is a card on a narrow screen (`table.js`, one media query).
+  No exported name is new or changed, and no app declares anything.
+- **Decided by Claude:** a link of the menu opens a page afresh; the ways back are
+  the breadcrumbs, a form's Cancel and an action's answer. A table of three columns or
+  fewer stays one. The names of the columns are put on the cells by the script, so
+  a page's HTML doesn't grow with its rows.
+- **The bug, how it got in:** the script asks for a table's rows and sends the actions,
+  and A11 sets which answers htmx swaps: no 4xx but 422, and no 5xx. Nothing said what
+  the reader sees then. **Why nothing caught it:** the tests look at what each answer
+  holds, and none at an answer that isn't swapped. `TestAFailedRequestSaysSo` does.
+- The scripts are tested in a fake DOM (`internal/jstest`). **The cards and the ways back
+  are not seen in a browser yet.**
+- **Next:** a look by the other model family, then a release.
+
 
 ## 2026-12-23: v0.13.1
 

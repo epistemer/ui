@@ -165,9 +165,10 @@ func TestReplyNotLocalFlashesNothing(t *testing.T) {
 func TestToastsShowFlashes(t *testing.T) {
 	f := &fakeFlash{give: []flashMsg{{"success", "Saved"}, {"error", "Refused"}, {"weird", "Odd"}, {"info", " "}}}
 	html := uitest.Render(t, Toasts(), uitest.Context(func(ctx context.Context) context.Context { return Flash.With(ctx, f) }))
+	html, failed, whole := cutFailed(html)
 	region := strings.Index(html, "</ui-toasts>")
-	if region < 0 {
-		t.Fatal(html)
+	if region < 0 || !whole || strings.Count(failed, "<ui-toast ") != 1 {
+		t.Fatal(html, failed)
 	}
 	after := html[region:]
 	for _, want := range []string{`data-tone="success"`, "Saved", `data-tone="danger"`, "Refused", "Odd"} {
@@ -182,7 +183,14 @@ func TestToastsShowFlashes(t *testing.T) {
 		t.Error("a flashed toast rendered inside the region: it wouldn't be announced")
 	}
 	// Without a flash, the region alone.
-	if got := uitest.Render(t, Toasts()); strings.Contains(got, "<ui-toast ") {
+	if got, _, _ := cutFailed(uitest.Render(t, Toasts())); strings.Contains(got, "<ui-toast ") {
 		t.Error(got)
 	}
+}
+
+// cutFailed takes out the words for a request that fails, which wait in a template (A30).
+func cutFailed(html string) (rest, failed string, whole bool) {
+	before, after, _ := strings.Cut(html, `<template id="ui-failed">`)
+	failed, after, whole = strings.Cut(after, "</template>")
+	return before + after, failed, whole
 }
