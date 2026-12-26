@@ -34,6 +34,12 @@ What a page of tables does by itself, for every app and with nothing to declare
   and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
   Cancel shows on the page only, and a refusal reaches the dialog as the 422 it
   shows (amendment A28, [dialog-interface.md](docs/dialog-interface.md)).
+- **How much waits, beside the navigation's entries** (amendment A31):
+  `layout.App().Counts(from, every)` has the script read `from`, which
+  `layout.NavCounts(w, r, counts...)` answers. The tab keeps the numbers, so opening a
+  page asks nothing until they are older than `every`. They are read again only when
+  somebody used the page since, as a request counts as use of the session: a page left
+  open is still signed out.
 
 ### Fixed
 

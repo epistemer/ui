@@ -1053,6 +1053,14 @@ type AppSpec struct{ /* unexported */ }
 
 func App() AppSpec
 func (a AppSpec) Attrs(at templ.Attributes) AppSpec
+func (a AppSpec) Counts(from ui.Link, every time.Duration) AppSpec // A31
+
+type NavCount struct { // A31
+	To      ui.Link // as the entry has it
+	Waiting int64
+}
+
+func NavCounts(w http.ResponseWriter, r *http.Request, counts ...NavCount) error // A31
 
 type NavItemSpec struct{ /* unexported */ }
 
@@ -1362,6 +1370,7 @@ with D7.
 | `ui.layout.app.skip` | Skip to content |
 | `ui.layout.app.navigation` | Main |
 | `ui.layout.app.open_navigation` | Open navigation |
+| `ui.layout.app.waiting` *(A31)* | (%d waiting) |
 | `ui.layout.page.breadcrumb` | Breadcrumb |
 | `ui.layout.scheme.label` | Theme |
 | `ui.layout.scheme.system` | System |
