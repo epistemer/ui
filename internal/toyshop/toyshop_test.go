@@ -201,6 +201,19 @@ func TestAnswers(t *testing.T) {
 	if w := do(h, "POST", "/shop/orders/1002/reassign", "assignee=", nil); w.Code != 422 || !strings.Contains(w.Body.String(), "<html") {
 		t.Errorf("a failed form without htmx: %d", w.Code)
 	}
+	// What a Dialog action opens is a page too, under one heading, and its
+	// form can be left there.
+	for _, c := range []struct{ path, title string }{
+		{"/shop/orders/1002/reassign", "Reassign order #1002"}, {"/shop/orders/tag?selected=1001", "Tag 1 orders"}, {"/shop/keys/new", "New store key"},
+	} {
+		in, on := do(h, "GET", c.path, "", dlg).Body.String(), do(h, "GET", c.path, "", nil).Body.String()
+		if !strings.Contains(in, c.title+"</h2>") || strings.Contains(in, "Cancel") || strings.Contains(in, "<html") {
+			t.Errorf("%s in the dialog: %s", c.path, in)
+		}
+		if !strings.Contains(on, c.title+"</h1>") || !strings.Contains(on, "Cancel") || strings.Contains(on, "ui-action-dialog-title\">") {
+			t.Errorf("%s on its page: %s", c.path, on)
+		}
+	}
 	if w := do(h, "GET", "/shop/orders/tag?selected=1001&selected=1002", "", nil); !strings.Contains(w.Body.String(), `checked name="selected" type="checkbox" value="1002"`) {
 		t.Error("the tag page lost the selection")
 	}
