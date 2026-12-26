@@ -27,6 +27,7 @@ func TestTableSelection(t *testing.T) {
 	globalThis.HTMLElement = class {
 		constructor() { this.dataset = {}; }
 		addEventListener() {}
+		toggleAttribute(n, on) { this[n] = on; }
 	};
 	const byForm = 'input[type="checkbox"][form="toys-select"]';
 	const inCell = 'td.ui-table-check > input[type="checkbox"]';
@@ -100,7 +101,7 @@ func TestTableAfterAnAction(t *testing.T) {
 	globalThis.setTimeout = (f) => { later = f; };
 	let later, UI;
 	globalThis.customElements = { get: () => undefined, define: (n, c) => { UI = c; } };
-	globalThis.HTMLElement = class { constructor() { this.dataset = {}; } addEventListener() {} };
+	globalThis.HTMLElement = class { constructor() { this.dataset = {}; } addEventListener() {} toggleAttribute() {} };
 	globalThis.HTMLInputElement = class {};
 	const fire = (n, e) => { for (const f of heard[n] ?? []) f(e); };
 	`
@@ -136,5 +137,52 @@ func TestTableAfterAnAction(t *testing.T) {
 	}
 	if got := v.String(); got != "true|false|true|true|1|2" {
 		t.Errorf("before, after, ticked, stopped, sent on Enter, sent on a change: %s", got)
+	}
+}
+
+// Each cell gets the name of its column, which a narrow screen shows before
+// its value, and the names of what a column is for the reader's hands
+// aren't given. A row of none, whose one cell spans the table, gets none,
+// and a table of three columns stays a table.
+func TestTheRowsOfATableAsCards(t *testing.T) {
+	src, err := os.ReadFile("../../theme/js/table.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const harness = `
+	globalThis.document = { addEventListener() {}, querySelectorAll: () => [] };
+	globalThis.window = globalThis;
+	globalThis.addEventListener = () => {};
+	let UI;
+	globalThis.customElements = { get: () => undefined, define: (n, c) => { UI = c; } };
+	globalThis.HTMLElement = class { constructor() { this.dataset = {}; } addEventListener() {} toggleAttribute(n, on) { this[n] = on; } };
+	function cards(...names) {
+		const tHead = {}, tBody = {}, tFoot = {};
+		const row = (parentElement, n) => ({ parentElement, cells: Array.from({ length: n }, () => ({ dataset: {} })) });
+		const heads = names.map((n) => ({ textContent: " " + n + "\n", matches: () => n === "select" || n === "menu" }));
+		tHead.rows = [{ cells: heads, parentElement: tHead }];
+		const rows = [row(tBody, names.length), row(tBody, 1), row(tFoot, names.length)];
+		const el = new UI();
+		el.querySelector = (s) => (s === ".ui-table-grid" ? { tHead, rows: [tHead.rows[0], ...rows] } : null);
+		el.querySelectorAll = () => [];
+		el.sync();
+		return el["data-ui-cards"] + " " + rows.map((r) => r.cells.map((c) => c.dataset.uiLabel ?? "-").join(",")).join(" ");
+	}
+	`
+	vm := goja.New()
+	if _, err := vm.RunString(harness + exportKeyword.ReplaceAllString(string(src), "")); err != nil {
+		t.Fatal(err)
+	}
+	for call, want := range map[string]string{
+		`cards("select", "No", "Toy", "Price", "Paid", "menu")`: "true -,No,Toy,Price,Paid,- - -,No,Toy,Price,Paid,-",
+		`cards("select", "No", "Toy", "Price", "menu")`:         "false -,-,-,-,- - -,-,-,-,-",
+	} {
+		v, err := vm.RunString(call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := v.String(); got != want {
+			t.Errorf("%s: %q, want %q", call, got, want)
+		}
 	}
 }

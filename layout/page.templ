@@ -22,7 +22,7 @@ templ pageHeader(p PageHeaderSpec, hrefs []templ.SafeURL, actions templ.Componen
 									<span aria-current="page">{ c.Text.T(ctx) }</span>
 								}
 							} else {
-								<a href={ hrefs[i] }>{ c.Text.T(ctx) }</a>
+								<a href={ hrefs[i] } data-ui-back>{ c.Text.T(ctx) }</a>
 							}
 						</li>
 					}

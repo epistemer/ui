@@ -2,11 +2,15 @@ package components
 
 import (
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/icons"
 )
 
 templ toastRegion() {
 	<ui-toasts id="ui-toasts" class="ui-toasts" popover="manual" aria-live="polite"></ui-toasts>
+	<template id="ui-failed">
+		@Toast(toastFailed).Tone(elements.Danger).Attrs(templ.Attributes{"data-ui-failed": true})
+	</template>
 }
 
 templ toast(attrs templ.Attributes, icon templ.Component, word i18n.Ter, text i18n.Ter) {

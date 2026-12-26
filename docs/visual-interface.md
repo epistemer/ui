@@ -1358,6 +1358,7 @@ with D7.
 | `ui.components.confirm.yes` | Confirm |
 | `ui.components.confirm.no` | Cancel |
 | `ui.components.toast.close` | Dismiss |
+| `ui.components.toast.failed` *(A30)* | That was refused, or got no answer. Reload the page to see how things stand. |
 | `ui.layout.app.skip` | Skip to content |
 | `ui.layout.app.navigation` | Main |
 | `ui.layout.app.open_navigation` | Open navigation |
