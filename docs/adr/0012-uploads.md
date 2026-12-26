@@ -9,12 +9,11 @@
 
 ## Context
 
-In the record of zp, an edit page's script downloaded every stored file
-and put it back in the file input, so every save uploaded every file
-again, and nothing could say "keep this one, remove that one". neozp has
-no storage package. forms' `File` and `Files` read new files only, and
-forms-design §10.3 left a stored file's URL to the widget call, which the
-generic renderer can't pass.
+A file input starts empty on an edit page, so the form needs a way to say
+"keep this one, remove that one". Without one, a save has to upload every
+file again. neozp has no storage package. forms' `File` and `Files` read new
+files only, and forms-design §10.3 left a stored file's URL to the widget
+call, which the generic renderer can't pass.
 
 ## Decision
 

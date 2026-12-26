@@ -9,15 +9,10 @@
 
 ## Context
 
-zp's pages run on three client runtimes and loads all of them on every page
-([ui-inventory.md](../ui-inventory.md)):
-- htmx, with its SSE extension;
-- Alpine, in 16 components;
-- 21 of zp's own scripts, about 2,250 lines;
-- jQuery 3.2.1 slim, with a flash-message library.
-
-With ADR 0004, Flowbite is gone. What the visual packages still need on the
-client:
+A page that adds a runtime for each kind of behaviour (one for requests, one
+for components, scripts of its own) loads all of them everywhere
+([ui-inventory.md](../ui-inventory.md)). ui wants one way to add behaviour.
+What the visual packages need on the client, beyond requests:
 - the forms condition evaluator, which must pass `forms/testdata/cond`;
 - keyboard handling that native HTML lacks (arrow keys in a menu, a
   combobox);
@@ -33,8 +28,8 @@ Security Policy.
 
 ## Options
 
-1. **Keep Alpine for behaviour, htmx for requests.** This is familiar from
-   zp. But behaviour lives in strings inside attributes that no test
+1. **Keep Alpine for behaviour, htmx for requests.** This is a familiar
+   pair. But behaviour lives in strings inside attributes that no test
    compiles. Alpine needs `unsafe-eval` unless its CSP build is used, which
    drops most of its expressions. And every page loads a framework.
 2. **Native HTML first, htmx for requests, and one small ui script for the
@@ -99,7 +94,7 @@ section.
 
   A dialog never sits inside a menu's popover or inside the form it
   confirms.
-- **Alpine and jQuery are dropped.** No behaviour lives in attribute
+- **No Alpine and no jQuery.** No behaviour lives in attribute
   strings. ui emits no inline script, no `hx-on` and no `javascript:` URLs,
   so its markup works under `script-src 'self'`.
 - **htmx** is the app's dependency, not ui's. ui emits `hx-*` attributes
@@ -124,7 +119,7 @@ section.
 ## Consequences
 
 **Becomes easier:**
-- A page loads one ui script instead of three runtimes and a jQuery.
+- A page loads htmx and one ui script, and no other runtime.
 - Behaviour is ordinary code, so it can be reviewed and tested.
 - Strict CSP is possible.
 - Most dialogs, popovers and disclosures need no script at all.

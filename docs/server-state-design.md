@@ -16,13 +16,13 @@ list fields are the second round (D8). Nothing here is built. A slice spike
 Examples use the toy shop: an `order_list_view` with the columns `id`,
 `status`, `email`, `total`, `customer_id`, `customer_name` and `placed_at`.
 
-## 1. What the record of zp asks for
+## 1. What the needs are
 
-Read from zp on 2026-11-22, as needs. Counts and shapes only.
+From the inventory ([ui-inventory.md](ui-inventory.md)) and the brainstorm.
 
-**The server table** (10 tables, three files and five closures each):
+**The server table:**
 
-| Kept | Why |
+| Wanted | Why |
 |---|---|
 | One column declaration drives the search box, the filter form, the sortable heads and the query | Declared once |
 | The state is a GET form, so the URL holds it | A table can be bookmarked and shared, and Back works |
@@ -30,37 +30,37 @@ Read from zp on 2026-11-22, as needs. Counts and shapes only.
 | Filter kinds follow column kinds: text, number and date ranges, enum, bool, a link to another record | The schema already knows them |
 | Search hits are marked in the cells | Cheap, and people rely on it |
 
-| Removed by design | What it let through |
+| Ruled out by design | What it would let through |
 |---|---|
-| One mutable struct was the declaration, the request's state, the SQL builder and the render model | The model layer imported the table package (models ADR 0006 undid that) |
-| A column's name was written four times and joined by strings: the SQL view, the column, the row's value map, the label | A missing key failed at render; an extra one was ignored |
-| Cell values were flattened to text and parsed again in the cell | The loss of type forms removed for fields (its flaw C) |
-| A filter was a pair of strings whose meaning depended on the column kind | Every reader had to know the kind |
-| A filter value that didn't parse was dropped without a word | A wrong check in the binder had no symptom |
-| Sort was a submit button's name, not part of the form's state | The next page or filter lost it |
-| Rows arrived over SSE from the same URL | No rows without script, two requests per view, a held connection, an error event nothing rendered, history caching switched off; and the count still ran before the first row |
-| Each streamed event rendered under a fresh id scope | Ids in rows and the pager didn't match the page's, and a script patched them afterwards |
-| Row checkboxes joined one form id that every bulk action shared | One bulk action per table at most |
+| One mutable struct as the declaration, the request's state, the SQL builder and the render model | The model layer would import the table package (models ADR 0006) |
+| A column's name joined by strings: the SQL view, the column, the row's values, the label | A missing key fails at render; an extra one is ignored |
+| Cell values flattened to text and parsed again in the cell | The loss of type forms rules out for fields (its flaw C) |
+| A filter as a pair of strings whose meaning depends on the column kind | Every reader has to know the kind |
+| A filter value that doesn't parse, dropped without a word | A mistake in the binder has no symptom |
+| Sort outside the form's state | The next page or filter loses it |
+| Rows over SSE from the same URL | No rows without script, two requests per view, a held connection, an error event to show, no history caching; and the count still runs before the first row |
+| Streamed events that each open an id scope of their own | Ids in rows and the pager don't match the page's |
+| Row checkboxes joined to one form that every bulk action shares | One bulk action per table at most |
 | A second, client-side table with its own cells, rows and action lists | Two of everything |
 
-**Actions** (about 100 call sites, 13 components, about 10 patterns):
+**Actions:**
 
-| Kept | Why |
+| Wanted | Why |
 |---|---|
 | A shared vocabulary of verbs with their own keys | One translation of "Delete" |
 | An actions area that says so when it is empty | No empty menu |
-| A state rule written once and called by both the row and the service | The only pairs that never disagreed |
+| A state rule written once and called by both the row and the service | The two can't disagree |
 
-| Removed by design | What it let through |
+| Ruled out by design | What it would let through |
 |---|---|
-| No model: an action was a template call with positional arguments | Nothing could list a page's actions, test them or decide about them |
-| A component per placement and mechanism, with the request attributes copied six times | The copies drifted |
-| No permission reached a template | Every user saw every button |
-| Where the row and the service each wrote their own state condition | Some pairs disagreed: a button offered what the service refused |
-| Each handler chose its own answer: a redirect, an empty body, a flash | Six ways to answer a delete |
-| A dialog per row per action, a whole form included | Pages carried hundreds of hidden dialogs |
-| Two ways for a dialog's form to report errors | Most lost the user's input on a redirect |
-| Request targets assembled as strings at the call site | Nothing checked that the target existed |
+| No model: an action as a template call with positional arguments | Nothing can list a page's actions, test them or decide about them |
+| A component per placement and mechanism, each with the request attributes | The copies drift |
+| Templates that don't know who is asking | Every user sees every button |
+| A state condition in the row and another in the service | A button offers what the service refuses |
+| Each handler choosing its own answer: a redirect, an empty body, a flash | Many ways to answer a delete |
+| A dialog per row per action, a whole form included | A page carries a hidden dialog for each |
+| Two ways for a dialog's form to report errors | One of them loses the user's input on a redirect |
+| Request targets assembled as strings at the call site | Nothing checks that the target exists |
 
 ## 2. Principles
 

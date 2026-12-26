@@ -29,8 +29,8 @@ All notable changes to this module. The format follows
 - `forms.FromRequest`, and so `Submit`, leaves the form it read on the request, in
   `r.PostForm`, as net/http does. It read the body and kept nothing there, or for
   a multipart one only `r.MultipartForm`, so `r.ParseForm` or `r.PostFormValue` after it found a
-  blank form: an app whose error page kept what was sent, to send it again once
-  the person had confirmed who they are, sent an empty one.
+  blank form: a page that keeps what was sent, to send it again after a
+  confirmation, would send an empty one.
 
 ## [v0.13.0] - 2026-12-23
 
@@ -251,7 +251,7 @@ epistemer on 2026-11-29. Nothing else changes: `palette` is tagged
 
 ## [v0.7.0] - 2026-11-29
 
-htmz, remote sources, tables as zp, and zp's other gaps: amendment A11
+htmz, remote sources, tables as one form, and the other gaps: amendment A11
 ([w-interface.md](docs/w-interface.md), ADRs 0016 and 0017), locked by
 epistemer on 2026-11-29 after review 0030, with W1, W4, W7, W8, W13 and W15
 answered and the rest on their defaults; W10 amended by W20, so a detail
@@ -293,7 +293,7 @@ row zooms through its value, `ImageOf(…).Zoom()`. ui now requires
   `errors.remote.scope`.
 
 ### Changed
-- Tables work as zp's did (A11 §5):
+- A table's search, filters and pager are one submitted form (A11 §5):
   - filters sit in a modal dialog, applied with Apply, and Cancel or Esc
     restores what was submitted;
   - search runs on Enter or its button;

@@ -9,22 +9,21 @@
 
 ## Context
 
-zp's forms have five design flaws (forms-design §2): a chain that executes
-instead of describing, every rule on every type, no codec, cross-field
+Form code tends to grow five design flaws (forms-design §2): a chain that
+executes instead of describing, every rule on every type, no codec, cross-field
 conditions written twice in two languages, and compound fields that are not
-forms. An abandoned rewrite fixed three of them but made one struct per
-value type and put rendering inside the input. Since the first draft,
-models v0.3.0 made `option.SelectOption` the interface UI packages consume
-(models ADR 0006), errors fixed its key convention (`errors.<area>.<name>`),
-and handlers moved admin handlers to `net/http`.
+forms. Since the first draft, models v0.3.0 made `option.SelectOption` the
+interface UI packages consume (models ADR 0006), errors fixed its key
+convention (`errors.<area>.<name>`), and handlers moved admin handlers to
+`net/http`.
 
 ## Options
 
 1. **Code generation** from a schema or struct tags. Rejected by epistemer:
    no generator, no struct tags.
-2. **One struct per value type** with its own rule methods (the abandoned
-   rewrite). Rules compile on the right types only, but the API doubles for
-   optional values and grows per type.
+2. **One struct per value type** with its own rule methods. Rules compile on
+   the right types only, but the API doubles for optional values and grows per
+   type.
 3. **One generic `Field[T]`** registered on a form at declaration, with
    typed rule values (`rule.Rule[T]`), presence as state, a conversion
    chain changed with generic methods (`As[U]`, Go 1.27), conditions as

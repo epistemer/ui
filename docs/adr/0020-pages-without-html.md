@@ -9,10 +9,9 @@
 
 ## Context
 
-An app built on ui was found with over a thousand hand-written HTML elements
-in its pages. A third of them had a ui component the page ignored. The rest
-had none: ui rendered a form's fields but not the form, a listing's table but
-not a record's few rows, and had no plain paragraph. ui's own toy shop wrote
+A page of an app built on ui still needed HTML elements of its own. ui
+rendered a form's fields but not the form, a listing's table but not a
+record's few rows, and had no plain paragraph. ui's own toy shop wrote
 `<form>` and `<h2>` by hand, so an app that copied it did the same.
 
 epistemer's bar is not fewer tags but a page that reads as a declaration, so
@@ -34,8 +33,8 @@ declares actions.
 For the rows alone: a flag on `Page` would need an address and a query it
 doesn't have, so `Rows` is its own renderer over the same cells.
 
-For `Serve`: every list handler had the same fourteen lines, and leaving out
-one (the rejected export, the 422) is a bug nobody sees.
+For `Serve`: every list handler needs the same lines, and leaving out one (the
+rejected export, the 422) is a bug nobody sees.
 
 ## Decision
 

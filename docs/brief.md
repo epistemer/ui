@@ -317,27 +317,27 @@ render is not an error, because placements may be conditional.
 
 ### 7.2 Why strict
 
-zp's slots taught three things.
+Looser slots go wrong in three ways.
 
-- **Loose content became the fallback of every empty slot.** One component
-  put a row's cells beside an actions slot, so a row without actions showed
-  its cells a second time inside its actions menu.
-- **Each placement re-ran the caller's whole block.** A component with three
-  slots ran it three times.
-- **A fill that rendered only white space brought the fallback back,** so a
-  caller could not remove a default.
+- **Loose content becomes the fallback of every empty slot.** A component
+  that takes a row's cells beside an actions slot would show the cells a
+  second time inside the actions menu of a row without actions.
+- **Each placement re-runs the caller's whole block.** A component with three
+  slots runs it three times.
+- **A fill that renders only white space brings the fallback back,** so a
+  caller can't remove a default.
 
-**On `NewSlot(v)`.** Of zp's 13 slots, 8 carried no value and 4 carried a
-value computed during the render, so a default would be a dummy that only
-names the type. `NewSlot()` takes no type at all, and a slot that passes a
-value names its type once, `NewSlotOf[T]()`. Placing a valued slot without
-its value does not compile.
+**On `NewSlot(v)`.** Most slots carry no value, and most others carry one
+computed during the render, so a default would be a dummy that only names the
+type. `NewSlot()` takes no type at all, and a slot that passes a value names
+its type once, `NewSlotOf[T]()`. Placing a valued slot without its value does
+not compile.
 
 ## 8. Decisions and risks
 
 | # | Question | Decision | What reversing it costs |
 |---|---|---|---|
-| 1 | How does a caller fill a slot? | Bare, `@shop.CartBody { ... }`: callers outnumber components, with 141 fills against 13 slots in zp | `.Fill()` on both slot types, written by every caller |
+| 1 | How does a caller fill a slot? | Bare, `@shop.CartBody { ... }`: callers outnumber components many times over | `.Fill()` on both slot types, written by every caller |
 | 2 | Does a fill that renders nothing keep the fallback? | No, a fill always wins (rule 3) | Each placement buffers its fill to test it for content, against K5 |
 | 3 | Is a listed slot that is never placed an error? | No, placements may be conditional | Components must place every listed slot on every render |
 | 4 | What does `Get` do outside a scope? | It panics | A fresh id on each call, which makes broken references silent |
@@ -363,8 +363,8 @@ Applied on 2026-11-21, after checking the draft against neozp as it stands:
 - **Module.** Forms joins this module as `ui/forms` instead of its own
   repository (epistemer, 2026-11-21), so the module starts at Go 1.27 rather
   than moving to it later, and CI runs Go 1.27 only.
-- **v1.0.0's gate.** The draft waited for zp's pages to run on the ui
-  packages. Moving zp onto neozp is out of neozp's scope (2026-11-16), so
+- **v1.0.0's gate.** The draft waited for an existing app to run on the ui
+  packages. Moving an existing app onto neozp is out of scope (2026-11-16), so
   v1.0.0 is gated on neozp alone (roadmap).
 - **Panic risk.** The draft said the HTTP server turns a panic into a 500.
   It doesn't (§8).

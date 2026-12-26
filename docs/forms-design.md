@@ -14,32 +14,32 @@ This document specifies the public API of forms, github.com/epistemer/ui/forms, 
 
 - HTML widgets, CSS and client scripts. Those belong to ui/inputs, which imports forms.
 - Tables, filters and bulk actions. They will consume forms later.
-- Moving zp's pages onto it.
+- Moving an existing app onto it.
 - Code generation. This design needs none (section 3).
 
-## 2. Background: what this replaces
+## 2. Background: the flaws this removes
 
-zp's forms have five design flaws that no implementation fix can remove; this API exists to remove them. Everything else wrong with them is either a consequence of these or an implementation detail.
+Form code in a server-rendered app tends to grow five design flaws that no implementation fix can remove; this API exists to rule them out. Most other trouble with forms is either a consequence of these or an implementation detail.
 
-**zp's system, in three places.**
+**The usual shape, in three places.**
 
-- A validator whose fluent chain binds from the request, runs rules and returns one error, in one call per field.
-- Per page, a result struct, a Validate method built from those chains and returning a map of errors keyed by field name, and a form data literal that declares every field again for rendering, as a slice of any. There are 32 such Validate methods.
-- Widgets and client scripts that read those literals.
+- A validator whose fluent chain binds from the request, runs rules and returns an error, in one call per field.
+- Per page, a struct for the result, a function that builds it from those chains, and a second declaration of every field for rendering.
+- Widgets and client scripts that read that second declaration.
 
 **The five flaws.**
 
-|  | Flaw | Evidence in zp | What the new API must guarantee |
+|  | Flaw | What it leads to | What the new API must guarantee |
 |---|---|---|---|
-| A | The chain executes; it does not describe. A field exists only during a POST. | Every field is declared three times (struct field, chain, widget), linked by a string literal. Required-ness is stated three ways (236 occurrences of the widget's flag alone). Create and edit pages duplicate each other. | A field is declared once, as a value that can bind, validate and be rendered. |
-| B | Every rule exists on every type. | A generic validator gives a bool a maximum size and a date a URL check. Both compile and do nothing: the type switch has no matching case. Optional values are skipped by a reflection nil check in each rule. | A rule that does not apply to a field's type fails to compile. Optionality is handled once. |
-| C | No codec. Values are strings at both ends. | Parsing lives in the binder, formatting at each call site. Enums have no binder: structs carry the enum as a string, and 27 custom rules only check that it is valid. | One codec per field owns both parse and format. Enums and domain types are first-class. |
-| D | Cross-field conditions are written twice, in two languages. | Visibility is a dependency graph for the client (46 graphs, keyed by field-name strings). The same condition is rewritten as a server closure: 53 of 109 custom rules read another field, and depend on statement order. In one form, one field's condition names a constant of another enum than its siblings', and nothing catches it. | One condition value, typed against the field it reads, drives both server validation and client visibility. |
-| E | Compound fields are not forms. | Field sets post client-built JSON in a hidden input. The client coerces numeric strings through a JavaScript Number before they reach a decimal. Sub-field names must match Go JSON tags. Sub-fields carry no value and no error; the group reports one opaque error. Children are a slice of any, and each container's type switch accepts a different subset. | A group is a form. Sub-fields bind, validate and report errors like any field. No any in the public API. |
+| A | The chain executes; it does not describe. A field exists only during a POST. | Every field is declared again for the struct, the chain and the widget, linked by a string literal. Required-ness is stated in each. Create and edit pages duplicate each other. | A field is declared once, as a value that can bind, validate and be rendered. |
+| B | Every rule exists on every type. | A generic validator can give a bool a maximum size and a date a URL check. Both compile and do nothing. Each rule has to skip optional values on its own. | A rule that does not apply to a field's type fails to compile. Optionality is handled once. |
+| C | No codec. Values are strings at both ends. | Parsing lives in one place and formatting in another. An enum travels as a string, so a custom rule must check that it is valid. | One codec per field owns both parse and format. Enums and domain types are first-class. |
+| D | Cross-field conditions are written twice, in two languages. | Visibility is data for the client, keyed by field-name strings. The same condition is written again on the server and depends on statement order. A condition that names a constant of the wrong enum is caught by nothing. | One condition value, typed against the field it reads, drives both server validation and client visibility. |
+| E | Compound fields are not forms. | A group posts client-built JSON in a hidden input. A numeric string can pass through a JavaScript Number before it reaches a decimal. Sub-fields carry no value and no error; the group reports one opaque error. | A group is a form. Sub-fields bind, validate and report errors like any field. No any in the public API. |
 
-**Not design flaws.** Parsing the request body repeatedly, twenty copy-pasted binders, 30-line type switches and coupling to a web framework are implementation problems. They disappear in a rewrite but do not shape the API. The manual model-to-form mapping in edit handlers is typed and compiler-checked, and stays.
+**Not design flaws.** Parsing the request body more than once, repeated binders, long type switches and coupling to a web framework are implementation problems. They do not shape the API. The manual model-to-form mapping in edit handlers is typed and compiler-checked, and stays.
 
-**The abandoned rewrite.** A rewrite in zp aimed correctly at A, C and E. It failed on B: it made one struct per value type, each with its own rule methods, which produced ten pairs of value and pointer files (two of them 3,155 near-identical lines). It never addressed D, and it put rendering inside the input. After 129 commits one test page used it.
+**The alternative turned down.** One struct per value type, each with its own rule methods, answers B by doubling the API: every type needs a value and a pointer variant that are nearly the same. It does not address D.
 
 ## 3. Decisions and invariants
 
@@ -203,7 +203,7 @@ type EnumValue interface {
 ```
 
 - **Names** match [a-z][a-z0-9_]*. Dots and brackets are reserved for paths (section 8). A bad or duplicate name panics.
-- **Enum** fits what neozp already generates: every enum value of an app's models is an option.SelectOption (models' Label() and Value(), A3), and sqlc's All<Type>Values() gives the typed slice. Enum rejects a value outside values and supplies the field's options. sqlc's Valid() is not required: the membership check already rejects anything else. This removes zp's string-typed enum fields and the 27 custom rules that only checked validity.
+- **Enum** fits what neozp already generates: every enum value of an app's models is an option.SelectOption (models' Label() and Value(), A3), and sqlc's All<Type>Values() gives the typed slice. Enum rejects a value outside values and supplies the field's options. sqlc's Valid() is not required: the membership check already rejects anything else. So no enum field is a string, and no custom rule only checks validity.
 - **Parsed** covers any type with text marshalling, including decimal.Decimal, without forms importing it. An application wraps it once: func Decimal(f *forms.Form, name string) *forms.Field[decimal.Decimal].
 - **Int returns Field[int]** on purpose: rule.Min(0) then infers int from the untyped constant. For other widths write the type once: f.Number[int64]("id").Is(rule.Min[int64](1)).
 
@@ -211,7 +211,7 @@ type EnumValue interface {
 
 ### 5.2 Presence
 
-A field is present or absent after Bind. This replaces the pointer variants of zp's validator and of its abandoned rewrite.
+A field is present or absent after Bind. No type needs a pointer variant for an optional value.
 
 | Constructor | Absent when |
 |---|---|
@@ -328,7 +328,7 @@ The constraint of each constructor is what makes misuse a compile error.
 | *multipart.FileHeader | MinSize(bytes), MaxSize(bytes), ContentType(types...) |
 | []T | MinItems(n), MaxItems(n), Each(rules...) which lifts Rule[T] to Rule[[]T] |
 
-zp overloads MinSize and MaxSize for string length and file size, and MinLen for slices. Here each name has one meaning and one type.
+Each name has one meaning and one type: MinLen is for text, MinSize for a file, MinItems for a slice.
 
 ### 6.3 Errors
 
@@ -347,7 +347,7 @@ A form that wants its own wording overrides it: rule.MaxLen(255).Err(ErrStoreNam
 
 Keys follow errors' convention (its D11), errors.<area>.<name>: errors.forms.rule.<name> for the catalogue and errors.forms.<name> for the errors forms itself declares (section 9), so rule.ErrMinItems and forms.ErrMinItems never share a key. Keys are permanent: renaming one orphans its translations.
 
-This differs from the example first approved, .Is(rule.Max(255, err)), where the error is a parameter. zp declares 10 to 25 untranslated errors.New values per form only to feed those parameters. Defaults remove them, and the messages are translatable because their keys are i18n keys. epistemer confirmed the defaults on 2026-11-21.
+This differs from the example first approved, .Is(rule.Max(255, err)), where the error is a parameter. With a parameter, every form declares its own errors only to feed the rules. Defaults remove them, and the messages are translatable because their keys are i18n keys. epistemer confirmed the defaults on 2026-11-21.
 
 ### 6.4 Custom rules
 
@@ -409,8 +409,8 @@ f.Fixed = f.Parsed[decimal.Decimal]("fixed").
 	Is(rule.AtLeast(decimal.Zero), rule.AtMost(ten))
 ```
 
-- **Required plus When is a conditional requirement.** This one line replaces a rules.DependencyGraph entry and a server closure of the form if r.TypeString == "fixed" && d == nil { return err }.
-- **Eq takes a T.** f.Type.Eq(models.DiscountBasePercentage) on a Field[models.PromotionType] does not compile. zp's string-keyed version of that mistake did.
+- **Required plus When is a conditional requirement.** This one line stands for a rule of visibility on the client and a check on the server.
+- **Eq takes a T.** f.Type.Eq(models.DiscountBasePercentage) on a Field[models.PromotionType] does not compile. With conditions keyed by strings, that mistake would.
 - **An inactive field is cleared on the server:** its value, submitted text and error are dropped, its rules do not run, and Value() returns the zero value. A hidden input's stale value cannot reach the handler.
 - **On the client** the widget hides and disables an inactive field. That behaviour belongs to ui.
 
@@ -424,7 +424,7 @@ f.Fixed = f.Parsed[decimal.Decimal]("fixed").
 
 ### 7.3 Wire format
 
-Keep zp's wire format, so its client evaluator can move to ui/inputs with few changes.
+A condition is a small JSON tree, so the client's evaluator in ui/inputs stays small.
 
 ```go
 {"typ":"c","k":"type","op":"eq","v":"fixed"}
@@ -434,7 +434,7 @@ Keep zp's wire format, so its client evaluator can move to ui/inputs with few ch
 - k is the field's full wire path (section 8).
 - In is written as an or of eq nodes.
 - Filled adds one operator, {"typ":"c","k":"...","op":"filled"}.
-- zp's gt, lt, gte and lte are not in v0.1. Add them when a real form needs one.
+- The operators gt, lt, gte and lte are not in v0.1. Add them when a real form needs one.
 
 **Conformance vectors.** forms ships testdata/cond/*.json: each file holds a condition, a set of submitted values and the expected result. The Go evaluator is tested against them, and ui's client evaluator must pass the same files. This is the only guarantee that the two evaluators agree.
 
@@ -527,7 +527,7 @@ func newConstraint(g *forms.Form) *ConstraintForm {
 }
 ```
 
-Each item has its own handles, so each item's conditions read that item's type. This replaces the per-item dependency graphs of zp's JSON input.
+Each item has its own handles, so each item's conditions read that item's type. No item needs a dependency graph of its own.
 
 ### 8.5 From sub-form to domain type
 
@@ -573,11 +573,11 @@ func (f *Form) Errors() iter.Seq[*FieldError]
 - errors.T(ctx, field.Err()) gives the translated text for one field. This is what a widget prints.
 - errors.All(form.Err()) yields one message per failing node, because Err is a join and FieldError unwraps.
 - errors.Is(form.Err(), rule.ErrMaxLen) works, which makes tests direct.
-- errors.KindOf(form.Err()) is Invalid, whose status is 400. Re-rendering the form with that status or another (zp answers 422) is the handler's choice; whether htmx swaps the response is ui/inputs' concern.
+- errors.KindOf(form.Err()) is Invalid, whose status is 400. Re-rendering the form with that status or another, such as 422, is the handler's choice; whether htmx swaps the response is ui/inputs' concern.
 
 **Undeclared errors.** A custom rule should return an errors declaration. If it returns a plain errors.New, the errors package shows its generic message to the user. Do not work around that inside forms: the generic message is the signal that a declaration is missing.
 
-**Service-layer errors.** After a successful Validate, a handler that gets an error from the service calls f.Fail(err) for a general failure or f.Name.Fail(err) when the error is about one field, then renders the form again. This replaces the separate err error parameter that every zp page template takes.
+**Service-layer errors.** After a successful Validate, a handler that gets an error from the service calls f.Fail(err) for a general failure or f.Name.Fail(err) when the error is about one field, then renders the form again. A page template takes no error parameter of its own.
 
 ## 10. Rendering contract
 
@@ -640,10 +640,10 @@ Input subtypes such as email, url and tel are not kinds. The rules Email(), URL(
 
 This is a recommendation for the next package, stated here because it shaped the contract.
 
-- **Typed widget calls in templates.** inputs.Date(f *forms.Field[time.Time]) and inputs.Select[T any](f *forms.Field[T]) take the typed handle and read its Control(). A date widget on a text field does not compile. Layout stays in the template, where zp hard-codes it in a type switch.
+- **Typed widget calls in templates.** inputs.Date(f *forms.Field[time.Time]) and inputs.Select[T any](f *forms.Field[T]) take the typed handle and read its Control(). A date widget on a text field does not compile. Layout stays in the template, not in a type switch.
 - **An automatic renderer.** inputs.Auto(f *forms.Form) walks Controls() and switches on Kind. Table filters and bulk-action forms in view need this. Because Kind is closed, the switch can be tested for exhaustiveness.
 
-Neither needs a type switch on any, which zp's form data struct forces today.
+Neither needs a type switch on any.
 
 ### 10.3 What Control deliberately lacks
 
@@ -655,11 +655,11 @@ Neither needs a type switch on any, which zp's form data struct forces today.
 
 ## 11. Worked examples
 
-Two forms of the toy shop, shaped like real forms of zp: one form serving create and edit, and one with conditions, a group and a list. Both must compile in examples/shop as part of the acceptance tests (section 13). Model and enum names are those models would generate for the shop's schema; handlers are written as handlers' admin handlers, with //h: directives and its generated URL builders.
+Two forms of the toy shop: one form serving create and edit, and one with conditions, a group and a list. Both must compile in examples/shop as part of the acceptance tests (section 13). Model and enum names are those models would generate for the shop's schema; handlers are written as handlers' admin handlers, with //h: directives and its generated URL builders.
 
 ### 11.1 Store: one form for create and edit
 
-In zp, a form like this is two result structs, two Validate methods and two form data literals that differ in three lines.
+Written without a form layer, a pair of pages like this holds two result structs, two validation functions and two lists of fields to render, nearly the same.
 
 ```go
 type StoreForm struct {
@@ -742,13 +742,13 @@ func (h *H) StoreEdit(w http.ResponseWriter, r *http.Request, id int64) error {
 
 h.invalid is the application's own helper: it writes the status the app chose for a form that failed (400 from errors.Invalid, or 422) and renders the page.
 
-What is gone: both result structs, both Validate methods, ten errors.New values per page, every lookup of an error by field name, every IsRequired: true, and the string round trip of the enum.
+What it does without: a result struct and a validation function per page, errors declared per page, a lookup of an error by field name, a second statement of required-ness, and the string round trip of the enum.
 
 What remains on purpose: the edit handler still copies model fields into the form by hand. That mapping is typed, and removing it would need reflection or codegen.
 
 ### 11.2 Promotion: conditions, a group and a list
 
-The shape of zp's largest form (505 lines of template): a type enum decides which of several fields and groups apply, and a list of constraints whose own fields depend on each item's type.
+The hardest shape the API must carry: a type enum decides which of several fields and groups apply, and a list of constraints whose own fields depend on each item's type.
 
 ```go
 type PromotionForm struct {
@@ -812,18 +812,14 @@ constraints[0].max_amount=5000
 
 If a stale percentage.value arrives with it, the group is inactive, so the value is cleared and f.Percentage.Active() is false.
 
-What is gone, against zp's form of this shape: 26 errors.New values, the result struct, a 110-line Validate method, a 300-line form data literal, three dependency graphs, the JSON hidden inputs and the validity methods that could only say yes or no.
+What it does without: errors declared for this form alone, a result struct, a long validation function, a second list of the fields for rendering, dependency graphs, JSON in hidden inputs, and checks of a group that can only say yes or no.
 
-## 12. What to take from zp
+## 12. What the build starts from
 
-zp and its abandoned rewrite of the validator are private and read-only references for behaviour. Take data, test cases and one wire format; take no architecture. The guide to which files hold what is kept outside this public repository, in the maintainers' notes. In short:
-
-- **Data:** the regular expressions and tables behind Email, Phone, PostCode, CountryCode and CurrencyCode, choosing the more complete copy where the two sources differ.
-- **Test cases:** the validator's and the rewrite's table tests (binding edge cases, enums, files, nested binding, optional strings), rewritten against this API.
-- **Wire format:** the JSON shape of conditions (section 7.3); the conformance vectors are derived from zp's client evaluator.
-- **Ideas the rewrite got right:** a field object that owns its value and error; a source abstraction that parses once; a nested form that binds and validates recursively; a rule catalogue broad enough that custom rules are rare.
-
-Names, paths and identifiers from zp do not enter this repository.
+- **Data:** the regular expressions and tables behind Email, Phone, PostCode, CountryCode and CurrencyCode.
+- **Test cases:** table tests for binding edge cases, enums, files, nested binding and optional strings, written against this API.
+- **Wire format:** the JSON shape of conditions (section 7.3), with conformance vectors for the client's evaluator.
+- **Ideas:** a field object that owns its value and error; a source abstraction that parses once; a nested form that binds and validates recursively; a rule catalogue broad enough that custom rules are rare.
 
 ## 13. Build order and acceptance tests
 
@@ -842,7 +838,7 @@ Forms is built in the roadmap's milestones F1 to F6 (docs/roadmap.md), after the
    - f.Bool("b").Is(rule.MaxLen(5)) fails to compile.
 
    Where one fails, apply the fallback in section 5.1 and record it.
-3. **forms/rule** (F1). Rule[T], New, Err, Check, Attrs, the catalogue in section 6.2 and its default errors. Table tests from the salvaged cases.
+3. **forms/rule** (F1). Rule[T], New, Err, Check, Attrs, the catalogue in section 6.2 and its default errors. Table tests from the cases of section 12.
 4. **Core** (F2). Form, Field[T], Source, the non-generic constructors, presence, Required, Is, Set, Value, Ptr, Bind, Validate, Submit, FieldError. Done when the store example passes.
 5. **Conversion** (F3). Conv, As, Enum, Parsed, Number, Options.
 6. **Conditions** (F4). Cond, When, evaluation, cycle detection, JSON, the conformance vectors.
@@ -867,7 +863,7 @@ Forms is built in the roadmap's milestones F1 to F6 (docs/roadmap.md), after the
 
 ### 13.3 Working rules
 
-- zp is read-only and private. Read it for behaviour; write only in this repository, and keep zp's names out of it.
+- This repository is public: examples and tests use a toy shop, never a private app's names or details.
 - Do not add a generator, a genx.meta.yaml or struct tags.
 - When the compiler forces a signature to change, keep the invariants in section 3, log the change with its reason, and amend interface.md.
 
@@ -877,12 +873,12 @@ The first draft listed nine choices made without epistemer's explicit decision. 
 
 | # | Question | Decision | What reversing it costs |
 |---|---|---|---|
-| 1 | Do rules carry built-in errors, or is the error always a parameter as in .Is(rule.Max(255, err))? | Built-in, overridable with .Err(err) (section 6.3). epistemer | Every catalogue constructor gains an err parameter and every form declares its own errors, as zp does |
+| 1 | Do rules carry built-in errors, or is the error always a parameter as in .Is(rule.Max(255, err))? | Built-in, overridable with .Err(err) (section 6.3). epistemer | Every catalogue constructor gains an err parameter and every form declares its own errors |
 | 2 | How do nested fields travel? | Path names such as constraints[0].type (section 8.1) | Client-built JSON in a hidden input needs a JSON Source and brings back number coercion in the browser |
 | 3 | Is text trimmed? | Yes, with .Raw() to opt out (section 5.2) | One line per constructor |
 | 4 | What does Int return? | Field[int], so rule.Min(0) infers (section 5.1). sqlc's integer columns are int32 and int64, so a field set from a model uses Number[int32] or Number[int64] | Field[int64] matches sqlc's ids but needs rule.Min[int64](0) everywhere |
 | 5 | One error per field, or all of them? | One: the first failure (section 9) | Err() on a field becomes a join and widgets print a list |
-| 6 | Do database rules run when another field has already failed? | Yes. Only the failing field short-circuits, as in zp | A two-pass Validate that runs context rules only when every cheap rule passed |
+| 6 | Do database rules run when another field has already failed? | Yes. Only the failing field short-circuits | A two-pass Validate that runs context rules only when every cheap rule passed |
 | 7 | In which location are dates and times parsed? | UTC. Nothing in neozp carries a time zone yet. Revised by epistemer on 2026-12-10: `Date` stays UTC; `Time` takes a location when the form is declared, UTC if none (`TimeIn`, amendment A15) | A location parameter on Time and Date, or one read from the context |
 | 8 | Is rule a subpackage or its own module? | Subpackage ui/forms/rule (section 3) | A module of its own |
 | 9 | Do conditions need gt, lt, gte, lte? | Not in v0.1 (section 7.3) | Four more builders and four more operators in the client evaluator |
@@ -901,5 +897,5 @@ Applied on 2026-11-21, after checking the draft of 2026-11-16 against neozp as i
 - **Handlers.** The examples use handlers' net/http admin handlers, //h: directives and generated URL builders instead of echo.
 - **auth.** CSRF is auth's (no token on a form, auth D13); a password rule can delegate to Auth.CheckPassword (section 6.4).
 - **Labels.** formstest checks that every control has a label of its own (section 13.2).
-- **Public repository.** zp's file names, identifiers and the salvage guide's paths are out of the document; the worked examples use the toy shop (sections 11, 12).
+- **Examples.** The worked examples use the toy shop (section 11).
 - **Dropped** the JSON source (section 14).
