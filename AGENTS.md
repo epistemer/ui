@@ -40,9 +40,9 @@ this module.
 - The kernel imports templ and the standard library only. `ui/forms` imports
   no templ, no web framework and no decimal library; its public API has no
   `any`. Invariants K1–K8 (brief) and I1–I10 (forms design) are fixed.
-- zp (`/home/epistemer/zp`) is private and read-only. Keep its names out of
-  this repository, which is public: examples and tests use a toy shop. zp's
-  own issues are out of scope, and no release waits on moving zp.
+- This repository is public: examples and tests use a toy shop, never a
+  private app's names or details. Moving an existing app onto neozp is out of
+  scope, and no release waits on it.
 - Every working session adds an entry to docs/status.md.
 - Generate templ from the repository root, with the version in go.mod:
   `go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate`. Never use
@@ -50,7 +50,7 @@ this module.
   templ runs, and CI's drift check runs from the root. templ also skips a
   generated file that is newer than its source, so after a `-path` run,
   touch the `.templ` files before generating again.
-- v0.7.0 (htmz, remote sources, tables as zp, zp's other gaps) is
+- v0.7.0 (htmz, remote sources, tables as one form, the other gaps) is
   amendment A11, [docs/w-interface.md](docs/w-interface.md), locked by
   epistemer on 2026-11-29 (ADRs 0016–0017); milestones W1–W5 build it.
   ui serves and assumes htmz (`github.com/epistemer/htmz/embed`).

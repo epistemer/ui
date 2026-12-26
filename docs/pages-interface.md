@@ -37,7 +37,7 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 ```
 
 ```templ
-@components.Form(savePartner.To(adminroutes.PartnerNewSubmit()), f.Form).Cancel(adminroutes.Partners())
+@components.Form(saveSupplier.To(adminroutes.SupplierNewSubmit()), f.Form).Cancel(adminroutes.Suppliers())
 ```
 
 - It writes the `<form>`, the form's own error (`f.Control().Err()`: what `Fail`

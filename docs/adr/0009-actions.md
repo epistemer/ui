@@ -14,12 +14,11 @@ The first lock of the visual packages has no `Action` type
 found that a confirmation needs none: it is an attribute on whatever
 starts the action. "Described once, placed anywhere" was left for D7.
 
-What changed is permissions. The record of zp
-([server-state-design.md](../server-state-design.md) §1) shows about 100
-action call sites over 13 components, none of which knows who is asking:
-every user saw every button. It also shows that a state rule written once
-and called from both the row and the service was the only kind that never
-disagreed with itself.
+What changed is permissions. The needs
+([server-state-design.md](../server-state-design.md) §1) say that an action
+must know who is asking: a button that is only a template call shows to
+everybody. They also say that a state rule is written once and called from
+both the row and the service, since two copies come to disagree.
 
 Once whether an action shows depends on the request, there is logic, and
 visual-design §2.4 says logic splits from the view where there is logic.
@@ -30,9 +29,9 @@ knows nothing of the UI and may yield no action at all.
 
 For the layer:
 
-1. **No type; a page writes `if` around each button.** What zp did. Every
-   page repeats the check, and nothing can test a page's actions without
-   rendering it.
+1. **No type; a page writes `if` around each button.** Every page
+   repeats the check, and nothing can test a page's actions without rendering
+   it.
 2. **A logic package, `ui/actions`:** declare an action once, bind it to a
    subject's link, resolve the set against the request, and describe each
    as an item a placement renders.
@@ -41,7 +40,7 @@ For where the permission comes from:
 
 a. **Declared on the action** (`Needs(permission)`). The permission is
    then written on the route and again on the action, and the two can
-   drift apart, which is zp's duplicated state rule in a new place.
+   drift apart, as two copies of a state rule do.
 b. **From the action's route.** The link an action is bound to belongs to
    a route, and the route's guard is asked. Shown and allowed are one
    fact.
@@ -70,8 +69,8 @@ Option 2 with b.
 ## Consequences
 
 - A page's actions can be tested without HTML (`actionstest`).
-- The 13 components of the record become two placements and a bulk bar,
-  all reading the same items.
+- Two placements and a bulk bar cover every action, all reading the same
+  items.
 - An app must set the gate, one middleware. Forgetting it fails loudly.
 - The gate can't know a route's freshness requirement, so an action that
   needs a recent proof shows, and the route answers with auth's error.
