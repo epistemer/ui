@@ -30,11 +30,11 @@ func TestNeutralTokensReadOnEverySurface(t *testing.T) {
 	}
 }
 
-// fills covers the defaults, zp's lime brand, and the extremes an admin
+// fills covers the defaults, a bright lime, and the extremes an admin
 // might pick.
 var fills = []string{
 	"#2f5bd3", "#c62828", "#f2b01e", "#1e8a4c", "#0f7c9e", // defaults
-	"#b4f601", // a lime that only works as a fill
+	"#aaee11", // a lime that only works as a fill
 	"#ffffff", "#000000", "#808080", "#ffff00", "#0000ff", "#ff00ff",
 	"#f6f7f9", "#0f1115", // the surfaces themselves
 }
@@ -70,9 +70,9 @@ func TestDefaultAccentsCarryText(t *testing.T) {
 }
 
 func TestDerivedTextStaysNearTheFill(t *testing.T) {
-	// The lime brand: unreadable as text on white, so the text colour is
+	// A bright lime: unreadable as text on white, so the text colour is
 	// a darker lime, not a different colour.
-	lime := mustHex("#b4f601")
+	lime := mustHex("#aaee11")
 	p := derive(lime, schemeLight)
 	if p.Text == lime {
 		t.Fatal("lime on white was accepted as text")

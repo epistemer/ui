@@ -649,7 +649,7 @@ func toastInApp() templ.Component {
 	})
 }
 
-// zp's other gaps (A11 §6.1): a collapsible section, the locale menu, and
+// The other gaps (A11 §6.1): a collapsible section, the locale menu, and
 // the account menu, which is a Menu with an Avatar, not a component.
 func appGaps() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
