@@ -7,6 +7,16 @@ All notable changes to this module. The format follows
 ## [Unreleased]
 
 ### Added
+
+- `Table.Only(link, c.State.Is(v), ...)`: a link to the table's page with its
+  filters set, from questions to its own columns instead of parameters written
+  as text. The link stays what it is, so the gate still knows its route, and a
+  filter that the page can't show panics (amendment A29,
+  [filtered-link-interface.md](docs/filtered-link-interface.md)).
+
+### Changed
+
+- models v0.9.0 is required, which has `column.Only` (its A14).
 - `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
   a `Dialog` action opens, in the action dialog when the request loads into it
   and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
