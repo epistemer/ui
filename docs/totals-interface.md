@@ -12,7 +12,7 @@ func (v tables.View[R]) Totals(sum R) tables.View[R]
 ```
 
 ```go
-tables.Col(c.Fees).Amount(money).Total()      // this column has a total
+tables.Col(c.Total).Amount(money).Total()     // this column has a total
 
 view := st.Page(rows, n).Totals(sum)          // sum is a row of the same type
 ```

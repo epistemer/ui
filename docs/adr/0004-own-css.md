@@ -5,18 +5,18 @@
 | Status | Accepted |
 | Date | 2026-11-22 |
 | Roadmap item | D2 |
-| Deciders | epistemer decided to ship ui's own CSS with no Tailwind or Flowbite (2026-11-21); Claude, as owner, proposed how it is organised |
+| Deciders | epistemer decided to ship ui's own CSS with no CSS framework (2026-11-21); Claude, as owner, proposed how it is organised |
 
 ## Context
 
 The visual packages (icons, elements, inputs, components, layout) need
-styles. zp's show what to avoid ([ui-inventory.md](../ui-inventory.md)):
-- colours are compiled into a Tailwind config, so nothing can be themed while
-  the app runs;
-- raw palette classes outnumber semantic ones five to one;
-- dark mode is a second copy of every colour;
-- variants are copied class strings;
-- every style change goes through a Node build.
+styles. What to avoid ([ui-inventory.md](../ui-inventory.md)):
+- colours compiled into a build's config, so nothing can be themed while the
+  app runs;
+- raw palette classes where a semantic role belongs;
+- dark mode as a second copy of every colour;
+- variants as copied class strings;
+- a Node build behind every style change.
 
 The constraints:
 - ui is a Go module, and apps must not need Node to use it;
@@ -87,7 +87,7 @@ section.
     `light-dark()`, so each colour is written once.
   - The page follows the operating system unless the server renders
     `<html data-color-scheme="light">` or `"dark"` from the user's choice.
-    That is a cookie, as in zp, so no page flashes the wrong theme.
+    That is a cookie, so no page flashes the wrong theme.
   - `ui.tokens` maps the attribute to `color-scheme`. It is an attribute,
     not an inline style, because `style-src 'self'` would block an inline
     style.
@@ -182,7 +182,7 @@ section.
 - We maintain every rule ourselves.
 - The two checks (literal values, physical sides) need a small CSS scanner
   of our own in a test. Neither proves a page looks right: they rule out
-  the two mistakes zp's templates show most. Screenshots come with the
+  the two easiest mistakes to make. Screenshots come with the
   browser test job.
 - The fallbacks stay until each feature is Baseline widely available: popover
   about mid-2027, invoker commands about mid-2028, anchor positioning not

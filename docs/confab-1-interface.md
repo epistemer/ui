@@ -501,9 +501,8 @@ Answered by epistemer on 2026-11-24: every default.
   *Default:* the generator writes plain
   Go: one function per icon returning an `IconSpec`, which is a
   `templ.Component`, rendered by one shared `Render` (about 10,000
-  generated lines). *Alternative:* a `.templ` component per icon, as
-  zpui's tool wrote for Flowbite (about 100,000 generated lines, the same
-  markup).
+  generated lines). *Alternative:* a `.templ` component per icon (about
+  100,000 generated lines, the same markup).
 - **Q8. ⚠ The script's budget** (visual-interface §10: "budget 12 kB
   gzipped for all modules, measured in CI"). It was never measured in CI,
   and A6 and A7 took it past: the modules are 24.2 kB gzipped today

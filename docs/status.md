@@ -55,12 +55,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 ## 2026-12-23: a form that was read stays on the request
 
-- **Fixed:** `forms.FromRequest` read an urlencoded body and left nothing on the
-  request. Whatever looked at it later, with `r.ParseForm` or `r.PostFormValue`,
-  saw a blank form and no error. In an app, an action that asks who you are
-  again came back blank after the confirmation, and one whose fields are all
-  optional went through with none of them. `r.PostForm` holds the form now, as
-  `r.MultipartForm` did.
+- **Fixed:** `forms.FromRequest` read an urlencoded body and left nothing on
+  the request. Whatever looked at it later, with `r.ParseForm` or
+  `r.PostFormValue`, saw a blank form and no error. A form kept to be sent
+  again after a confirmation would come back blank, and one whose fields are
+  all optional would go through with none of them. `r.PostForm` holds the form
+  now, as `r.MultipartForm` did.
 - **How it got in:** the multipart branch keeps its form so that net/http
   removes the files, and nothing said that the other must keep its own. The
   reverse, a form that net/http parsed before ui, was found in D7.2 and has a
@@ -100,10 +100,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 ## 2026-12-22 — A26: a record's page, declared
 
 - **Claude's pick, then waiting on epistemer:** `components.FactsOf`, `Fact`,
-  `Facts`, `Section`, `AllowedLink` and `ActionTabs`, with the hook `tables.Column.Fact`
-  ([facts-interface.md](facts-interface.md)). An app's record pages found it:
-  each laid out its Card and rows by hand and asked the gate itself. It takes
-  a view's columns, not a table, so it isn't what ui#81 turned down.
+  `Facts`, `Section`, `AllowedLink` and `ActionTabs`, with the hook
+  `tables.Column.Fact` ([facts-interface.md](facts-interface.md)). Without
+  them, a record's page lays out its Card and rows by hand and asks the gate
+  itself. It takes a view's columns, not a table, so it isn't what ui#81 turned
+  down.
 - **Decided for epistemer, overturnable:** F1 to F4 there.
 - The toy shop's order has a view of its own now, with the note its list
   never showed. Its page changed: the section has a heading, the actions moved
@@ -143,7 +144,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 
 - **Landed:** `Filter()` on a hidden column of many values, with models' A12
   ([many-filter-interface.md](many-filter-interface.md)): a remote select for
-  ids, a select for an enum. An app's list pages found it: filters by a record
+  ids, a select for an enum. It is for a filter by a record
   that another table links to. The toy shop's orders filter by product.
 - **Decided by epistemer on 2026-12-23** ("The feature is welcomed"): it stays in
   ui. M1 to M4 there were decided for him. Such a column is
@@ -291,7 +292,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 ## 2026-12-22 — A18: long text
 
 - **Approved by epistemer** (2026-12-22, "Yes, all eight"), on the terms that
-  each piece is first checked against his own earlier app and what neozp has.
+  each piece is first checked against what neozp has.
 - **Landed:** `elements.Prose` ([pages-interface.md](pages-interface.md)
   §4A), with a story in two languages, and a customer's note on the toy
   shop's order page.
@@ -382,17 +383,17 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   Hebrew letters, since a golden keeps what a story shows.
 - No change to the exported API.
 
-## 2026-12-20 — A table row id with a hyphen (found by zaynpay R10)
+## 2026-12-20 — A table row id with a hyphen
 
-- A group's id in zaynpay is base64url and began with `-` one time in 64:
+- A base64url id begins with `-` one time in 64:
   `Table.RowID` kept hyphens, the id held `--`, and `components.Menu` refused
-  it, so the groups page answered 500 on that run. `RowID` now escapes a
+  it, so a page with such a row answered 500. `RowID` now escapes a
   hyphen of the key like any other byte. Postmortem: how it got in: the
   escape was written to keep ids readable, and every key of the tests was a
   number or an email; why nothing caught it: no test used a key a person
   didn't choose. The test now has a key that starts and holds hyphens, and
   fails without the fix (checked).
-- Next: tag v0.11.1; zaynpay takes it.
+- Next: tag v0.11.1.
 
 ## 2026-12-16: project skills for Claude and Gemini (docs and CI only)
 
@@ -439,8 +440,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   numbers, dates and times in fixed formats; an integer `Amount` needs
   `CSV`.
 - The toy shop's orders table exports, tested end to end.
-- Next: release in the next minor version; ZaynPay's reports move to
-  `CSVWriter`.
+- Next: release in the next minor version.
 
 ## 2026-12-11 — A15: `forms.TimeIn` (forms Q7)
 
@@ -543,7 +543,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   `ImageOf(…).Zoom()`.
 - **Next.** Tag `v0.7.0` and check the proxy.
 
-## 2026-11-29 — W4: zp's other gaps
+## 2026-11-29 — W4: the other gaps
 
 - **elements:**
   - `ID`;
@@ -637,7 +637,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   - ui's scripts are at 32.7 of 32.8 kB.
 - **Next.** W5: release v0.7.0.
 
-## 2026-11-29 — W3: tables as zp
+## 2026-11-29 — W3: tables as one form
 
 - **`tables`:**
   - `Bind` takes any size from 1 to the largest of `Sizes`, clamped;
@@ -707,7 +707,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   - without script, the dialog opens natively and Apply and the page
     buttons are GET submissions;
   - RTL and dark render correctly.
-- **Next.** W4: zp's other gaps.
+- **Next.** W4: the other gaps.
 
 ## 2026-11-29 — W2: remote sources
 
@@ -752,7 +752,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     the hash, and it loads); a data race in the seal (the same seal as
     `tables`, which catches use before declaration ends, not concurrent
     misuse).
-- **Next.** W3: tables as zp.
+- **Next.** W3: tables as one form.
 
 ## 2026-11-29 — W1: theme serves htmz
 
@@ -848,7 +848,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 **Next.** W0.3: the formal review of A11 (Gemini 4 Argon, High), then
 epistemer's lock. htmz's Z1 is already locked.
 
-## 2026-11-28 — v0.7.0 planned: htmz, remote sources, tables as zp
+## 2026-11-28 — v0.7.0 planned: htmz, remote sources, tables as one form
 
 - epistemer forked htmx 2.0.11 as `epistemer/htmz` and answered the
   board's "fork htmx v2? (H6, U2)" (neozp D8):
@@ -861,7 +861,7 @@ epistemer's lock. htmz's Z1 is already locked.
 - The remote select: epistemer's complaint is the search handler and
   `Labeler` per field. The answer is a source per record type that is the
   `Labeler` and serves its suggestions from a one-line handler.
-- zp read again (ui-inventory.md, addendum). epistemer put every group of
+- The inventory has an addendum (ui-inventory.md). epistemer put every group of
   gaps in, and reversed three locked decisions:
   - the combobox scrolls for more (R6);
   - table filters sit in a submitted dialog form, with the three-state
@@ -928,7 +928,7 @@ Then Confab.
 ## 2026-11-28 — A10 drafted: the command palette
 
 Docs only, for epistemer's lock. It follows neozp's decision of 2026-11-28
-(H5, neozp ADR 0002), taken after a review of zp's global search:
+(H5, neozp ADR 0002), taken after a review of what a global search needs:
 `//h:search` stays opt-in, a parameter names its source
 (`//h:param <name> from <key>`), and the glue is a nested ui module.
 
@@ -1254,8 +1254,8 @@ default changed with the spike.
 
 **Landed** (Claude), docs only:
 - [rich-inputs-design.md](rich-inputs-design.md), with ADRs 0011 (remote
-  select), 0012 (uploads) and 0013 (list fields). zp was read for needs
-  only (§1, counts and shapes).
+  select), 0012 (uploads) and 0013 (list fields). §1 lists
+  the needs.
 - Questions R1–R28, each with a default and an alternative (§9). The
   defaults that reverse accepted text, each named in its question:
   - R1 and R16 put the search link, the `Labeler` and the stored files on
@@ -1561,12 +1561,12 @@ gives up on purpose (ADR 0008); review 0008's allowance is superseded.
 
 ## 2026-11-22 — D7.1: the design of links, actions and tables
 
-A design session with epistemer: a reading of zp's server table and
+A design session with epistemer: the needs of a server table and its
 actions, a brainstorm, then the draft. No code.
 
 **Landed** (Claude):
-- [server-state-design.md](server-state-design.md): what the record of zp
-  asks for, links, `ui/actions`, `ui/tables`, filters as a form, the
+- [server-state-design.md](server-state-design.md): what the needs
+  are, links, `ui/actions`, `ui/tables`, filters as a form, the
   pager, selection and bulk actions, transport, accessibility, the two
   test kits, and the spike's list.
 - ADRs [0008](adr/0008-links.md) (an address is a link),
@@ -1575,7 +1575,7 @@ actions, a brainstorm, then the draft. No code.
   URL, one response).
 - The roadmap: D7 split into D7.1–D7.5, D8 for the second round, A5
   before V7, and the T milestones in outline.
-- The inventory's "keep: rows streamed over SSE" is withdrawn (ADR 0010).
+- The inventory's "rows streamed over SSE" is withdrawn (ADR 0010).
 
 **Decided by epistemer** (design §9): the permission comes from an
 action's route (S1); models generates each view's columns (S2), as a kind
@@ -1961,8 +1961,8 @@ finding 20). Most of the spike's choices hold. Four corrections go to D5:
 
 **Decided by epistemer (2026-11-21).** After a brainstorm on four axes
 (volume, atomic granularity, splitting logic from UI, a configurable
-theme), ui ships its own CSS, written in modern CSS, with no Tailwind and no
-Flowbite. Claude's reading of the other axes is in visual-design.md §2:
+theme), ui ships its own CSS, written in modern CSS, with no CSS
+framework. Claude's reading of the other axes is in visual-design.md §2:
 - coverage instead of volume;
 - layers with one dependency rule instead of atomic design's vocabulary;
 - splitting logic from the view only where there is logic;
@@ -2284,9 +2284,8 @@ defaults, and the whole catalogue of interface §6.2.
   (`forms/internal/hook.DateOnly`) through which forms makes them compare
   calendar dates on a Date field and emit date attributes (§9.4).
 - F1.2 was delegated to Gemini 3.8 Flash (High) in a worktree outside the
-  repository, about 229k tokens; zp's data was read from a scratch clone,
-  so zp itself stayed untouched. Claude reviewed it: correct, no private
-  names; Claude tightened the no-compile test so each case names the
+  repository, about 229k tokens. Claude reviewed it: correct;
+  Claude tightened the no-compile test so each case names the
   compiler error it expects.
 - F1.1's review (Gemini 3.8 Flash High, about 187k tokens; Argon still in
   cooldown): the date-only hook kept datetime attributes, errors showed the
@@ -2325,11 +2324,9 @@ against neozp as it stands:
   ADR 0006); error keys follow `errors.<area>.<name>`; the forms examples use
   handlers' `net/http` admin handlers instead of echo; the JSON source is
   dropped (handlers' API validates through oapi-codegen); the kernel's
-  v1.0.0 is no longer gated on zp; the kernel's claim that `net/http` turns
+  v1.0.0 is gated on neozp alone; the kernel's claim that `net/http` turns
   a panic into a 500 was wrong (it aborts the connection).
-- zp's file names and identifiers were removed from the forms design, which
-  is now public; the salvage guide to zp's files lives in the maintainers'
-  private notes.
+- The forms design's examples use the toy shop.
 
 **Decided by epistemer (2026-11-21).**
 

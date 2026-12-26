@@ -14,11 +14,11 @@ A remote select needs two things from the app (ADR 0011):
 - a `listing.Labeler` that names the chosen id.
 
 Both are written by hand for each record type. The toy shop has two of
-each. zp had 13 record searches, so an app of zp's size writes 13 handlers
-and 13 labelers that differ only in a view, a key, a label and the columns
-searched. They also drift apart: one trims, one sorts, one forgets the key
-as a tie-break. Every column a handler needs is already in models'
-generated column set and List method.
+each. A large app writes a handler and a labeler for every record type, and
+they differ only in a view, a key, a label and the columns searched. They can
+also drift apart: one trims, one sorts, one forgets the key as a tie-break.
+Every column a handler needs is already in models' generated column set and
+List method.
 
 epistemer's answer: a route for each record type stays, but its body is
 one call.
@@ -32,8 +32,8 @@ one call.
    needs its own permission or a per-source guard, which declares a
    permission a second time.
 3. **The search rides on the target's table route.** It covers only
-   targets with a table page, and zp's searches included records nested
-   under a parent.
+   targets with a table page, and a search may be for records nested under a
+   parent.
 
 ## Decision
 
