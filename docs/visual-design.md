@@ -31,7 +31,7 @@ lock (Q9).
 - charts;
 - a utility-class framework;
 - a JavaScript framework;
-- moving zp.
+- moving an existing app onto ui.
 
 ## 2. Principles
 
@@ -168,9 +168,9 @@ maths, no dependency) derives its partners:
 - **subtle colour:** a tint that keeps text-colour contrast.
 - **focus ring:** checked for 3:1 against both surfaces.
 
-zp's lime brand shows why this matters: it works as a fill under black text
-but is unreadable as text on white. With derivation, an admin can't pick an
-unreadable theme, and nobody has to reject the colour they chose.
+A bright fill shows why this matters: a yellow works under black text but is
+unreadable as text on white. With derivation, an admin can't pick an unreadable
+theme, and nobody has to reject the colour they chose.
 
 ## 5. Conventions every component follows
 
@@ -208,14 +208,14 @@ unreadable theme, and nobody has to reject the colour they chose.
   - amount: formatted text, with tabular numerals and isolated direction,
     so a currency stays in place in RTL.
 
-  Table cells and detail rows both use these, so the inventory's duplicated
-  renderers per kind (finding 3) don't come back.
+  Table cells and detail rows both use these, so no kind has two
+  renderers (the inventory's finding 3).
 - **Actions are described once and placed anywhere.** An action is a label,
   an optional icon, and what it does: follow a link, make an htmx request,
   submit a form, or open a dialog. A placement renders it as a toolbar
   button or a menu item. `Confirm(msg)` adds a question to any action,
-  answered by the one shared confirmation dialog (ADR 0005). This replaces
-  zp's 13 action components with two ideas (Q6).
+  answered by the one shared confirmation dialog (ADR 0005). Two ideas
+  stand in for a component per placement and effect (Q6).
   [server-state-design.md](server-state-design.md) §5 is that design:
   actions are a logic package, shown only when the request's guard admits
   their route (ADR 0009).
@@ -302,8 +302,8 @@ The others stand on their defaults until the D6 lock.
 | Q3 | Variants in markup | `class="ui-button" data-variant="outline" data-size="s"` | modifier classes (`ui-button ui-button--outline`) | decided 2026-11-22 |
 | Q4 | Which tokens can be overridden at run time, and where from | the five accent colours, the font families and the radius scale, as cfgx Mutable settings through `themeschema`; per tenant later | every token; a theme file per deployment, with no run-time changes | decided 2026-11-22 |
 | Q5 | ui's own text | ui declares i18n keys `ui.<package>.<name>` with English defaults, as errors does; a caller can pass its own text instead | callers pass every text, and ui declares nothing | default |
-| Q6 | Actions (§5) | one action description, placements, and `Confirm` answered by one shared dialog | separate components per placement (zp's shape) | default |
-| Q7 | Behaviour stack (ADR 0005) | native HTML, htmx and one ui script; Alpine and jQuery dropped | keep Alpine | decided 2026-11-22 |
+| Q6 | Actions (§5) | one action description, placements, and `Confirm` answered by one shared dialog | separate components per placement | default |
+| Q7 | Behaviour stack (ADR 0005) | native HTML, htmx and one ui script; no Alpine, no jQuery | Alpine for behaviour | decided 2026-11-22 |
 | Q8 | Catalogue (§8) | our own `ui/catalog`, stories in `internal/stories`, `cmd/catalog` | `templ/storybook` with Node | default |
 | Q9 | What the first lock (D6) covers | theme, icons, elements, the inputs the slice proves, dialog, confirmation, menu, navigation tabs, toasts, detail list, layout and catalog. Table, server table, pagination, filters, remote select and uploads wait for their own design | everything in §3 at once | default |
 
@@ -359,9 +359,9 @@ forms-backed field, Dialog, the shared confirmation and Menu (part 2).
    only 4.38:1. Deriving the shades in Go, away from whichever of black and
    white the fill carries, holds 4.5:1 by construction. Accents therefore
    have six tokens, not four (§4).
-2. **Mix in OKLab, not OKLCh.** A subtle tint of a lime brand mixed into the
+2. **Mix in OKLab, not OKLCh.** A subtle tint of a bright lime mixed into the
    dark raised surface (`#1a1d23`, a near-grey with a little blue) moved
-   from hue 127° to 245° in OKLCh, turning blue, and only to 143° in
+   from hue 128° to 245° in OKLCh, turning blue, and only to 145° in
    OKLab. OKLCh interpolates hue, and a near-grey has a real one.
 3. **The token panel asks the server.** Partner colours are derived in Go,
    so the catalogue's panel sends the values to `/tokens.json` and applies

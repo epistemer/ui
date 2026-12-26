@@ -17,7 +17,7 @@ list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
 `Reply` and handlers' flash, `NavItem` and the gate),
 docs/palette-interface.md A10 and A12 (the command palette and the nested
 module `ui/palette`), docs/w-interface.md A11 (htmz, `ui/remote`, tables as
-zp), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
+one form), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
 docs/export-interface.md A16 and A22 (CSV export), docs/pages-interface.md A17
 (pages without HTML), and docs/many-filter-interface.md A24 (a filter on an
 array), and docs/facts-interface.md A26 (a record's page); docs/brief.md,
@@ -52,16 +52,16 @@ writing a component library.)
 | A long text somebody wrote (terms, a message, a note) | `elements.Prose(text).Lang(code)`: `text` is data, not a key; blank lines make paragraphs, all of it is escaped, and the direction is its own language's |
 
 ```go
-var partners = tables.New("partners", pv.ID,
-	tables.Col(pv.Name).Searchable().Sortable().Link(func(p models.PartnerListView) ui.Link { return adminroutes.Partner(p.ID) }),
-	tables.Col(pv.State).Filter(),
-	tables.Col(pv.Balance).Sortable().Amount(money).CSV(exact),
-).Label(models.L10nPartnerListView).Exportable()
-var partnersView = components.TableOf(partners).Cell(pv.State, partnerState)
+var suppliers = tables.New("suppliers", sv.ID,
+	tables.Col(sv.Name).Searchable().Sortable().Link(func(s models.SupplierListView) ui.Link { return adminroutes.Supplier(s.ID) }),
+	tables.Col(sv.State).Filter(),
+	tables.Col(sv.Spent).Sortable().Amount(money).CSV(exact),
+).Label(models.L10nSupplierListView).Exportable()
+var suppliersView = components.TableOf(suppliers).Cell(sv.State, supplierState)
 
-func (h *H) Partners(w http.ResponseWriter, r *http.Request) error {
-	return partners.Serve(w, r, h.q.ListPartnerListView, func(status int, v tables.View[models.PartnerListView]) error {
-		return h.page(w, r, status, partnersPage(v)) // templ: @partnersView.Page(v)
+func (h *H) Suppliers(w http.ResponseWriter, r *http.Request) error {
+	return suppliers.Serve(w, r, h.q.ListSupplierListView, func(status int, v tables.View[models.SupplierListView]) error {
+		return h.page(w, r, status, suppliersPage(v)) // templ: @suppliersView.Page(v)
 	})
 }
 ```
@@ -351,7 +351,7 @@ label of its own; hidden fields are skipped).
 
 ## The visual packages
 
-ui ships its own CSS (no Tailwind, no Flowbite: ADR 0004) and behaviour from
+ui ships its own CSS (no CSS framework: ADR 0004) and behaviour from
 native HTML, htmz (neozp's fork of htmx 2, served by theme: ADR 0016) and
 one small ui script (no Alpine: ADR 0005). Rules that
 hold everywhere (visual-interface.md §2):
@@ -625,14 +625,14 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   that a spreadsheet would run as a formula with a leading apostrophe.
 - **An export that is an action** (A22, docs/export-interface.md): when the
   export is recorded, has its own permission or asks first, use
-  `.ExportAs(func(context.Context) actions.Bound { return export.To(adminroutes.PaymentsExport()) })`
+  `.ExportAs(func(context.Context) actions.Bound { return export.To(adminroutes.OrdersExport()) })`
   in place of `.Exportable()` (never both). The button sits where the link
   would, and its address carries the table's search, filters and sort. The
   link must be a POST. Its handler:
   ```go
-  st := Payments.Bind(r)
-  if err := st.WriteFile(&file, q.ListPaymentView); err == tables.ErrExportRejected {
-  	return components.Reply(w, r).Fail(err).Else(adminroutes.Payments())
+  st := orders.Bind(r)
+  if err := st.WriteFile(&file, q.ListOrderListView); err == tables.ErrExportRejected {
+  	return components.Reply(w, r).Fail(err).Else(adminroutes.Orders())
   } else if err != nil {
   	return err // what was written isn't the whole file: don't keep it
   }
@@ -640,7 +640,7 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   // who asked for it (the action's gate doesn't cover it), and for a while.
   return components.Reply(w, r).Go(link) // the browser saves it, the page stays
   ```
-- **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Fees).Amount(money).Total()`,
+- **Totals** (A19, docs/totals-interface.md): `tables.Col(c.Total).Amount(money).Total()`,
   then `st.Page(rows, n).Totals(sum)`. `sum` is a row of the same type that
   your own query added up over everything the search and filters select; ui
   never adds. Start that query from `q := st.ListingQuery(); q.Limit, q.Offset = 0, 0`:
@@ -651,13 +651,12 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   `Refresh`, not `Replace` or `Remove`. The CSV and `TableView.Rows` have no
   totals.
 - **Money people filter by** comes from the view as a `numeric` in the
-  currency's own unit (100.10), for example
-  `round(p.amount / power(10::numeric, l.places), l.places) AS amount` with
-  the places read from a table. Then `Filter()` is typed as the column is
-  shown, and the CSV has the exact digits with no `CSV` function. A filter on
-  an integer of minor units is typed in them: 10010. The filter is exact up
-  to 15 significant digits.
-- **As zp** (A11 §5, v0.7.0's W3):
+  currency's own unit (100.10), for example, with two places,
+  `round(o.total_cents / 100::numeric, 2) AS total`. Then `Filter()` is typed
+  as the column is shown, and the CSV has the exact digits with no `CSV`
+  function. A filter on an integer of minor units is typed in them: 10010. The
+  filter is exact up to 15 significant digits.
+- **One state form** (A11 §5, v0.7.0's W3):
   - the tools bar holds the search and its Search button, a Filters
     button with the active count, and the chips and Clear;
   - filters sit in a modal dialog inside the state form, applied with

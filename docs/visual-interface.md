@@ -1511,7 +1511,7 @@ locked parts:
 
 The roadmap's U milestones build it.
 
-### 13.7 htmz, remote sources, tables as zp (amendment A11)
+### 13.7 htmz, remote sources, tables as one form (amendment A11)
 
 Locked by epistemer on 2026-11-29. The contract is
 [w-interface.md](w-interface.md). It changes these locked parts:
@@ -1551,7 +1551,7 @@ epistemer took every default on 2026-11-22, so the text above is locked as writt
 | V14 | Catalogue goldens | one per variant; a variant that differs in RTL is its own variant | an RTL golden for every variant |
 | V15 | forms' `Placeholder` fallback | no change; ui compares texts | `Control.HasPlaceholder()` (additive); `Placeholder() (i18n.Ter, bool)` (breaking) |
 | V16 | *(withdrawn)* Assets of an unknown release | a 404, as spiked (§3.3). The draft proposed serving the current files; review 0005 showed that mixes modules of two releases | — |
-| V17 | The app shell's navigation on narrow screens | a non-modal drawer the ui script opens through the toggle's `aria-expanded`, closing on Esc, outside click, navigation and widening; a plain block without the script; a static column on wide screens | a modal `<dialog>` drawer (focus contained, background inert); the draft's popover drawer, which review 0005 showed keeps light dismiss armed after widening; a collapsible column of icons (zp's), which needs a stored state |
+| V17 | The app shell's navigation on narrow screens | a non-modal drawer the ui script opens through the toggle's `aria-expanded`, closing on Esc, outside click, navigation and widening; a plain block without the script; a static column on wide screens | a modal `<dialog>` drawer (focus contained, background inert); the draft's popover drawer, which review 0005 showed keeps light dismiss armed after widening; a collapsible column of icons, which needs a stored state |
 | V18 | `ToastSwap`'s `hx-swap-oob` | keep it, and write the exception into ADR 0005: a response fragment, not a request | no helper: apps write the out-of-band wrapper themselves |
 
 **Not spiked**, collected:

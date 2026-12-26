@@ -9,11 +9,12 @@
 
 ## Context
 
-Staff screens need "export this list as CSV", with the screen's filters,
-for whoever may read the list (neozp#28). Each app wrote its own encoder
-and route; one of them escaped formulas, the others didn't. The export
-must pass the page's permission check, write exact decimals and dates in
-a documented format, guard against formula injection, and stream.
+Staff screens need "export this list as CSV", with the screen's filters, for
+whoever may read the list (neozp#28). An encoder and a route written in each
+app drift apart, and one that forgets to escape formulas looks the same as one
+that doesn't. The export must pass the page's permission check, write exact
+decimals and dates in a documented format, guard against formula injection, and
+stream.
 
 ## Options
 

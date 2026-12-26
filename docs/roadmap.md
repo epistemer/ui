@@ -23,7 +23,7 @@ The designs are [brief.md](brief.md) (kernel) and
   change to what a component author, a form author or a caller writes is an
   amendment.
 - **Versions.** The first usable release is v0.1.0. v1.0.0 is epistemer's
-  call, never gated on moving zp. It waits until Confab uses ui's whole
+  call. It waits until Confab uses ui's whole
   surface with no open bug or contradiction finding against it
   ([neozp D2](https://github.com/epistemer/neozp/blob/main/docs/decisions.md)),
   which replaced the earlier gate on a breaking amendment.
@@ -40,8 +40,8 @@ The designs are [brief.md](brief.md) (kernel) and
 3. If the behaviour differs from interface.md, that document is amended in
    the same PR.
 4. A new dependency needs an ADR.
-5. Nothing of zp's names enters the repository: examples and tests use a toy
-   shop.
+5. The repository is public: examples and tests use a toy shop, never a
+   private app's names or details.
 
 ## M0 — Foundations (shared)
 
@@ -100,7 +100,7 @@ The designs are [brief.md](brief.md) (kernel) and
 | ✓ | ID | Item | Done when |
 |---|---|---|---|
 | ☑ | F1.1 | Rule[T], New, Err, Check, Attrs, and the declared default errors (`errors.forms.rule.*`) | Table tests; errors.Is finds each default; i18ntest shows a translated default |
-| ☑ | F1.2 | The v0.1 catalogue (forms-design §6.2), with the data behind Email, Phone, PostCode, CountryCode, CurrencyCode | Table tests from the salvaged cases pass; `testdata/nocompile` proves a rule on the wrong type fails to build |
+| ☑ | F1.2 | The v0.1 catalogue (forms-design §6.2), with the data behind Email, Phone, PostCode, CountryCode, CurrencyCode | Table tests pass; `testdata/nocompile` proves a rule on the wrong type fails to build |
 
 ### F2 — Core
 
@@ -121,7 +121,7 @@ The designs are [brief.md](brief.md) (kernel) and
 | ✓ | ID | Item | Done when |
 |---|---|---|---|
 | ☑ | F4.1 | Cond, Eq, In, Filled, All, Any, Not, When, evaluation and cycle detection | A required field under a false When is not required; a stale value is cleared; a cycle panics at the closing When |
-| ☑ | F4.2 | MarshalJSON in zp's wire format, and the conformance vectors in `testdata/cond/` | The Go evaluator passes every vector |
+| ☑ | F4.2 | MarshalJSON in the wire format of forms-design §7.3, and the conformance vectors in `testdata/cond/` | The Go evaluator passes every vector |
 
 ### F5 — Nesting and view
 
@@ -154,7 +154,7 @@ the interface.
 
 | ✓ | ID | Item | Done when |
 |---|---|---|---|
-| ☑ | D1 | Inventory of zp's UI as a record of needs, in docs/ui-inventory.md | Every page shape, component and client runtime is counted, with findings, and no zp business names |
+| ☑ | D1 | Inventory of what the visual packages must do, in docs/ui-inventory.md | Every page shape and component is listed as a need, with findings |
 | ☑ | D2 | ADR 0004 (ui's own CSS; accepted by epistemer 2026-11-21) and ADR 0005 (client behaviour; accepted by epistemer 2026-11-22) | epistemer accepts or changes ADR 0005 |
 | ☑ | D3 | visual-design.md: layers, tokens, conventions, behaviour, accessibility, catalogue, open questions Q1–Q9 | Reviewed by the other model family (review 0002, done), and epistemer has answered Q1–Q9 or taken the defaults |
 | ☑ | D4 | Slice spike in `internal/spike` (design §10): Button, a text input on `forms.Control`, Dialog with the shared confirmation, Menu; the run-time theme with contrast derivation; the catalogue; the CSS, names and selector checks; the ui script with the invoker-command fallback, `<ui-menu>` and the condition evaluator | The catalogue runs; `go test` covers goldens, ids, names and selectors for every story and the evaluator's conformance vectors; findings amend visual-design.md |
@@ -250,7 +250,7 @@ U2 (ui serving htmx) waits for the discussion of forking htmx v2.
 | ☑ | P3 | `ui/palette` on handlers v0.5.0 | httptest of every mode, kind, refusal and redirect, reviewed ([0028](reviews/0028-a10-build.md)) (#56) |
 | ☑ | P4 | Release v0.6.0 and `palette/v0.6.0` | Tags pushed (#57) |
 
-## W — v0.7.0: htmz, remote sources, tables as zp
+## W — v0.7.0: htmz, remote sources, tables as one form
 
 Planned on 2026-11-28 from epistemer's answers (neozp D8; status.md).
 Contract: amendment A11, [w-interface.md](w-interface.md). htmz's own
@@ -261,13 +261,13 @@ milestones (its repository's roadmap) run beside it:
 
 | ✓ | ID | Item | Done when |
 |---|---|---|---|
-| ☑ | W0.1 | A11 drafted: theme serves and assumes htmz; `ui/remote` (one source per record type: the `Labeler`, and a one-line search handler); the combobox scrolling for more (reverses R6); tables as zp (filter dialog, tri-state bool filter, submitted search, the pager as buttons of the state form); zp's gaps (ui-inventory.md, addendum). Questions W1… with defaults; ADRs 0016 (htmz) and 0017 (remote sources) | drafted; reviewed ([0029](reviews/0029-a11-draft.md)) |
+| ☑ | W0.1 | A11 drafted: theme serves and assumes htmz; `ui/remote` (one source per record type: the `Labeler`, and a one-line search handler); the combobox scrolling for more (reverses R6); tables as one submitted form (filter dialog, tri-state bool filter, submitted search, the pager as buttons of the state form); the other gaps (ui-inventory.md, addendum). Questions W1… with defaults; ADRs 0016 (htmz) and 0017 (remote sources) | drafted; reviewed ([0029](reviews/0029-a11-draft.md)) |
 | ☑ | W0.2 | Spike in `internal/spike`, on a branch build of htmz's Z1. It covers: the combobox on `delay:`, abort and `hx-expect`; a next page arriving after a newer search; the filter dialog with the form pager, with script on and off | its findings amend the draft |
 | ☑ | W0.3 | Review by the other model family ([0030](reviews/0030-a11-argon.md)) | epistemer locked A11 on 2026-11-29, after htmz's Z1 |
 | ☑ | W1 | `theme` serves htmz with ui's config; the scripts drop their htmx workarounds; the catalogue's copy of htmx goes | checked in the pane with script on and off; Confab can delete its vendored htmx (F6) |
 | ☑ | W2 | `ui/remote`; the combobox on htmz, scrolling; the palette shares the combobox's keyboard | the toy shop's search handlers are one line each, and its Labelers are gone |
-| ☑ | W3 | Tables as zp | with script on and off, LTR/RTL, light/dark |
-| ☑ | W4 | zp's gaps | stories, goldens and the checks of section V for each |
+| ☑ | W3 | Tables as one form | with script on and off, LTR/RTL, light/dark |
+| ☑ | W4 | The other gaps | stories, goldens and the checks of section V for each |
 | ☑ | W5 | Release v0.7.0 | As V7 |
 
 W1 and W2 wait for htmz's `embed/v0.1.0`. W3 and W4 wait only for the lock.
@@ -298,7 +298,7 @@ chevron inset, the table scroller isolating its sticky headers.
   packages need it; until then it lives in ui/elements.
 - **Condition operators** gt, lt, gte, lte, when a real form needs one.
 - **A time zone for Date and Time**, when neozp carries one per request.
-- **Per-user table state** (saved filters, columns, sort), as zp keeps it.
+- **Per-user table state** (saved filters, columns, sort).
   Gate: an app asks (neozp D12, R3, 2026-11-30).
 - ~~**A recovering wrapper in handlers** so a render panic becomes a 500 page
   (brief §8).~~ Done: handlers v0.4.0's `middleware.Recover`, on by default in
