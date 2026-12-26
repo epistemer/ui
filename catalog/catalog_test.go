@@ -58,12 +58,12 @@ func TestPages(t *testing.T) {
 			t.Errorf("%s: %d, want 404", bad, w.Code)
 		}
 	}
-	w = get("/tokens.json?brand_color=%23b4f601")
+	w = get("/tokens.json?brand_color=%23aaee11")
 	var tokens map[string]string
 	if err := json.Unmarshal(w.Body.Bytes(), &tokens); err != nil {
 		t.Fatal(err)
 	}
-	if tokens["--ui-color-brand"] != "#b4f601" || tokens["--ui-color-on-brand"] != "#000000" {
+	if tokens["--ui-color-brand"] != "#aaee11" || tokens["--ui-color-on-brand"] != "#000000" {
 		t.Errorf("tokens: %v", tokens)
 	}
 }

@@ -34,8 +34,8 @@ type FormSpec struct {
 // Form renders f as a page's form, submitted by a declared action bound to
 // its address:
 //
-//	@components.Form(savePartner.To(adminroutes.PartnerNewSubmit()), f.Form).
-//		Cancel(adminroutes.Partners())
+//	@components.Form(saveSupplier.To(adminroutes.SupplierNewSubmit()), f.Form).
+//		Cancel(adminroutes.Suppliers())
 //
 // It writes the <form>, f's error, a field for each control and a row with
 // the submit button. The button is the action: its label and icon, Danger's

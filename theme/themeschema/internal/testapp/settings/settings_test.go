@@ -87,7 +87,7 @@ func TestMutable(t *testing.T) {
 	}
 	ctx := context.Background()
 	err = s.Update(ctx, func(u *Update) error {
-		u.SetThemeBrandColor("#b4f601")
+		u.SetThemeBrandColor("#aaee11")
 		u.SetThemeDangerColor("#aa0000")
 		u.SetThemeWarningColor("#ffaa00")
 		u.SetThemeSuccessColor("#00aa44")
@@ -100,7 +100,7 @@ func TestMutable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.ThemeBrandColor() != "#b4f601" || s.ThemeFontSans() != "Inter, sans-serif" || s.ThemeRadius() != "4px" {
+	if s.ThemeBrandColor() != "#aaee11" || s.ThemeFontSans() != "Inter, sans-serif" || s.ThemeRadius() != "4px" {
 		t.Errorf("after update: %q %q %q", s.ThemeBrandColor(), s.ThemeFontSans(), s.ThemeRadius())
 	}
 	if err := s.Update(ctx, func(u *Update) error { u.SetThemeRadius("9rem"); return nil }); err == nil {

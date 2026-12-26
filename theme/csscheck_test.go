@@ -12,7 +12,7 @@ import (
 
 // The CSS checks of ADR 0004: outside the token layer, declarations read
 // tokens, not literal colours, lengths or shadows; and nothing names a
-// physical side. They rule out the two mistakes zp's templates show most;
+// physical side. They rule out the two easiest mistakes to make;
 // they don't prove a page looks right.
 
 type decl struct {

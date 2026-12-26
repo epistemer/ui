@@ -131,7 +131,7 @@ func (c Column[R]) Zoom() Column[R] { c.zoom = true; return c }
 // on a shown Integer or Number column, with neither Link nor Image
 // (amendment A19). ui adds nothing up, since a page has only its own rows:
 //
-//	tables.Col(c.Fees).Amount(money).Total()
+//	tables.Col(c.Total).Amount(money).Total()
 //	view := st.Page(rows, n).Totals(sum)
 func (c Column[R]) Total() Column[R] { c.total = true; return c }
 
