@@ -256,11 +256,11 @@ func SuggestionPage(next ui.Link, s ...Suggestion) templ.Component
 - **Out of scope**, as D8 left them: several values, and creating a
   record from the list.
 
-## 5. Tables as zp (amends server-state-interface.md §3.3, §3.4, §4.1, §6, §7)
+## 5. Tables as one submitted form (amends server-state-interface.md §3.3, §3.4, §4.1, §6, §7)
 
 epistemer, 2026-11-28: filters are a form in a dialog, submitted, not
-applied live. A boolean filter is the three-state toggle. The pager works
-as zp's did.
+applied live. A boolean filter is the three-state toggle. The pager's
+controls are buttons of the same form.
 
 **The tools bar** holds:
 - the search box and its Search button;
@@ -371,9 +371,10 @@ it, either by `form=` or by sitting inside it.
   parameter names (`q`, `sort`, `page`, `size`, filters), `State`, `View`.
   A pager outside `TableOf` takes the form it submits with `Form` (W9).
 
-## 6. zp's other gaps (amends visual-interface.md §5, §7, §8)
+## 6. The other gaps (amends visual-interface.md §5, §7, §8)
 
-The second reading of zp (ui-inventory.md, addendum of 2026-11-28).
+From the inventory's addendum ([ui-inventory.md](ui-inventory.md),
+2026-11-28).
 
 ### 6.1 Shell and navigation
 
@@ -582,8 +583,8 @@ defaults on 2026-11-29.
 | W4 | A source's key | **An integer column, read as an int64** (epistemer: assume every id is a 64-bit integer for now; other key types come later, additively). Keys are `bigint`: models' integer kind doesn't record a column's width, so an `int4` key given an id past 2³¹ reaches the database and fails as a 500. **A25 adds a text column as a key** (epistemer, 2026-12-23: "Take text keys") |
 | W5 | `Scope`: the search link's query filters by a parent, on columns the source names | Yes |
 | W6 | The combobox debounce | htmz's `delay:250ms` |
-| W7 | Search submits on Enter or its button, never as you type | **Yes, as zp** (epistemer) |
-| W8 | The page size | a number input from 1 to the largest of `Sizes` (zp), with `size.was` returning to page 1; `Bind` accepts and clamps that range; the parameter stays `size`. **Yes, as zp** (epistemer) |
+| W7 | Search submits on Enter or its button, never as you type | **Yes** (epistemer) |
+| W8 | The page size | a number input from 1 to the largest of `Sizes`, with `size.was` returning to page 1; `Bind` accepts and clamps that range; the parameter stays `size`. **Yes** (epistemer) |
 | W9 | `Pagination` outside a table | `Pagination(p).Form(id)` renders buttons of that form; without `Form`, links as today |
 | W10 | Zoom on tables and detail rows | `Column.Image(...).Zoom()`; a detail row zooms through its value, `elements.ImageOf(...).Zoom()`. **Amended by epistemer on 2026-11-29 (W20):** `DetailRow(...).Zoom()` is dropped, as a row can't wrap its children and a script-only zoom has no keyboard or no-script path |
 | W11 | Inline-editable rows | `components.RowForm` and `data-ui-dirty` |

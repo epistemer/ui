@@ -9,16 +9,16 @@
 
 ## Context
 
-zp's top bar had a global search. It found a page by name in three modes:
+A large app needs a global search in its top bar that finds a page by name.
+Three modes cover it:
 
 - every searchable route;
-- `/` for views, which held the view in a chip and opened it with the
+- `/` for views, which holds the view in a chip and opens it with the
   typed text as its search;
-- `@` for entities, which held an entity's search route in a chip and
-  opened the chosen record.
+- `@` for entities, which holds an entity's search route in a chip and
+  opens the chosen record.
 
-It reached a route with parameters only through an entity, and it was
-built on Alpine.
+These modes alone reach a route with parameters only through an entity.
 
 neozp decided on 2026-11-28 that a route with parameters opens a form for
 them. The answers were:
@@ -41,10 +41,11 @@ from values, and `Hit.Link`.
   - This keeps the root free of handlers, as `ui.Link` and the flash
     interface did. The dependency points from the UI to handlers, which the
     rule of 2026-11-16 asks for.
-- **One description, two presentations.** An entity route (not a view,
-  one parameter, with a source) asks for its record inline, in the palette, as zp's `@` did. Every other route with
-  parameters opens the same fields as a form in a dialog. Both come from
-  `Param`, and the entity flow is a form with one remote field.
+- **One description, two presentations.** An entity route (not a view, one
+  parameter, with a source) asks for its record inline, in the palette, in the
+  `@` mode. Every other route with parameters opens the same fields as a form
+  in a dialog. Both come from `Param`, and the entity flow is a form with one
+  remote field.
 - **Widgets follow kinds; good widgets follow sources.**
   - A kind gives a text input, a checkbox or a number input with the range
     of its bits.

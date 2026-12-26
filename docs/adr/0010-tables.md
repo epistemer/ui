@@ -13,20 +13,20 @@ visual-design §2.4 says server state becomes a Go type read from the
 request, as forms works. models already expects it: `listing.Source` is
 "a table implements it with its own state". Three questions were open.
 
-**Row to cells.** In the record of zp
-([server-state-design.md](../server-state-design.md) §1) a column's name
-was written four times and joined by strings, and cell values were
-flattened to text and parsed again.
+**Row to cells.** A column's name is needed in the SQL view, the table, the
+row and the label ([server-state-design.md](../server-state-design.md) §1).
+Joined by strings, those four can disagree, and a cell value flattened to
+text has to be parsed again.
 
-**State.** Sort was a button's name and not part of the form, so paging
-lost it. A filter value that didn't parse was dropped silently.
+**State.** A sort that is not part of the form is lost by paging. A filter
+value that doesn't parse must not be dropped silently.
 
-**Transport.** Rows came over SSE from the same URL. The inventory listed
-that under what zp got right. Read closely, it cost a script dependency
-for any rows at all, a second request per view, a held connection,
-mismatched ids between the page and the stream with a script to patch
-them, an error event nothing showed, and history caching switched off;
-and the count ran before the first row, so nothing slow was deferred.
+**Transport.** Rows could come over SSE from the same URL, which the
+inventory listed as worth having. It costs a script dependency for any rows
+at all, a second request per view, a held connection, ids that must match
+between the page and the stream, an error event that something has to show,
+and history caching; and a count that runs before the first row defers
+nothing slow.
 
 ## Options
 
@@ -49,7 +49,7 @@ c. `any` from one method per row type. A surprise type shows only when a
 Transport:
 
 i. **One response.** A GET form and links; htmx swaps the table's region.
-ii. SSE, as the record.
+ii. SSE.
 iii. HTML streamed in the one response. An error after the first flush
    can't change the status, and models' listing returns a slice.
 
@@ -70,7 +70,7 @@ iii. HTML streamed in the one response. An error after the first flush
   rows until it is fixed.
 - **Transport.** One handler and one response, with rows inline. It works
   without script; htmx swaps the region and moves the address bar. No SSE
-  for rows. The inventory's "keep: rows streamed over SSE" is withdrawn:
+  for rows. The inventory's "rows streamed over SSE" is withdrawn:
   the goal was a fast first paint, and a page of 20 to 100 rows in one
   response has it.
 - **Bulk selection** is a second form joined to the row checkboxes by the
@@ -88,7 +88,6 @@ iii. HTML streamed in the one response. An error after the first flush
 - A table on a link column's filter waits for the remote select (D8).
 - ADR 0005's sentence that htmx does "streamed rows" no longer describes
   a table; a live table is a later need with its own design.
-- There is one table component. The record's second, client-side table
-  has no successor.
+- There is one table component, and no second one that works on the client.
 - The selection is the page's; "all rows that match" is not in the first
   cut (S15).

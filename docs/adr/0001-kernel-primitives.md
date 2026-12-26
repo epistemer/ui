@@ -11,23 +11,23 @@
 
 Every ui package needs to pass values down a subtree, wire elements together
 by id, and let callers put inline content into named places of a component.
-zp's answers needed a root component per request, re-ran a caller's block
-once per slot, made loose content the fallback of every empty slot, and
-could not let a fill remove a default (brief §7.2). templ already covers
+The simplest answers need a root component per request, re-run a caller's
+block once per slot, make loose content the fallback of every empty slot, and
+can't let a fill remove a default (brief §7.2). templ already covers
 once-per-page content, nonces, fragments, streaming and classes, and passes
 children through the context as an immutable value that a Go component must
 clear itself (brief §3).
 
 ## Options
 
-1. **A root component per request** that holds mutable render state (zp's
-   way). Simple lookups, but every page, fragment, SSE event and test needs
-   the root, and a forgotten one fails at run time.
+1. **A root component per request** that holds mutable render state. Simple
+   lookups, but every page, fragment, SSE event and test needs the root, and a
+   forgotten one fails at run time.
 2. **Immutable context values keyed by handles, with no root** (K1, K2,
    K8). Providers, ID scopes and slot fills each live in the context; ids
    come from one process-wide source unless a test installs its own.
-3. **For slots: loose content as the default slot** (zp's way) against **a
-   strict block** that holds only fills, collected once into a sink, then a
+3. **For slots: loose content as the default slot** against **a strict
+   block** that holds only fills, collected once into a sink, then a
    single unbuffered layout pass (brief §7.1).
 
 ## Decision
