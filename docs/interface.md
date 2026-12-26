@@ -911,7 +911,6 @@ entry in status.md.
 | A26 | 2026-12-22 | visual-interface.md §7.4 and §7.6; server-state-interface.md §3.5; [facts-interface.md](facts-interface.md) | A record's page declared over its own view's generated columns: `components.FactsOf` and `Fact`, tabs from actions, `components.ActionTabs`, and a link that asks the gate, `components.AllowedLink`; `tables.Column.Fact` is the hook they need. Decided by epistemer on 2026-12-23, on whether a fact is a table's column or has a type of its own: "Reused but aliased", so `components.FactColumn` and `FactCol`. Additive |
 | A27 | 2026-12-23 | §9.3 | A fix: `FromRequest` leaves the form it read in `r.PostForm`, for a multipart one too. It kept only `r.MultipartForm`, so whatever read an urlencoded request after `Submit` found a blank form |
 | A28 | 2026-12-25 | server-state-interface.md §4.3; [dialog-interface.md](dialog-interface.md) | What a `Dialog` action opens, in the dialog or on its page, chosen in one place: `components.DialogOrPage`. A `Form` in it needs no `InDialog`. Taken by Claude under the ownership terms. Additive |
-
 | A29 | 2026-12-25 | server-state-interface.md §3.1; [filtered-link-interface.md](filtered-link-interface.md) | A link to a table with its filters set: `Table.Only`, and `tables.Address`. It takes models' `column.Only` (its A14, v0.9.0), so another view's column doesn't compile. Taken by Claude under the ownership terms. Additive |
 
 **The visual packages.** Their contract is
