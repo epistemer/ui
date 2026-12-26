@@ -10,6 +10,7 @@ What a page of tables does by itself, for every app and with nothing to declare
 (amendment A30). It is all in the script: without it the pages are as they were.
 
 ### Added
+
 - **A page of tables opens as it was left.** The ways back to it, a breadcrumb, a
   form's Cancel and the page that an action's answer goes to, open it with the
   search, the filters, the sort and the page that it was left with. Any other link,
@@ -19,7 +20,20 @@ What a page of tables does by itself, for every app and with nothing to declare
 - **A row is a card on a narrow screen**, under 40rem, where a table has more than
   three columns: a line for each column, with its name before the value. The
   columns to sort by stay above the rows. Before, a wide table scrolled sideways.
+- `Table.Only(link, c.State.Is(v), ...)`: a link to the table's page with its
+  filters set, from questions to its own columns instead of parameters written
+  as text. The link stays what it is, so the gate still knows its route, and a
+  filter that the page can't show panics (amendment A29,
+  [filtered-link-interface.md](docs/filtered-link-interface.md)).
 
+### Changed
+
+- models v0.9.0 is required, which has `column.Only` (its A14).
+- `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
+  a `Dialog` action opens, in the action dialog when the request loads into it
+  and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
+  Cancel shows on the page only, and a refusal reaches the dialog as the 422 it
+  shows (amendment A28, [dialog-interface.md](docs/dialog-interface.md)).
 - **How much waits, beside the navigation's entries** (amendment A31):
   `layout.App().Counts(from, every)` has the script read `from`, which
   `layout.NavCounts(w, r, counts...)` answers. The tab keeps the numbers, so opening a
@@ -28,6 +42,7 @@ What a page of tables does by itself, for every app and with nothing to declare
   open is still signed out.
 
 ### Fixed
+
 - **A request of the script's that fails says so**, in a toast that stays until it is
   closed. A refused action (any 4xx but 422, any 5xx) or one that got no answer, and
   a table whose filter or page couldn't be read, changed nothing on the page and said

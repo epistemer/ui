@@ -65,7 +65,7 @@ func (s FormSpec) Cancel(to ui.Link) FormSpec { s.cancel = to; return s }
 // InDialog makes the form answer inside the action dialog, when in is
 // true: pass InActionDialog(r). A refused submit's answer (422) then takes
 // the form's place there. Cancel isn't shown: the dialog has its own close
-// button.
+// button. Under DialogOrPage a form needs none of it.
 func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = in; return s }
 
 // Before puts parts inside the form, above its fields: the selectable rows that
@@ -95,6 +95,7 @@ var formOwned = []string{"method", "action", "enctype", "novalidate",
 
 func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	children, ctx := templ.GetChildren(ctx), templ.ClearChildren(ctx)
+	s.dialog = s.dialog || inDialog.Value(ctx)
 	items := actions.Resolve(ctx, s.submit)
 	if len(items) == 0 {
 		return nil

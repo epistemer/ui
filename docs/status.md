@@ -33,6 +33,30 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   are not seen in a browser yet.**
 - **Next:** a look by the other model family, then a release.
 
+## 2026-12-25: a link to a table with its filters set
+
+- **Built (A29):** `Table.Only`, over models' `column.Only` (its A14). Links to a
+  narrowed list wrote the table's parameters as text, so a filter that the page
+  hasn't, or a value that it doesn't take, was found by whoever followed them.
+- **Tried in an app first.** An early form answered a `ui.URL`. The app's gate
+  tests found that it had lost its route: the link showed to somebody who may
+  not open the page. So the answer has the link's own type.
+- **Decided for epistemer:** L1 to L4 of
+  [filtered-link-interface.md](filtered-link-interface.md).
+- **Next:** a look by the other model family; models v0.9.0, then go.mod names
+  that tag; then v0.14.0.
+
+## 2026-12-25: what a dialog action opens, in the dialog or on its page
+
+- **Built (A28):** `components.DialogOrPage`. A handler of a form that opens in
+  the action dialog also has a page of its own, and each chose between the two by
+  hand: five of them in one app, three in the toy shop. Now it is one call, and a
+  `Form` under it knows where it is shown. The toy shop's three use it; on their
+  pages they now have a heading and a Cancel link, which they lacked.
+- **Decided for epistemer:** the name, and E1 to E4 of
+  [dialog-interface.md](dialog-interface.md). Additive, so nothing an app has
+  written changes.
+- **Next:** a look by the other model family, then v0.14.0.
 
 ## 2026-12-23: v0.13.1
 
