@@ -79,12 +79,12 @@ func TestAPageOfTablesAsItWasLeft(t *testing.T) {
 		"left again, seen by an older page": {`open("/orders?state=new", true); open("/orders/5", false, "/orders");
 			const left = JSON.parse(stored["ui-left"]); left.pages = [["/orders", "?state=old"]]; stored["ui-left"] = JSON.stringify(left);
 			fire("window:pageshow", { persisted: true }); where()`, "/orders?state=old"},
-		"after a form that was sent":     {`open("/orders?state=new", true); open("/orders/5", false); send(); open("/orders", true)`, restored},
-		"by the button's method":         {`open("/orders?state=new", true); open("/orders/5", false); fire("submit", { target: { method: "get" }, submitter: { formMethod: "post" } }); open("/orders", true)`, restored},
-		"after an action by the script":  {`open("/orders?state=new", true); ask("post", "/orders"); open("/orders", true)`, restored},
-		"the address is right after it":  {`open("/orders?state=new", true); send(); open("/orders", true); location.pathname + location.search`, "/orders?state=new"},
-		"and is remembered":              {`open("/orders?state=new", true); send(); open("/orders", true); fire("htmx:afterSettle"); open("/orders/5", false, "/orders")`, "/orders?state=new"},
-		"a search isn't sent":            {`open("/orders?state=new", true); send("get"); open("/orders", true)`, ""},
+		"after a form that was sent":    {`open("/orders?state=new", true); open("/orders/5", false); send(); open("/orders", true)`, restored},
+		"by the button's method":        {`open("/orders?state=new", true); open("/orders/5", false); fire("submit", { target: { method: "get" }, submitter: { formMethod: "post" } }); open("/orders", true)`, restored},
+		"after an action by the script": {`open("/orders?state=new", true); ask("post", "/orders"); open("/orders", true)`, restored},
+		"the address is right after it": {`open("/orders?state=new", true); send(); open("/orders", true); location.pathname + location.search`, "/orders?state=new"},
+		"and is remembered":             {`open("/orders?state=new", true); send(); open("/orders", true); fire("htmx:afterSettle"); open("/orders/5", false, "/orders")`, "/orders?state=new"},
+		"a search isn't sent":           {`open("/orders?state=new", true); send("get"); open("/orders", true)`, ""},
 		"after a boosted form": {`open("/orders?state=new", true);
 			const detail = { requestConfig: { verb: "post" }, boosted: true, xhr: { getResponseHeader: () => null } };
 			fire("htmx:beforeRequest", { detail }); fire("htmx:afterRequest", { detail }); go("/orders"); fire("htmx:afterSettle", { detail }); where()`, restored},
