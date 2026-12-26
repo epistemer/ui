@@ -3,9 +3,9 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
-## 2026-12-26: how much waits, beside the navigation's entries (A31, proposed)
+## 2026-12-26: how much waits, beside the navigation's entries (A31)
 
-- **Landed on a branch, for epistemer to decide before a release:** `AppSpec.Counts`,
+- **Landed on a branch, locked by epistemer the same day:** `AppSpec.Counts`,
   `NavCounts` and `NavCount` in `layout`, and `counts.js`.
 - **Decided by Claude:** the numbers are the script's alone, so no page waits for them and
   a page without script has none. The tab keeps them. They are read again only after

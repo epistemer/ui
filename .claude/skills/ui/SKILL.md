@@ -834,7 +834,7 @@ p := palette.New(handlers.NewTable(adminroutes.Routes), guard, tr, palette.Endpo
   form (`locale`, `back`). The app's route sets i18n's cookie and 303s to
   `back`, or to the Referer without script, after checking it is local; a
   GET never changes a locale (neozp D9). `NavSection(…).Collapsible()`.
-  `App().Counts(waiting, time.Minute)` (A31, not released) puts how much waits on
+  `App().Counts(waiting, time.Minute)` (A31) puts how much waits on
   the navigation's entries: its route answers `NavCounts(w, r, NavCount{To: theEntrysLink,
   Waiting: n}, …)`, only of what the viewer may see. Read again only when the page
   is used, so it never keeps a session alive.
