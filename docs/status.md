@@ -3,6 +3,17 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-25: what a dialog action opens, in the dialog or on its page
+
+- **Built (A28):** `components.DialogOrPage`. A handler of a form that opens in
+  the action dialog also has a page of its own, and each chose between the two by
+  hand: five of them in one app, three in the toy shop. Now it is one call, and a
+  `Form` under it knows where it is shown. The toy shop's three use it; on their
+  pages they now have a heading and a Cancel link, which they lacked.
+- **Decided for epistemer:** the name, and E1 to E4 of
+  [dialog-interface.md](dialog-interface.md). Additive, so nothing an app has
+  written changes.
+- **Next:** a look by the other model family, then v0.14.0.
 
 ## 2026-12-23: v0.13.1
 

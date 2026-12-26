@@ -910,6 +910,7 @@ entry in status.md.
 | A25 | 2026-12-22 | w-interface.md §3, W4 | A record whose id is text in a remote select: `remote.New` takes a text key, which W4 left for later. Half of point 3 of [ui#90](https://github.com/epistemer/ui/issues/90); a field that takes several records stays a proposal. Decided by epistemer on 2026-12-23: "Take text keys". Additive |
 | A26 | 2026-12-22 | visual-interface.md §7.4 and §7.6; server-state-interface.md §3.5; [facts-interface.md](facts-interface.md) | A record's page declared over its own view's generated columns: `components.FactsOf` and `Fact`, tabs from actions, `components.ActionTabs`, and a link that asks the gate, `components.AllowedLink`; `tables.Column.Fact` is the hook they need. Decided by epistemer on 2026-12-23, on whether a fact is a table's column or has a type of its own: "Reused but aliased", so `components.FactColumn` and `FactCol`. Additive |
 | A27 | 2026-12-23 | §9.3 | A fix: `FromRequest` leaves the form it read in `r.PostForm`, for a multipart one too. It kept only `r.MultipartForm`, so whatever read an urlencoded request after `Submit` found a blank form |
+| A28 | 2026-12-25 | server-state-interface.md §4.3; [dialog-interface.md](dialog-interface.md) | What a `Dialog` action opens, in the dialog or on its page, chosen in one place: `components.DialogOrPage`. A `Form` in it needs no `InDialog`. Taken by Claude under the ownership terms. Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

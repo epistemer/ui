@@ -55,7 +55,9 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 - `Before(parts...)` puts parts inside the form above its fields, such as a
   table's selectable rows that the submit is about (A26).
 - `InDialog(components.InActionDialog(r))` makes the 422 of a refused submit
-  take the form's place in the action dialog. Cancel isn't shown there.
+  take the form's place in the action dialog. Cancel isn't shown there. Under
+  `DialogOrPage` ([dialog-interface.md](dialog-interface.md), A28) a form does
+  this by itself.
 - **Children take the place of the fields** when they write anything: rows to
   tick (§3), or `inputs.Field` in an order of the page's own.
 - With an `Unless` reason, Enter in a field sends nothing either.
