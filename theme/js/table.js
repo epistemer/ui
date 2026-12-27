@@ -76,7 +76,23 @@ class UITable extends HTMLElement {
 		return [...this.querySelectorAll('td.ui-table-check > input[type="checkbox"]')];
 	}
 
+	// On a narrow screen a row is a card (A30), whose lines have the
+	// column's name before the value: each cell gets the name of its column.
+	// A table of few columns fits, and stays one.
+	#cards() {
+		const grid = this.querySelector(".ui-table-grid");
+		const heads = [...(grid?.tHead?.rows[0]?.cells ?? [])].map((h) => (h.matches(".ui-table-check, .ui-table-actions") ? "" : h.textContent.trim()));
+		const few = heads.filter((h) => h).length <= 3;
+		this.toggleAttribute("data-ui-cards", !few);
+		if (few) return;
+		for (const row of grid.rows) {
+			if (row.parentElement === grid.tHead || row.cells.length !== heads.length) continue; // no row of none
+			heads.forEach((h, i) => h && (row.cells[i].dataset.uiLabel = h));
+		}
+	}
+
 	sync() {
+		this.#cards();
 		const all = this.querySelector("[data-ui-select-all]");
 		if (all) all.hidden = false;
 		this.#update(false);

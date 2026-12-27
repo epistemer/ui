@@ -912,6 +912,7 @@ entry in status.md.
 | A27 | 2026-12-23 | §9.3 | A fix: `FromRequest` leaves the form it read in `r.PostForm`, for a multipart one too. It kept only `r.MultipartForm`, so whatever read an urlencoded request after `Submit` found a blank form |
 | A28 | 2026-12-25 | server-state-interface.md §4.3; [dialog-interface.md](dialog-interface.md) | What a `Dialog` action opens, in the dialog or on its page, chosen in one place: `components.DialogOrPage`. A `Form` in it needs no `InDialog`. Taken by Claude under the ownership terms. Additive |
 | A29 | 2026-12-25 | server-state-interface.md §3.1; [filtered-link-interface.md](filtered-link-interface.md) | A link to a table with its filters set: `Table.Only`, and `tables.Address`. It takes models' `column.Only` (its A14, v0.9.0), so another view's column doesn't compile. Taken by Claude under the ownership terms. Additive |
+| A30 | 2026-12-26 | server-state §7 | What the script does for a page of tables: it opens as it was left, a failed request says so, and rows are cards on a narrow screen. No exported name (A28 and A29 are #107 and #108) |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

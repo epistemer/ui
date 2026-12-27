@@ -9,6 +9,7 @@ var (
 	confirmYes   = i18n.Key("ui.components.confirm.yes", "Confirm")
 	confirmNo    = i18n.Key("ui.components.confirm.no", "Cancel")
 	toastClose   = i18n.Key("ui.components.toast.close", "Dismiss")
+	toastFailed  = i18n.Key("ui.components.toast.failed", "That was refused, or got no answer. Reload the page to see how things stand.")
 
 	actionDialogLabel = i18n.Key("ui.components.actions.dialog", "Action")
 )

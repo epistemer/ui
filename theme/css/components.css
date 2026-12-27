@@ -593,6 +593,102 @@
 	white-space: normal;
 }
 
+/* A row is a card on a narrow screen (A30), once <ui-table> has given each
+   cell the name of its column. The head keeps what is used: the checkbox of
+   all rows and the columns to sort by. */
+@media (width < 40rem) {
+	.ui-table[data-ui-cards] {
+		& .ui-table-scroll {
+			max-block-size: none;
+			overflow: visible;
+			border: 0;
+		}
+
+		& :is(.ui-table-grid, thead, tbody, tfoot, tr, th, td, caption) {
+			display: block;
+		}
+
+		& caption {
+			padding-inline: 0;
+		}
+
+		& th,
+		& td {
+			padding: 0;
+			border: 0;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		& thead tr {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--ui-space-2) var(--ui-space-4);
+			padding-block-end: var(--ui-space-2);
+		}
+
+		& thead th {
+			position: static;
+			background-color: transparent;
+
+			&:not(:has(.ui-table-sort, .ui-table-all:not([hidden]))) {
+				display: none;
+			}
+		}
+
+		& :is(tbody, tfoot) tr {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			gap: var(--ui-space-1);
+			margin-block-end: var(--ui-space-3);
+			padding: var(--ui-space-3);
+			border: 1px solid var(--ui-color-border);
+			border-radius: var(--ui-radius-m);
+		}
+
+		& td[data-ui-label] {
+			display: flow-root;
+			text-align: end;
+
+			&::before {
+				content: attr(data-ui-label);
+				float: inline-start;
+				max-inline-size: 45%;
+				margin-inline-end: var(--ui-space-3);
+				text-align: start;
+				color: var(--ui-color-text-muted);
+			}
+		}
+
+		/* The cell that names the row leads the card's lines. */
+		& tbody td[id] {
+			font-weight: 600;
+		}
+
+		/* The row's menu is in the corner, beside the first line. */
+		& tbody tr:has(> .ui-table-actions) {
+			padding-inline-end: calc(var(--ui-space-3) + 3em);
+		}
+
+		& tbody .ui-table-actions {
+			position: absolute;
+			inset-block-start: var(--ui-space-2);
+			inset-inline-end: var(--ui-space-2);
+			inline-size: auto;
+		}
+
+		& .ui-table-check {
+			inline-size: auto;
+		}
+
+		/* Under a column with no total there is nothing to say. */
+		& tfoot td:not([data-kind]) {
+			display: none;
+		}
+	}
+}
+
 /* The bulk bar shows while a row is checked. */
 .ui-table-bulk {
 	display: none;

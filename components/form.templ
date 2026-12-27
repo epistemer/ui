@@ -33,7 +33,7 @@ templ formTmpl(d formData) {
 				@itemContent(d.item)
 			}
 			if d.cancel != nil {
-				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Href(d.cancel) {
+				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Href(d.cancel).Attrs(templ.Attributes{"data-ui-back": true}) {
 					{ formCancel.T(ctx) }
 				}
 			}

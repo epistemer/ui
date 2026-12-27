@@ -686,6 +686,9 @@ block and never widen the page.
 | the action dialog | §4.3; remembers the opener's row or keyed id, and gives focus back after the answer settles and again after a refresh (finding 5) |
 | `ui-action-done`, `ui-table-refresh` | close the dialog a task later; reload a table's results |
 | menus | arrow keys over unavailable items (§5) |
+| `left.js` [A30] | remembers in the tab's session storage (`ui-left`, 50 pages) the address of each page that has a table, by its path; gives the links marked `data-ui-back` (a breadcrumb above the page, a form's Cancel) that address, unless they have a query of their own; and, when a request that sent something is answered with a page's plain address, asks for that page's tables as they were left |
+| cards [A30] | `<ui-table>` gives each cell its column's name (`data-ui-label`) and marks a table of more than three columns `data-ui-cards`: under 40rem its rows are cards |
+| `failed.js` [A30] | an answer that isn't swapped, a request that couldn't be sent and one that took too long show the toast in `#ui-failed`; a part that says so beside its control sets `detail.uiSaid`, or stops the event |
 | `toast.js` | a toast whose dialog closed before it arrived goes to the top modal or the page (the spike's fix, kept) |
 
 The script assumes htmx 2, which ui doesn't load: the app does, with its

@@ -203,6 +203,7 @@ function bodyTooLarge(e) {
 		}
 		const cur = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
 		if (!cur.includes(err.id)) input.setAttribute("aria-describedby", [...cur, err.id].join(" "));
+		e.detail.uiSaid = true;
 		err.dataset.uiBodyTooLarge = "";
 		err.textContent = t.bodyTooLarge ?? "";
 		input.setAttribute("aria-invalid", "true");

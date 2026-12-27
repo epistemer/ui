@@ -48,6 +48,41 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   that can't be read panics where it was dropped without a word.
 - **Next:** a second look; models v0.9.0, then go.mod names that tag; then v0.14.0.
 
+## 2026-12-27: a page of tables as it was left, after its review (A30)
+
+- **Found by the review of A30 (#109),** each proved with a failing test, then fixed.
+  None was released:
+  - a form that lists chosen rows (`TableView.Rows`) was taken for a page of tables:
+    shown again with an error, it got the rows back that were taken off, so the
+    form acted on them;
+  - a boosted form that failed left its mark, so the next link of the menu opened a
+    page with its old filters; and a form with a control named `method` left none.
+- **How it got in:** the script looked for `ui-table`, which both kinds are. The
+  mark that tells them apart, `data-ui-own`, was there since `Rows` was added.
+- **Why nothing caught it:** the fake DOM had one kind of table. It has both now.
+- **Also from the review:** two failures at once say it in one toast; an answer that isn't
+  the one that was asked for says so too; a combobox that waits too long says it beside
+  itself; the place on the page stays in the address.
+- **Next:** a second look, then a release.
+
+## 2026-12-26: a page of tables does more by itself (A30)
+
+- **Landed on a branch:** three things that each app had to do, or did without: a page of
+  tables opens as it was left (`left.js`), a request that fails says so
+  (`failed.js`), and a row is a card on a narrow screen (`table.js`, one media query).
+  No exported name is new or changed, and no app declares anything.
+- **Decided by Claude:** a link of the menu opens a page afresh; the ways back are
+  the breadcrumbs, a form's Cancel and an action's answer. A table of three columns or
+  fewer stays one. The names of the columns are put on the cells by the script, so
+  a page's HTML doesn't grow with its rows.
+- **The bug, how it got in:** the script asks for a table's rows and sends the actions,
+  and A11 sets which answers htmx swaps: no 4xx but 422, and no 5xx. Nothing said what
+  the reader sees then. **Why nothing caught it:** the tests look at what each answer
+  holds, and none at an answer that isn't swapped. `TestAFailedRequestSaysSo` does.
+- The scripts are tested in a fake DOM (`internal/jstest`). **The cards and the ways back
+  are not seen in a browser yet.**
+- **Next:** a look by the other model family, then a release.
+
 ## 2026-12-25: a link to a table with its filters set
 
 - **Built (A29):** `Table.Only`, over models' `column.Only` (its A14). Links to a

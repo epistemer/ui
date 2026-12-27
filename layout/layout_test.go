@@ -123,7 +123,7 @@ func TestPageHeader(t *testing.T) {
 		}
 	}
 	contains(t, html,
-		`<a href="/">Home</a>`,
+		`<a href="/" data-ui-back>Home</a>`,
 		`<a href="/orders" aria-current="page">Orders</a>`,
 		`<div class="ui-page-actions"><button>Export</button></div>`)
 	if strings.Count(html, "data-mirror") != 1 {

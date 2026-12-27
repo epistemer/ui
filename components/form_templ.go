@@ -163,7 +163,7 @@ func formTmpl(d formData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Href(d.cancel).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Href(d.cancel).Attrs(templ.Attributes{"data-ui-back": true}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

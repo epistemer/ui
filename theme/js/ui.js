@@ -14,6 +14,8 @@ import "./upload.js";
 import "./tristate.js";
 import "./secret.js";
 import "./extras.js";
+import "./left.js";
+import "./failed.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no
 // click reaches htmx or any other listener. A capturing listener on the

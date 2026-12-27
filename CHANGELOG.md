@@ -6,8 +6,20 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+What a page of tables does by itself, for every app and with nothing to declare
+(amendment A30). It is all in the script: without it the pages are as they were.
+
 ### Added
 
+- **A page of tables opens as it was left.** The ways back to it, a breadcrumb, a
+  form's Cancel and the page that an action's answer goes to, open it with the
+  search, the filters, the sort and the page that it was left with. Any other link,
+  such as one of the menu, opens it afresh. The tab keeps the addresses in its
+  session storage, so an app that signs somebody out should say
+  `Clear-Site-Data: "storage"`.
+- **A row is a card on a narrow screen**, under 40rem, where a table has more than
+  three columns: a line for each column, with its name before the value. The
+  columns to sort by stay above the rows. Before, a wide table scrolled sideways.
 - `Table.Only(link, c.State.Is(v), ...)`: a link to the table's page with its
   filters set, from questions to its own columns instead of parameters written
   as text. The link stays what it is, so the gate still knows its route. A filter
@@ -26,10 +38,16 @@ All notable changes to this module. The format follows
 - models v0.9.0 is required, which has `column.Only` (its A14).
 
 ### Fixed
+
 - A link inside a form in the action dialog leads out of it. On a boosted body it
   took the form's `hx-target`, so the page it leads to was put in the dialog and what
   was typed was lost. The form has `hx-disinherit` now, which a golden file of it
   shows, and `InActionDialog` is false for a boosted request.
+- **A request of the script's that fails says so**, in a toast that stays until it is
+  closed. A refused action (any 4xx but 422, any 5xx) or one that got no answer, and
+  a table whose filter or page couldn't be read, changed nothing on the page and said
+  nothing. `components.Toasts` holds the words, `ui.components.toast.failed`, in a
+  `<template>` beside its region.
 
 ## [v0.13.1] - 2026-12-23
 
