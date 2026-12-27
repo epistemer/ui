@@ -881,7 +881,10 @@ p := palette.New(handlers.NewTable(adminroutes.Routes), guard, tr, palette.Endpo
 - `layout`: `LocaleMenu(setRoute)` in `AppLocale` or `AuthLocale`, a POST
   form (`locale`, `back`). The app's route sets i18n's cookie and 303s to
   `back`, or to the Referer without script, after checking it is local; a
-  GET never changes a locale (neozp D9). `NavSection(…).Collapsible()`.
+  GET never changes a locale (neozp D9). `NavSection(label).Collapsible()` opens and
+  closes; the browser keeps how it was left, by the label's key (A36, unreleased), and the
+  one with the page shown is open. Give it a label with a key, and for a menu that is all
+  open at first `.Attrs(templ.Attributes{"open": true})`.
   `App().Counts(waiting, time.Minute)` (A31) puts how much waits on
   the navigation's entries: its route answers `NavCounts(w, r, NavCount{To: theEntrysLink,
   Waiting: n}, …)`, only of what the viewer may see. Read again only when the page

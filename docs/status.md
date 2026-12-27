@@ -3,6 +3,29 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: the navigation's sections stay as they were left (A36)
+
+- **Landed on a branch,** on top of A35: the changelog has the list. epistemer asked for
+  sections of the side menu that can be closed.
+- **The faults, how they got in:**
+  - *A section forgot what somebody opened:* `Collapsible` came with A11 as the browser's
+    own `<details>`, taken for done because it opens and closes. The question was what one
+    page does, and a navigation is on all of them. The list of decisions (V17) even has "a
+    column of icons, which needs a stored state" as something not taken.
+  - *A closed section hid the numbers in it:* A31 puts them on entries, and was tried with an
+    app that has no collapsible section.
+  - *A drawer with no focus:* it took the first link, and a link in a closed `<details>` can't
+    have it. No test had a drawer with one.
+- **What catches them now:** `TestActs` goes through such an app: a first visit, a press, pages
+  that htmx brings, the way back, a page loaded anew, a closed section with something that
+  waits, right to left, and the drawer. The page comes in two pieces, and each state that a
+  section is drawn in is noted, so one that jumps fails. `TestSectionsStayAsTheyWereLeft` has
+  the rest: no storage, another tab's, one that isn't ours.
+- **Decided by Claude:** the browser's storage and not a cookie; a script that runs before the
+  page; the page's own section can be closed, and is open again with the next page; the mark
+  has no number.
+- **Next:** a look by the other model family over A32 to A36, then a release.
+
 ## 2026-12-27: a calendar of ui's own, and a code asked for in the dialog (A35)
 
 - **Landed on a branch,** on top of A34: the changelog has the list. epistemer asked for the

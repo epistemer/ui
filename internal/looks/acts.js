@@ -334,8 +334,11 @@ async function menuAct() {
 	const press = (name) => section(name).querySelector("summary").click();
 	const on = (page) => until(() => doc()?.querySelector(`nav [aria-current="page"][href="/menu/${page}"]`) && doc().documentElement.hasAttribute("data-ui-ready"), `the page of ${page}`);
 	const go = async (page) => {
+		let settled = false; // until then htmx knows nothing of the new page's links
+		doc().addEventListener("htmx:afterSettle", () => (settled = true), { once: true });
 		doc().querySelector(`nav [href="/menu/${page}"]`).click();
 		await on(page);
+		await until(() => settled, `htmx brings the page of ${page}`);
 	};
 	const is = (now, when) => want(states() === now, `${when}: ${states()}, want ${now}`);
 	const turned = (name) => doc().defaultView.getComputedStyle(section(name).querySelector(".ui-icon")).rotate;
@@ -364,7 +367,6 @@ async function menuAct() {
 	is("Sales closed, Stock open, Money open", "a page in the closed section");
 	want(!same.seen.has("Stock closed"), "a section closed and opened again on the way to another page");
 	await go("refunds");
-	want(frame.contentWindow.stays, "the pages weren't brought by htmx");
 	is("Sales open, Stock open, Money closed", "a page elsewhere");
 	frame.contentWindow.history.back();
 	await on("bills");

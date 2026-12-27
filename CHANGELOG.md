@@ -107,6 +107,18 @@ name new or changed (amendment A35, [ADR 0027](docs/adr/0027-a-calendar.md)):
 - On a phone the search in the bar is its icon until it is pressed, and then has the whole bar.
   Its placeholder and its results had the width of a few letters.
 
+The navigation's sections stay as they were left, with no exported name new or changed
+(amendment A36, [ADR 0028](docs/adr/0028-sections-as-they-were-left.md)):
+
+- **A section with `Collapsible()` stays open or closed as somebody left it**, on every page.
+  The browser keeps it, and it is so from the first drawing on: `Head` loads one more small
+  script. The section with the page shown is always open when a page comes. One that nobody
+  touched is closed, or open with `.Attrs(templ.Attributes{"open": true})`.
+- It has a chevron instead of the browser's triangle, and its name can be pressed as wide as
+  an entry.
+- **A closed section shows that something in it waits**, where an entry in it has a number
+  (`App().Counts`). A new text: `ui.layout.app.waiting_inside`.
+
 ### Fixed
 
 - **A second choice of files replaced the first ones**, and leaving the browser's dialog
@@ -124,6 +136,8 @@ name new or changed (amendment A35, [ADR 0027](docs/adr/0027-a-calendar.md)):
 - The dialogs' backdrop turned a dark page white.
 - A date and its time stay in order in a right-to-left page.
 - A select's chevron has no line of light through it.
+- The drawer of a narrow screen gave the focus to nothing when its first link was in a closed
+  section. It goes to the section's name.
 
 ## [v0.14.0] - 2026-12-27
 
