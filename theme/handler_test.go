@@ -129,13 +129,13 @@ func TestHandler(t *testing.T) {
 
 	// An admin changes the brand: the hash changes, the old URL still
 	// answers, with the new theme and no caching.
-	c.brand = "#b4f601"
+	c.brand = "#aaee11"
 	_, h2 := th.runtime.current()
 	if h2 == h1 {
 		t.Fatal("hash unchanged after a change")
 	}
 	w = get(t, th, "/ui/theme/"+h1+".css")
-	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-cache" || !strings.Contains(w.Body.String(), "--ui-color-brand: #b4f601;") {
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-cache" || !strings.Contains(w.Body.String(), "--ui-color-brand: #aaee11;") {
 		t.Errorf("stale theme URL: %d %q\n%s", w.Code, w.Header().Get("Cache-Control"), w.Body.String())
 	}
 
