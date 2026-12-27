@@ -6,6 +6,8 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.14.0] - 2026-12-27
+
 What a page of tables does by itself, for every app and with nothing to declare
 (amendment A30). It is all in the script: without it the pages are as they were.
 
