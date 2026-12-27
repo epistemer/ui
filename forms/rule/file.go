@@ -47,6 +47,8 @@ func MaxSize(bytes int64) Rule[*multipart.FileHeader] {
 
 // ContentType sniffs up to 512 bytes of the file and validates its media type against types.
 // "image/*" matches any image/ subtype. ContentType panics if no types are provided.
+// It finds what http.DetectContentType finds, so it refuses every SVG, also where
+// "image/svg+xml" is listed (issue #122).
 // It implies the accept attribute.
 func ContentType(types ...string) Rule[*multipart.FileHeader] {
 	if len(types) == 0 {
