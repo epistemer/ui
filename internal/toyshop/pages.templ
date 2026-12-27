@@ -2,7 +2,6 @@ package toyshop
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/epistemer/i18n"
 
@@ -69,16 +68,17 @@ templ customerPage(id string) {
 	@elements.Paragraph(i18n.Static("A customer's page, reached from a link in a cell."))
 }
 
-templ reassignBody(o OrderListView, f *forms.Form, inDialog bool) {
-	@components.ActionTitle(i18n.Static("Reassign order #" + strconv.FormatInt(o.ID, 10)))
-	@components.Form(saveReassign.To(OrderReassignPost(o.ID)), f).InDialog(inDialog)
+// actionPage is what a Dialog action opens, when it has a page of its own.
+templ actionPage(title i18n.Ter, body templ.Component) {
+	@layout.PageHeader(title) {
+	}
+	@body
 }
 
 // tagBody shows the chosen orders, still ticked, in the form that tags
 // them: their keys post with it, and one can be left out.
-templ tagBody(chosen []OrderListView, f *forms.Form, inDialog bool) {
-	@components.ActionTitle(i18n.Static("Tag " + strconv.Itoa(len(chosen)) + " orders"))
-	@components.Form(saveTag.To(OrdersTagPost()), f).InDialog(inDialog) {
+templ tagBody(chosen []OrderListView, f *forms.Form) {
+	@components.Form(saveTag.To(OrdersTagPost()), f).Cancel(OrdersRoute()) {
 		@ChosenView.Rows(chosen).Selectable(orderKeys(chosen)...)
 		for c := range f.Controls() {
 			@inputs.Field(c)
@@ -86,14 +86,8 @@ templ tagBody(chosen []OrderListView, f *forms.Form, inDialog bool) {
 	}
 }
 
-templ storeKeyBody(f *forms.Form, inDialog bool) {
-	@components.ActionTitle(storeKeyTitle)
-	@components.Form(makeStoreKey.To(StoreKeyNewPost()), f).InDialog(inDialog)
-}
-
 // storeKeyMade shows the key, in the answer to the POST that made it.
 templ storeKeyMade(till, key string) {
-	@components.ActionTitle(storeKeyTitle)
 	@components.Secret(i18n.Static("Key for " + till), key)
 	@elements.Paragraph(storeKeyOnce).Muted()
 }

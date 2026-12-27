@@ -10,9 +10,9 @@ Written for **ui v0.13.1** (2026-12-23, A22 to A27), with models v0.8.0,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A27, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A28, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
-(A6), docs/rich-inputs-interface.md that of the remote select, uploads and
+(A6), docs/dialog-interface.md A28 (`DialogOrPage`), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
 `Reply` and handlers' flash, `NavItem` and the gate),
 docs/palette-interface.md A10 and A12 (the command palette and the nested
@@ -107,8 +107,8 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
 - **`components.Form(submit, f)`**: the submit is a bound action (label, tone,
   question, reason, permission); GET or POST by its link; multipart when a
   field takes files; `.Cancel(link)`; `.Before(chosen.Rows(orders).Selectable(keys...))`
-  for the rows it is about, above its fields; `.InDialog(components.InActionDialog(r))`
-  for a form in the action dialog; children in place of the fields only for a
+  for the rows it is about, above its fields; a form that
+  opens in the action dialog is answered with `components.DialogOrPage`; children in place of the fields only for a
   layout of the page's own. Not there when the gate refuses the submit.
 - **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,
   `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`. A row action answers with the same declaration: `Replace(rows.RowID(k), rows.Row(r))`.
@@ -454,9 +454,8 @@ panics.
   `w.Header().Set("Cache-Control", "no-store")`. Never redirect with the
   value, and never put it in an address, a flash, a toast or a log. Store
   only its hash.
-- Make the key with a form: a `Dialog()` action whose form posts with
-  `.InDialog(components.InActionDialog(r))`, or a page. A POST action in
-  `ActionButtons` or a menu swaps nothing in, so its key would be lost.
+- Make the key with a form: a `Dialog()` action whose form and answer go
+  through `components.DialogOrPage`, or a page. A POST action in `ActionButtons` or a menu swaps nothing in, so its key would be lost.
 - A value that can be read again is a fact (`FactsOf`); an authenticator's key is
   `QR(…).Secret(…)`. The handler to copy is the toy shop's `newStoreKey`.
 
@@ -524,9 +523,15 @@ items := actions.Resolve(ctx,
   `components.ActionMenu(label, items).ID(keyed).LabelledBy(rowLabelID)`,
   or `components.MenuActions(items)` in the `MenuItems` of a menu with a
   trigger of its own (the account menu: Profile, Sign out).
-  The shells render `ActionForm` and `ActionDialog`. A form loaded into the
-  dialog starts with `components.ActionTitle(t)`; its handler renders it
-  alone when `components.InActionDialog(r)`.
+  The shells render `ActionForm` and `ActionDialog`.
+- What a `Dialog` action opens is also a page (no script, a new tab). Its
+  handler, and the POST of its form when it is refused, answer with
+  `components.DialogOrPage(w, r, status, title, body, page)` (A28, unreleased):
+  title and body alone in the dialog, else `page(status, body)`, the app's own
+  page. Declare the form once, with its `Cancel`: under it a `Form` needs no
+  `InDialog`, and a 409 that htmx asked for goes out as the 422 it shows, in the
+  dialog and on a boosted page (401, 413 and 5xx stay as they are). Don't write
+  `if components.InActionDialog(r)` in a handler.
 - Answer: `components.Reply(w, r).Toast(t).Replace(id, c)` (or `Remove`,
   `Refresh(tableID)`, `Fail(err)`, nothing) then `.Else(link)` (303
   without htmx), or `.Go(link)`. One change; local addresses only.

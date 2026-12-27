@@ -1,6 +1,7 @@
 package components
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -199,8 +200,72 @@ func menuItem(ctx context.Context, it actions.Item) MenuItemSpec {
 	}
 }
 
+// inDialog is set while DialogOrPage renders what the action dialog shows,
+// so that a Form in it answers there.
+var inDialog = ui.NewProvider(false)
+
+// DialogOrPage answers a request for what a Dialog action opens, and for the
+// submit of its form (amendment A28, dialog-interface.md). In the action
+// dialog it is body alone, named by title; anywhere else, such as a browser
+// without script or a link opened in a new tab, page answers with it, in the
+// app's own page:
+//
+//	func (h *H) reassignPage(w http.ResponseWriter, r *http.Request, status int, o Order, f reassignForm) error {
+//		form := components.Form(saveReassign.To(adminroutes.OrderReassign(o.ID)), f.Form).Cancel(adminroutes.Order(o.ID))
+//		return components.DialogOrPage(w, r, status, L10nReassign, form, func(status int, body templ.Component) error {
+//			return h.page(w, r, status, L10nReassign, body)
+//		})
+//	}
+//
+// A Form in body needs no InDialog: in the dialog it answers there, without
+// its Cancel. The page shows title itself, as its heading.
+//
+// A refusal that htmx asked for is sent as 422, the one that it swaps in: in the
+// dialog, and to page for a boosted form. 401, 413 and a fault of the server
+// (500 or more) stay as they are, for what listens to them: a sign-in, the
+// upload that keeps its files, the message that a request failed. Without htmx
+// page gets every status as it is. A nil or blank title, a nil body or page
+// panics.
+func DialogOrPage(w http.ResponseWriter, r *http.Request, status int, title i18n.Ter, body templ.Component, page func(status int, body templ.Component) error) error {
+	if title == nil || body == nil || page == nil {
+		panic("components: DialogOrPage with no title, no body or no page")
+	}
+	if strings.TrimSpace(title.T(r.Context())) == "" {
+		panic("components: DialogOrPage with a blank title")
+	}
+	// One address has two answers, so a cache keeps them apart.
+	const vary = "HX-Request, HX-Target, HX-Boosted"
+	if r.Header.Get("HX-Request") == "true" {
+		status = shownStatus(status)
+	}
+	if !InActionDialog(r) {
+		w.Header().Add("Vary", vary)
+		return page(status, body)
+	}
+	var b bytes.Buffer
+	if err := templ.Join(ActionTitle(title), body).Render(inDialog.With(r.Context(), true), &b); err != nil {
+		return err
+	}
+	w.Header().Add("Vary", vary)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, err := w.Write(b.Bytes())
+	return err
+}
+
+// shownStatus is the status that makes htmx show an answer which asks the user
+// to correct something (htmxConfig's responseHandling), or status itself.
+func shownStatus(status int) int {
+	if status < 400 || status >= 500 || status == http.StatusUnauthorized || status == http.StatusRequestEntityTooLarge {
+		return status
+	}
+	return http.StatusUnprocessableEntity
+}
+
 // InActionDialog reports whether r loads into the action dialog, so its
-// handler renders the form alone, with its ActionTitle (§4.3).
+// handler renders the form alone, with its ActionTitle (§4.3). DialogOrPage
+// asks it for a handler. A boosted link or form goes to a page of its own, also
+// from within the dialog.
 func InActionDialog(r *http.Request) bool {
-	return r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-Target") == actionDialogBodyID
+	return r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-Target") == actionDialogBodyID && r.Header.Get("HX-Boosted") != "true"
 }

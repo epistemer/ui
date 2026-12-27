@@ -562,8 +562,12 @@ func ActionForm() templ.Component   // <form id="ui-action-form" method="post" h
 func ActionDialog() templ.Component // <dialog id="ui-action-dialog" class="ui-dialog ui-action-dialog" aria-label="Action">
 func InActionDialog(r *http.Request) bool // HX-Target is the dialog's body: render the form alone, with its ActionTitle
 func ActionTitle(t i18n.Ter) templ.Component // <h2 class="ui-dialog-title" id="ui-action-dialog-title">, which names the dialog
+func DialogOrPage(w http.ResponseWriter, r *http.Request, status int, title i18n.Ter, body templ.Component, page func(status int, body templ.Component) error) error // [A28]
 ```
 
+- `DialogOrPage` [A28] is what a handler answers with: it asks `InActionDialog`,
+  and gives the dialog the title and the body, or the app's page the body
+  ([dialog-interface.md](dialog-interface.md)).
 - The shells render both, beside `ConfirmDialog` and `Toasts`, outside
   `#ui-main` (§5) [T9].
 - **The dialog's name** is the loaded content's title: an element with id

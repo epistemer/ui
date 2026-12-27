@@ -103,15 +103,12 @@ func (a *App) page(w http.ResponseWriter, r *http.Request, status int, title i18
 	return err
 }
 
-func fragment(w http.ResponseWriter, r *http.Request, status int, c templ.Component) error {
-	var b bytes.Buffer
-	if err := c.Render(r.Context(), &b); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
-	_, err := w.Write(b.Bytes())
-	return err
+// action answers with what a Dialog action opens: alone in the dialog, or on
+// a page of its own.
+func (a *App) action(w http.ResponseWriter, r *http.Request, status int, title i18n.Ter, body templ.Component) error {
+	return components.DialogOrPage(w, r, status, title, body, func(status int, body templ.Component) error {
+		return a.page(w, r, status, title, actionPage(title, body))
+	})
 }
 
 var (
@@ -239,12 +236,8 @@ func (a *App) reassign(w http.ResponseWriter, r *http.Request) error {
 	} else if o.Assignee != "" {
 		who.Set(o.Assignee)
 	}
-	inDialog := components.InActionDialog(r)
-	body := reassignBody(o, f, inDialog)
-	if inDialog {
-		return fragment(w, r, status, body)
-	}
-	return a.page(w, r, status, i18n.Static("Reassign"), body)
+	return a.action(w, r, status, i18n.Static("Reassign order #"+strconv.FormatInt(o.ID, 10)),
+		components.Form(saveReassign.To(OrderReassignPost(o.ID)), f).Cancel(OrderRoute(o.ID)))
 }
 
 // keys reads the selection's keys as order ids.
@@ -299,12 +292,7 @@ func (a *App) tag(w http.ResponseWriter, r *http.Request) error {
 			rows = append(rows, o)
 		}
 	}
-	inDialog := components.InActionDialog(r)
-	body := tagBody(rows, f, inDialog)
-	if inDialog {
-		return fragment(w, r, status, body)
-	}
-	return a.page(w, r, status, i18n.Static("Tag"), body)
+	return a.action(w, r, status, i18n.Static("Tag "+strconv.Itoa(len(rows))+" orders"), tagBody(rows, f))
 }
 
 // newStoreKey makes the key a till signs in with. The key is in the answer
@@ -313,8 +301,8 @@ func (a *App) tag(w http.ResponseWriter, r *http.Request) error {
 func (a *App) newStoreKey(w http.ResponseWriter, r *http.Request) error {
 	f := forms.New()
 	till := f.Text("till").Label(tillLabel).Required()
-	inDialog := components.InActionDialog(r)
-	status, body := http.StatusOK, storeKeyBody(f, inDialog)
+	status := http.StatusOK
+	var body templ.Component = components.Form(makeStoreKey.To(StoreKeyNewPost()), f).Cancel(OrdersRoute())
 	if r.Method == http.MethodPost {
 		if f.Submit(r.Context(), r) {
 			w.Header().Set("Cache-Control", "no-store")
@@ -323,10 +311,7 @@ func (a *App) newStoreKey(w http.ResponseWriter, r *http.Request) error {
 			status = http.StatusUnprocessableEntity
 		}
 	}
-	if inDialog {
-		return fragment(w, r, status, body)
-	}
-	return a.page(w, r, status, storeKeyTitle, body)
+	return a.action(w, r, status, storeKeyTitle, body)
 }
 
 func (a *App) customerSearch(w http.ResponseWriter, r *http.Request) error {
