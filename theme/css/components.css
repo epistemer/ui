@@ -997,7 +997,7 @@ button.ui-pagination-end {
 	inline-size: 100%;
 }
 
-/* zp's other gaps (A11 §6.1–§6.4). */
+/* The other gaps (A11 §6.1–§6.4). */
 
 .ui-tab[aria-disabled="true"] {
 	color: var(--ui-color-text-muted);
