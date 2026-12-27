@@ -104,6 +104,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   are only a comment are no longer served, so its budget stays (neozp D12).
 - **Next:** the inputs that lose what was typed (A33).
 
+## 2026-12-27: v0.14.0
+
+- **To tag once this is on main:** `v0.14.0`, with A28 to A31. The second looks at all four
+  found nothing that holds. models is at its tag v0.9.0. `palette` and
+  `theme/themeschema` have nothing new, so they keep theirs.
+
 ## 2026-12-27: how much waits, after its review (A31)
 
 - **Found by the review of A31 (#110),** proved with failing tests, then fixed; not
