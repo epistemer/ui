@@ -20,4 +20,4 @@ function failed(e) {
 	document.body.append(words.content.cloneNode(true));
 }
 
-for (const event of ["htmx:responseError", "htmx:unexpectedResponse", "htmx:sendError", "htmx:timeout"]) document.addEventListener(event, failed);
+for (const event of ["htmx:responseError", "htmx:unexpectedResponse", "htmx:sendError", "htmx:timeout", "ui-failed"]) document.addEventListener(event, failed);

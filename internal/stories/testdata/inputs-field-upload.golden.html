@@ -1,5 +1,5 @@
 <form action="/catalog/none" class="catalog-form" method="post" novalidate="">
-  <div class="ui-field ui-upload" data-ui-texts="{&#34;bodyTooLarge&#34;:&#34;These files are too large to send together. Send fewer at a time.&#34;,&#34;chosen&#34;:&#34;%s chosen&#34;,&#34;remove&#34;:&#34;Remove %s&#34;,&#34;tooLarge&#34;:&#34;%s is larger than 5 MB&#34;,&#34;undo&#34;:&#34;Undo&#34;,&#34;wrongType&#34;:&#34;%s isn&#39;t a type this field takes&#34;}">
+  <div class="ui-field ui-field-wide ui-upload" data-ui-texts="{&#34;bodyTooLarge&#34;:&#34;These files are too large to send together. Send fewer at a time.&#34;,&#34;chosen&#34;:&#34;%s chosen&#34;,&#34;close&#34;:&#34;Close&#34;,&#34;download&#34;:&#34;Download&#34;,&#34;remove&#34;:&#34;Remove %s&#34;,&#34;removeShort&#34;:&#34;Remove&#34;,&#34;tooLarge&#34;:&#34;%s is larger than 5 MB&#34;,&#34;undo&#34;:&#34;Undo&#34;,&#34;undoName&#34;:&#34;Undo removing %s&#34;,&#34;wrongType&#34;:&#34;%s isn&#39;t a type this field takes&#34;,&#34;zoom&#34;:&#34;Enlarge %s&#34;}">
     <label class="ui-field-label" for="field--t-1">
       Attachments
       <span aria-hidden="true" class="ui-field-required">
@@ -11,38 +11,73 @@
     </p>
     <ul class="ui-upload-files">
       <li class="ui-upload-file" data-ui-name="receipt.pdf">
-        <input checked="" id="field--t-1-keep-0" name="attachments.keep" type="checkbox" value="k-81">
-        <label for="field--t-1-keep-0">
-          Keep receipt.pdf
-        </label>
-        <a href="/files/k-81">
+        <a class="ui-upload-name" href="/files/k-81">
           receipt.pdf
         </a>
+        <input checked="" id="field--t-1-keep-0" name="attachments.keep" type="checkbox" value="k-81">
+        <label for="field--t-1-keep-0">
+          <span aria-hidden="true">
+            Keep
+          </span>
+          <span class="ui-visually-hidden">
+            Keep receipt.pdf
+          </span>
+        </label>
       </li>
       <li class="ui-upload-file" data-ui-name="box.png">
-        <img alt="" class="ui-upload-thumb" src="/files/k-82">
-        <input checked="" id="field--t-1-keep-1" name="attachments.keep" type="checkbox" value="k-82">
-        <label for="field--t-1-keep-1">
-          Keep box.png
-        </label>
-        <a href="/files/k-82">
+        <a aria-label="Enlarge box.png" class="ui-upload-picture" data-ui-texts="{&#34;close&#34;:&#34;Close&#34;,&#34;download&#34;:&#34;Download&#34;}" data-ui-zoom="" href="/files/k-82">
+          <img alt="box.png" src="/files/k-82">
+        </a>
+        <a class="ui-upload-name" href="/files/k-82">
           box.png
         </a>
+        <input checked="" id="field--t-1-keep-1" name="attachments.keep" type="checkbox" value="k-82">
+        <label for="field--t-1-keep-1">
+          <span aria-hidden="true">
+            Keep
+          </span>
+          <span class="ui-visually-hidden">
+            Keep box.png
+          </span>
+        </label>
       </li>
     </ul>
-    <input accept="image/png,image/jpeg,application/pdf" aria-describedby="field--t-1-help" class="ui-input ui-upload-input" data-ui-max-size="5242880" id="field--t-1" multiple="" name="attachments" required="" type="file">
+    <div class="ui-upload-zone">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M12 13v8"></path>
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+        <path d="m8 17 4-4 4 4"></path>
+      </svg>
+      <span aria-hidden="true">
+        Choose files, or drop them here
+      </span>
+      <span class="ui-field-help" id="field--t-1-takes">
+        PNG, JPG, PDF. Up to 5 MB
+      </span>
+      <input accept="image/png,image/jpeg,application/pdf" aria-describedby="field--t-1-help field--t-1-takes" class="ui-input ui-upload-input" data-ui-max-size="5242880" id="field--t-1" multiple="" name="attachments" required="" type="file">
+    </div>
     <ul class="ui-upload-chosen"></ul>
     <progress class="ui-upload-progress" hidden="" max="100"></progress>
     <p class="ui-visually-hidden" role="status"></p>
   </div>
-  <div class="ui-field ui-upload" data-ui-texts="{&#34;bodyTooLarge&#34;:&#34;These files are too large to send together. Send fewer at a time.&#34;,&#34;chosen&#34;:&#34;%s chosen&#34;,&#34;remove&#34;:&#34;Remove %s&#34;,&#34;tooLarge&#34;:&#34;%s is larger than &#34;,&#34;undo&#34;:&#34;Undo&#34;,&#34;wrongType&#34;:&#34;%s isn&#39;t a type this field takes&#34;}">
+  <div class="ui-field ui-field-wide ui-upload" data-ui-texts="{&#34;bodyTooLarge&#34;:&#34;These files are too large to send together. Send fewer at a time.&#34;,&#34;chosen&#34;:&#34;%s chosen&#34;,&#34;close&#34;:&#34;Close&#34;,&#34;download&#34;:&#34;Download&#34;,&#34;remove&#34;:&#34;Remove %s&#34;,&#34;removeShort&#34;:&#34;Remove&#34;,&#34;tooLarge&#34;:&#34;%s is larger than &#34;,&#34;undo&#34;:&#34;Undo&#34;,&#34;undoName&#34;:&#34;Undo removing %s&#34;,&#34;wrongType&#34;:&#34;%s isn&#39;t a type this field takes&#34;,&#34;zoom&#34;:&#34;Enlarge %s&#34;}">
     <label class="ui-field-label" for="field--t-2">
       Invoice
     </label>
     <p class="ui-field-help ui-upload-lost" id="field--t-2-lost">
       Choose the files again
     </p>
-    <input aria-describedby="field--t-2-lost" class="ui-input ui-upload-input" id="field--t-2" name="invoice" type="file">
+    <div class="ui-upload-zone">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M12 13v8"></path>
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+        <path d="m8 17 4-4 4 4"></path>
+      </svg>
+      <span aria-hidden="true">
+        Choose a file, or drop it here
+      </span>
+      <input aria-describedby="field--t-2-lost" class="ui-input ui-upload-input" id="field--t-2" name="invoice" type="file">
+    </div>
     <ul class="ui-upload-chosen"></ul>
     <progress class="ui-upload-progress" hidden="" max="100"></progress>
     <p class="ui-visually-hidden" role="status"></p>

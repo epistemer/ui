@@ -1,6 +1,7 @@
 // A11 §6: avatar fallback, Busy, SameAs, dirty rows, zoom, locale back.
 
 import { textsOf } from "./listbox.js";
+import { enlarge } from "./zoom.js";
 
 // A failed avatar picture goes (error doesn't bubble: capture); one that
 // failed before this ran is found at start and after each swap.
@@ -89,22 +90,10 @@ document.addEventListener("click", (e) => {
 	const a = e.target.closest?.("a[data-ui-zoom]");
 	if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 	e.preventDefault();
-	const t = textsOf(a);
-	const alt = a.querySelector("img")?.alt ?? "";
-	const d = document.createElement("dialog");
-	d.className = "ui-dialog ui-zoom";
-	d.setAttribute("aria-label", alt);
-	d.innerHTML = '<img class="ui-zoom-image"><div class="ui-dialog-actions"><a class="ui-button" download></a><button type="button" class="ui-button" data-variant="ghost" data-tone="neutral"></button></div>';
-	const [img, dl, close] = d.querySelectorAll("img, a, button");
-	img.src = dl.href = a.href;
-	img.alt = alt;
-	dl.textContent = t.download ?? "";
-	close.textContent = t.close ?? "";
-	close.onclick = () => d.close();
-	new MutationObserver(() => d.open || d.remove()).observe(d, { attributes: true, attributeFilter: ["open"] });
-	document.body.append(d);
-	d.showModal();
-	close.focus();
+	const img = document.createElement("img");
+	img.src = a.href;
+	img.alt = a.querySelector("img")?.alt ?? "";
+	enlarge(img, img.alt, textsOf(a), a.href);
 });
 
 // The locale menu goes back to the live address (a table may have moved it).

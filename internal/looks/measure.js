@@ -48,6 +48,39 @@ function measure(doc, rtl, wide) {
 		if (!near(h, CONTROL)) fault(`${name(el)} is ${round(h)} px tall, want ${CONTROL}`, "");
 	}
 
+	// Short fields stand in twos where the form is wide enough, with their
+	// labels level and their inputs too, and everything else has the row.
+	const level = new Set();
+	let found = 0, groups = 0;
+	const mark = (el) => (el.matches("[type=checkbox]") ? el.parentElement : el.closest(".ui-input-box, ui-combobox, ui-tristate") ?? el);
+	for (const form of all(".ui-form, .ui-form .ui-group:not(.ui-list-item > *)")) {
+		const css = getComputedStyle(form);
+		const inner = form.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+		const kids = [...form.children].filter((el) => seen(el) && el.localName !== "legend");
+		const short = kids.filter((el) => el.matches(".ui-field:not(.ui-field-wide)"));
+		const two = inner >= 2 * 336 + INNER;
+		for (const el of kids) {
+			const w = el.getBoundingClientRect().width, want = two && short.includes(el) ? (inner - INNER) / 2 : inner;
+			if (!near(w, want)) fault(`${name(el)} is ${round(w)} px of a ${name(form)} of ${round(inner)}, want ${round(want)}`, "");
+		}
+		let pairs = 0;
+		for (let i = 1; i < kids.length; i++) {
+			const [a, b] = [kids[i - 1], kids[i]];
+			if (!short.includes(a) || !short.includes(b) || !near(a.getBoundingClientRect().top, b.getBoundingClientRect().top)) continue;
+			pairs++;
+			if (b.querySelector(".ui-field-help") || a.querySelector(".ui-field-help")) level.add(a).add(b);
+			const [x, y] = [a, b].map((el) => mark(el.querySelector("input:not([type=hidden]), select")).getBoundingClientRect());
+			if (!near(x.top + x.height / 2, y.top + y.height / 2)) fault(`${name(a)} and ${name(b)} side by side: their inputs' middles are ${round(x.top + x.height / 2 - y.top - y.height / 2)} px apart`, "");
+			const over = Math.max(a.getBoundingClientRect().left, b.getBoundingClientRect().left) - Math.min(a.getBoundingClientRect().right, b.getBoundingClientRect().right);
+			if (!near(over, INNER)) fault(`${name(a)} and ${name(b)} side by side: ${round(over)} px between them, want ${INNER}`, "");
+			i++;
+		}
+		if (two && short.length > 1 && !pairs) fault(`${name(form)} of ${round(inner)} px has ${short.length} short fields and no two side by side`, "");
+		if (form.matches(".ui-group")) groups++;
+		found += pairs;
+	}
+	if (wide && (!found || !groups || !level.size)) fault(`${found} pairs, ${groups} groups and ${level.size} fields beside a help text to measure`, "");
+
 	// A label, a fieldset's legend too, is as far above what it names, and in
 	// line with it.
 	for (const label of all(":is(.ui-field, .ui-list) > :is(.ui-field-label, legend)")) {
@@ -56,7 +89,8 @@ function measure(doc, rtl, wide) {
 		while (next && (!seen(next) || getComputedStyle(next).position === "absolute")) next = next.nextElementSibling;
 		if (!next) continue;
 		const l = label.getBoundingClientRect(), n = next.getBoundingClientRect(), what = `${name(label)} of ${name(label.parentElement)}`;
-		if (!near(n.top - l.bottom, LABEL)) fault(`${what}: ${round(n.top - l.bottom)} px above ${name(next)}, want ${LABEL}`, "");
+		// Beside a field with a help text, an input is lower, to stand level.
+		if (!level.has(label.parentElement) && !near(n.top - l.bottom, LABEL)) fault(`${what}: ${round(n.top - l.bottom)} px above ${name(next)}, want ${LABEL}`, "");
 		if (!near(start(textBox(label)), start(n))) fault(`${what}: starts at ${round(start(textBox(label)))} px, and ${name(next)} at ${round(start(n))}`, "");
 	}
 

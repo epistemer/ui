@@ -175,25 +175,41 @@ templ hidden(f FieldSpec, wrapper templ.Attributes) {
 	}
 }
 
-templ remoteField(f FieldSpec, wrapper templ.Attributes, chosen string) {
+templ remoteField(f FieldSpec, wrapper templ.Attributes, chosen, add string) {
 	@ui.Scope(fieldID) {
 		<div { wrapper... }>
 			@label(f)
 			@help(f)
-			<ui-combobox { f.comboboxAttrs(ctx)... }>
-				<input { f.controlAttrs(ctx)... }/>
-				<span class="ui-combobox-chosen" id={ fieldID.Part(ctx, "chosen") }>{ chosen }</span>
-				<button type="button" class="ui-input-button ui-combobox-clear" tabindex="-1" aria-label={ comboboxClear.T(ctx, f.labelText(ctx)) } hidden>×</button>
-				<span class="ui-combobox-chevron" aria-hidden="true"></span>
-				<div class="ui-combobox-popup" popover="manual">
-					<ul class="ui-combobox-options" role="listbox" id={ fieldID.Part(ctx, "options") } aria-label={ f.labelText(ctx) }></ul>
-					<p class="ui-combobox-status"></p>
+			if add == "" {
+				@combobox(f, chosen)
+			} else {
+				<div class="ui-picker">
+					@combobox(f, chosen)
+					<button type="button" class="ui-button" data-variant="outline" data-tone="neutral" data-ui-picker-add={ add } data-ui-texts={ marshalTexts(map[string]string{"close": uploadClose.T(ctx), "elsewhere": comboboxElsewhere.T(ctx), "openTab": comboboxOpenTab.T(ctx)}) } aria-label={ comboboxAdd.T(ctx, f.labelText(ctx)) } aria-haspopup="dialog">
+						@icons.Plus()
+						<template>
+							@icons.X()
+						</template>
+					</button>
 				</div>
-				<p class="ui-visually-hidden" role="status"></p>
-			</ui-combobox>
+			}
 			@fieldError(f)
 		</div>
 	}
+}
+
+templ combobox(f FieldSpec, chosen string) {
+	<ui-combobox { f.comboboxAttrs(ctx)... }>
+		<input { f.controlAttrs(ctx)... }/>
+		<span class="ui-combobox-chosen" id={ fieldID.Part(ctx, "chosen") }>{ chosen }</span>
+		<button type="button" class="ui-input-button ui-combobox-clear" tabindex="-1" aria-label={ comboboxClear.T(ctx, f.labelText(ctx)) } hidden>×</button>
+		<span class="ui-combobox-chevron" aria-hidden="true"></span>
+		<div class="ui-combobox-popup" popover="manual">
+			<ul class="ui-combobox-options" role="listbox" id={ fieldID.Part(ctx, "options") } aria-label={ f.labelText(ctx) }></ul>
+			<p class="ui-combobox-status"></p>
+		</div>
+		<p class="ui-visually-hidden" role="status"></p>
+	</ui-combobox>
 }
 
 templ uploadField(f FieldSpec, wrapper templ.Attributes, stored []storedFile) {
@@ -209,18 +225,32 @@ templ uploadField(f FieldSpec, wrapper templ.Attributes, stored []storedFile) {
 					for i, s := range stored {
 						<li class="ui-upload-file" data-ui-name={ s.file.Name }>
 							if s.file.Image && s.href != "" {
-								<img class="ui-upload-thumb" src={ string(s.href) } alt=""/>
+								<a class="ui-upload-picture" href={ s.href } data-ui-zoom data-ui-texts={ zoomTexts(ctx) } aria-label={ uploadZoom.T(ctx, s.file.Name) }><img src={ string(s.href) } alt={ s.file.Name }/></a>
+							}
+							if s.href != "" {
+								<a class="ui-upload-name" href={ s.href }>{ s.file.Name }</a>
+							} else {
+								<span class="ui-upload-name">{ s.file.Name }</span>
 							}
 							<input type="checkbox" name={ f.c.Path() + ".keep" } value={ s.file.Key } checked?={ s.kept } id={ fieldID.Part(ctx, "keep", strconv.Itoa(i)) }/>
-							<label for={ fieldID.Part(ctx, "keep", strconv.Itoa(i)) }>{ uploadKeep.T(ctx, s.file.Name) }</label>
-							if s.href != "" {
-								<a href={ s.href }>{ s.file.Name }</a>
-							}
+							<label for={ fieldID.Part(ctx, "keep", strconv.Itoa(i)) }>
+								<span aria-hidden="true">{ uploadKeepShort.T(ctx) }</span>
+								<span class="ui-visually-hidden">{ uploadKeep.T(ctx, s.file.Name) }</span>
+							</label>
 						</li>
 					}
 				</ul>
 			}
-			<input { f.controlAttrs(ctx)... }/>
+			// The input lies over the words, so a click and a drop on them are its
+			// own.
+			<div class="ui-upload-zone">
+				@icons.CloudUpload()
+				<span aria-hidden="true">{ f.invite(ctx) }</span>
+				if takes := f.takes(ctx); takes != "" {
+					<span class="ui-field-help" id={ fieldID.Part(ctx, "takes") }>{ takes }</span>
+				}
+				<input { f.controlAttrs(ctx)... }/>
+			</div>
 			<ul class="ui-upload-chosen"></ul>
 			<progress class="ui-upload-progress" max="100" hidden></progress>
 			<p class="ui-visually-hidden" role="status"></p>
@@ -246,6 +276,7 @@ templ list(f FieldSpec, items []listItemData, tpl []FieldSpec, attrs func(contex
 						@listItemRow(it.n, it.children)
 					}
 				</ol>
+				<p class="ui-field-help ui-list-none">{ listNone.T(ctx) }</p>
 				if tpl != nil {
 					<template>
 						@listItemRow(1, tpl)

@@ -145,6 +145,20 @@ document.addEventListener("focusout", (e) => {
 	else leave(e.target);
 });
 document.addEventListener("pointerdown", () => (pressed = true), true);
+
+// A press anywhere on a date opens its calendar, and not on the small icon
+// alone. One on a date that has the focus is for a part of it, to type over.
+let entered = null;
+document.addEventListener("pointerdown", (e) => (entered = e.target === document.activeElement ? null : e.target), true);
+document.addEventListener("click", (e) => {
+	const c = e.target;
+	if (c !== entered || !(c instanceof HTMLInputElement) || !["date", "datetime-local", "time"].includes(c.type) || c.disabled || c.readOnly) return;
+	try {
+		c.showPicker();
+	} catch {
+		// A click that nobody made, or a frame of another site.
+	}
+});
 for (const type of ["pointerup", "pointercancel"]) {
 	document.addEventListener(
 		type,

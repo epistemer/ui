@@ -369,8 +369,8 @@ func TestUploadLostPreviewsAndGate(t *testing.T) {
 
 	htmlDoc := render(t, Field(up.Control()).Previews())
 	checkAll(t, htmlDoc)
-	if !strings.Contains(htmlDoc, `data-ui-previews`) || !strings.Contains(htmlDoc, `ui-upload-lost`) || !strings.Contains(htmlDoc, `aria-describedby="field--t-1-lost"`) {
-		t.Errorf("upload lost/previews: %s", htmlDoc)
+	if !strings.Contains(htmlDoc, `ui-upload-lost`) || !strings.Contains(htmlDoc, `aria-describedby="field--t-1-takes field--t-1-lost"`) {
+		t.Errorf("upload lost: %s", htmlDoc)
 	}
 	if !strings.Contains(htmlDoc, `%s is larger than 2 MB`) {
 		t.Errorf("tooLarge size not filled: %s", htmlDoc)
@@ -393,11 +393,33 @@ func TestUploadLostPreviewsAndGate(t *testing.T) {
 	if strings.Contains(htmlRefused, "<img") || strings.Contains(htmlRefused, "<a ") {
 		t.Errorf("refused gate rendered thumbnail or link: %s", htmlRefused)
 	}
-	if !strings.Contains(htmlRefused, ">Keep receipt.pdf</label>") || !strings.Contains(htmlRefused, ">Keep photo.png</label>") {
+	if !strings.Contains(htmlRefused, ">Keep receipt.pdf</span></label>") || !strings.Contains(htmlRefused, ">Keep photo.png</span></label>") {
 		t.Errorf("refused gate missing keep labels: %s", htmlRefused)
 	}
 	if !strings.Contains(htmlRefused, `data-ui-name="receipt.pdf"`) || !strings.Contains(htmlRefused, `data-ui-name="photo.png"`) {
 		t.Errorf("refused gate missing data-ui-name: %s", htmlRefused)
+	}
+}
+
+// A saved picture is shown, opens large, and its name is there to read once.
+func TestSavedPictureShows(t *testing.T) {
+	f := forms.New()
+	ups := f.Uploads("gallery", []files.Stored{
+		{Key: "k-1", Name: "receipt.pdf", Href: ui.URL("/files/k-1")},
+		{Key: "k-2", Name: "photo.png", Href: ui.URL("/files/k-2"), Image: true},
+	}).Label(i18n.Static("Gallery"))
+	got := render(t, Field(ups.Control()))
+	checkAll(t, got)
+	if n := strings.Count(got, "data-ui-zoom"); n != 1 {
+		t.Errorf("%d pictures, want the image's: %s", n, got)
+	}
+	if want := `aria-label="Enlarge photo.png"><img src="/files/k-2" alt="photo.png"></a>`; !strings.Contains(got, want) {
+		t.Errorf("no %s in %s", want, got)
+	}
+	for _, name := range []string{"receipt.pdf", "photo.png"} {
+		if n := strings.Count(got, ">"+name+"<"); n != 1 {
+			t.Errorf("%s is there to read %d times, want once: %s", name, n, got)
+		}
 	}
 }
 

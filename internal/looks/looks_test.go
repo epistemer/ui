@@ -54,15 +54,21 @@ func TestLooks(t *testing.T) {
 	if browser == "" {
 		t.Skip("no UI_BROWSER to measure the page in; CI sets it")
 	}
-	dir := t.TempDir()
-	file := filepath.Join(dir, "looks.html")
+	file := filepath.Join(t.TempDir(), "looks.html")
 	if err := os.WriteFile(file, []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	judge(t, browser, "file://"+file)
+}
+
+// judge opens a page that judges itself, and fails for each line that it writes
+// into #result but "ok".
+func judge(t *testing.T, browser, address string) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, browser, "--headless", "--disable-gpu", "--user-data-dir="+filepath.Join(dir, "profile"),
-		"--window-size=1600,1000", "--virtual-time-budget=20000", "--dump-dom", "file://"+file).Output()
+	out, err := exec.CommandContext(ctx, browser, "--headless", "--disable-gpu", "--user-data-dir="+filepath.Join(t.TempDir(), "profile"),
+		"--window-size=1600,1000", "--virtual-time-budget=20000", "--dump-dom", address).Output()
 	if err != nil {
 		t.Fatalf("%s: %v", browser, err)
 	}

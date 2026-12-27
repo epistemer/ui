@@ -5,6 +5,7 @@ import "github.com/epistemer/i18n"
 // ui's own text (§2.5, §11).
 var (
 	dialogClose  = i18n.Key("ui.components.dialog.close", "Close")
+	replyNotYet  = i18n.Key("ui.components.reply.not_yet", "Saved, but it can't be chosen yet")
 	confirmTitle = i18n.Key("ui.components.confirm.title", "Are you sure?")
 	confirmYes   = i18n.Key("ui.components.confirm.yes", "Confirm")
 	confirmNo    = i18n.Key("ui.components.confirm.no", "Cancel")

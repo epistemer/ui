@@ -44,7 +44,7 @@ class Element {
 	hasAttribute(n) { return n in this.attrs; }
 	toggleAttribute(n, on) { if (on) this.attrs[n] = ""; else delete this.attrs[n]; }
 	append(...xs) { for (const x of xs) { if (typeof x === "string") { const t = new Element("#text"); t.text = x; t.parentElement = this; this.children.push(t); } else { x.remove(); x.parentElement = this; this.children.push(x); } } return this; }
-	prepend(x) { x.parentElement = this; this.children.unshift(x); }
+	prepend(x) { x.remove(); x.parentElement = this; this.children.unshift(x); }
 	after(x) { x.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this) + 1, 0, x); }
 	replaceChildren(...xs) { this.children = []; this.text = ""; this.append(...xs); }
 	remove() { const p = this.parentElement; if (p) p.children = p.children.filter((c) => c !== this); this.parentElement = null; }
@@ -56,7 +56,7 @@ class Element {
 			if (p === ":scope") return this === scope;
 			if (p === ":disabled") return Boolean(this.disabled);
 			if (p[0] === ".") return this.className.split(/\s+/).includes(p.slice(1));
-			if (p[0] === "[") { const m = /^\[([\w-]+)(?:=['"]?([^'"\]]*)['"]?)?\]$/.exec(p); return m[1] in this.attrs && (m[2] === undefined || this.attrs[m[1]] === m[2]); }
+			if (p[0] === "[") { const m = /^\[([\w-]+)(?:([~^]?)=['"]?([^'"\]]*)['"]?)?\]$/.exec(p); if (!(m[1] in this.attrs)) return false; const v = this.attrs[m[1]]; return m[3] === undefined || (m[2] === "~" ? v.split(" ").includes(m[3]) : m[2] ? v.startsWith(m[3]) : v === m[3]); }
 			return this.tag === p;
 		});
 	}

@@ -343,6 +343,10 @@ func (t *Theme) Head() templ.Component
     tokens, the fonts and the radius from `Config`. The current hash is
     cached `immutable`; any other hash gets the current theme with
     `Cache-Control: no-cache` (design §4).
+  - `<prefix>/theme/<hash>/<letter>.svg` *(A34)*: the tab's icon, one letter or
+    digit on the brand's colour, cached as the stylesheet is. Any other name
+    is a 404. `tabicon.js` links it, or the picture in `AppBrand` or `AuthBrand`
+    where that is about square, on a page with no `<link rel="icon">`.
   - An unknown `<release>` is a 404, as spiked. Serving the current files
     under an old release would mix modules of two releases: a cached old
     `ui.js` importing a new `cond.js`. Review 0005 turned down the draft's
@@ -693,6 +697,12 @@ func (f FieldSpec) Attrs(a templ.Attributes) FieldSpec
 
 ### 6.2 Structure and wiring
 
+- **Forms in twos** *(A34)*. `.ui-form` and `.ui-group` show their short fields two to
+  a row from 688 px of their own width. Text, password, number, date, checkbox, toggle,
+  select and remote select are short; every other kind has the row and the class
+  `ui-field-wide`, and so has whatever else a page puts in a form. The order is the
+  declaration's.
+
 Every field but a hidden one renders, in this order:
 
 ```html
@@ -749,7 +759,7 @@ Every field but a hidden one renders, in this order:
   `value`, `checked`, `multiple`, `data-ui-when-off`.
 - Classes: `ui-field`, `ui-field-row`, `ui-field-label`,
   `ui-field-required`, `ui-field-help`, `ui-field-error`,
-  `ui-field-reveal`, `ui-input`, `ui-input-box`, `ui-input-button` *(A32)*, `ui-switch` *(A9)*, `ui-tristate` *(A9)*,
+  `ui-field-reveal`, `ui-field-wide`, `ui-picker`, `ui-list-none`, `ui-upload-zone`, `ui-upload-picture`, `ui-upload-name` *(A34)*, `ui-input`, `ui-input-box`, `ui-input-button` *(A32)*, `ui-switch` *(A9)*, `ui-tristate` *(A9)*,
   `ui-tristate-track` *(A9)*, `ui-tristate-knob` *(A9)*,
   `ui-tristate-state` *(A9)*, `ui-tristate-marks` *(A9)*, `ui-group`,
   `ui-group-legend`.

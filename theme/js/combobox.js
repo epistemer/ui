@@ -296,6 +296,12 @@ if (typeof HTMLElement !== "undefined") {
 			this.#commit(li.dataset.value ?? "", li.textContent.trim());
 		}
 
+		// choose is a choice from outside the list: the record that was just added
+		// from here (picker.js).
+		choose(value, text) {
+			if (this.#up) this.#commit(value, text);
+		}
+
 		#restore() {
 			this.#commit(this.#committed.value, this.#committed.text);
 		}

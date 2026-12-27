@@ -7,3 +7,7 @@ package formhook
 // for one that doesn't convert, and the HTML attribute that a rule implies
 // (min, max, minlength, maxlength, pattern, type). ui/forms sets it in init.
 var Checks func(control any) map[string]error
+
+// AddLink is the link that a remote field's Add was given, or nil. ui/forms sets
+// it in init.
+var AddLink func(control any) interface{ URL() string }

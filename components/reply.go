@@ -3,6 +3,7 @@ package components
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -10,9 +11,11 @@ import (
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/listing"
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/internal/links"
 )
 
@@ -41,6 +44,8 @@ type ReplySpec struct {
 	id      string
 	content templ.Component
 	err     error
+	chosen  string // Choose's id
+	names   listing.Labeler
 }
 
 // Reply starts the answer to the request r on w.
@@ -98,6 +103,37 @@ func (a *ReplySpec) Fail(err error) *ReplySpec {
 	return a
 }
 
+// Choose says which record was saved, for the picker that this page's form was
+// opened from (forms' Field.Add): it is chosen there, under the name that names
+// gives it, and the form around the picker stays as it is. names is what the
+// picker was declared with, so the record reads as it does in the list.
+//
+//	return components.Reply(w, r).Choose(id, h.customers).Go(routes.Customer(id))
+//
+// Anywhere else it says nothing, and Go or Else does what it always does. A
+// record that names doesn't find, such as one that waits for an approval, isn't
+// chosen, and a toast says so. A blank id or a nil names panics.
+func (a *ReplySpec) Choose[K forms.Integer | ~string](id K, names listing.Labeler) *ReplySpec {
+	a.chosen = strings.TrimSpace(fmt.Sprint(id))
+	if a.chosen == "" {
+		panic("components: Reply.Choose with a blank id")
+	}
+	if names == nil {
+		panic("components: Reply.Choose with no names: pass what the picker's Remote was given")
+	}
+	a.names = names
+	return a
+}
+
+// pickerBodyID begins the id of what a picker's add form answers into
+// (theme/js/picker.js).
+const pickerBodyID = "ui-picker-body-"
+
+// inPicker reports whether r comes from a form that a picker's plus opened.
+func inPicker(r *http.Request) bool {
+	return htmx(r) && strings.HasPrefix(r.Header.Get("HX-Target"), pickerBodyID)
+}
+
 // local is l's address if it is this site's: one leading slash, no
 // backslash, white space or control character, no scheme or host.
 func local(l ui.Link) (string, bool) {
@@ -151,7 +187,23 @@ func (a *ReplySpec) Else(l ui.Link) error {
 	events := map[string]any{}
 	status := http.StatusOK
 	var body bytes.Buffer
-	switch a.change {
+	picked := inPicker(a.r) && a.change != failChange
+	change := a.change
+	if picked {
+		change = noChange // what it changes is on another page
+		if a.names != nil {
+			name, ok, err := a.names.LabelOf(ctx, a.chosen)
+			if err != nil {
+				return err
+			}
+			if ok {
+				events["ui-choose"] = map[string]string{"id": a.chosen, "name": name}
+			} else if err := ToastSwap(Toast(replyNotYet).Tone(elements.Info)).Render(ctx, &body); err != nil {
+				return err
+			}
+		}
+	}
+	switch change {
 	case replaceChange:
 		h.Set("HX-Retarget", "#"+a.id)
 		h.Set("HX-Reswap", "outerHTML")
@@ -197,11 +249,16 @@ func (a *ReplySpec) Else(l ui.Link) error {
 // Go sends the browser to l, with htmx or without. A change set before it
 // is dropped (the page it goes to shows the result); the toast, or Fail's
 // message, goes to the request's Flash (A9). An address that isn't local
-// returns ErrNotLocal, and nothing is written or flashed.
+// returns ErrNotLocal, and nothing is written or flashed. In a form that a
+// picker opened it goes nowhere: it answers as Else does, and the dialog
+// closes.
 func (a *ReplySpec) Go(l ui.Link) error {
 	u, ok := local(l)
 	if !ok {
 		return ErrNotLocal
+	}
+	if inPicker(a.r) {
+		return a.Else(l)
 	}
 	a.carry()
 	if !htmx(a.r) {

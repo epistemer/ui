@@ -204,7 +204,7 @@ func signInErrors() *forms.Form {
 }
 
 // remoteForm shows a remote select with an initial record chosen, and a
-// second one blank.
+// second one blank, with a plus that adds a customer.
 func remoteForm() *forms.Form {
 	f := forms.New()
 	c := f.Number[int64]("customer_id").Label(i18n.Static("Customer")).
@@ -212,7 +212,7 @@ func remoteForm() *forms.Form {
 		Required().Remote(ui.URL("/demo/customers/search"), toyCustomers)
 	c.Set(7)
 	f.Text("referrer_id").Label(i18n.Static("Referred by")).
-		Remote(ui.URL("/demo/customers/search"), toyCustomers)
+		Remote(ui.URL("/demo/customers/search"), toyCustomers).Add(ui.URL("/demo/customers/new"))
 	return f
 }
 

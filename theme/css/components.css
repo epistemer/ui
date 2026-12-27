@@ -347,6 +347,11 @@
 	margin-block-start: var(--ui-space-5);
 }
 
+/* In a form, below the space that its last field leaves. */
+.ui-form > .ui-form-actions {
+	margin-block-start: var(--ui-space-2);
+}
+
 /* What stands above the fields: the form's error, and the parts a page puts
    there. */
 .ui-form > :is(.ui-alert, .ui-card, .ui-table) {
@@ -940,6 +945,26 @@ button.ui-pagination-end {
 	}
 }
 
+/* A remote select and the plus that adds to it. */
+.ui-picker {
+	display: flex;
+	gap: var(--ui-space-2);
+
+	& > .ui-combobox {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	& > [data-ui-picker-add] {
+		flex: none;
+		padding-inline: var(--ui-space-3);
+
+		:root:not([data-ui-ready]) & {
+			display: none;
+		}
+	}
+}
+
 .ui-combobox-chosen {
 	padding-inline-end: var(--ui-space-3);
 	font-size: var(--ui-text-s);
@@ -1133,6 +1158,11 @@ button.ui-pagination-end {
 	list-style: none;
 }
 
+/* Said while there is no row. */
+.ui-list-items:has(> li) + .ui-list-none {
+	display: none;
+}
+
 .ui-list-item > .ui-group {
 	display: flex;
 	align-items: start;
@@ -1157,7 +1187,7 @@ button.ui-pagination-end {
 		margin-block-end: 0;
 	}
 
-	& > :is(fieldset, .ui-upload, :has(> textarea)) {
+	& > :is(fieldset, .ui-field-wide) {
 		grid-column: 1 / -1;
 		margin-block-end: 0;
 	}
@@ -1189,8 +1219,9 @@ button.ui-pagination-end {
 }
 
 .ui-upload {
-	&[data-ui-dragging] .ui-upload-input {
+	&[data-ui-dragging] .ui-upload-zone {
 		border-color: var(--ui-color-brand);
+		background-color: var(--ui-color-brand-subtle);
 	}
 }
 
@@ -1216,52 +1247,109 @@ button.ui-pagination-end {
 	align-items: center;
 	gap: var(--ui-space-2);
 
-	&[data-ui-removed] label {
+	flex-wrap: wrap;
+
+	&[data-ui-removed] .ui-upload-name {
 		text-decoration: line-through;
+	}
+
+	&[data-ui-removed] :is(.ui-upload-name, .ui-upload-picture) {
 		opacity: 0.6;
+	}
+
+	/* With the script, Remove says it. */
+	&:has(> .ui-upload-toggle) > label {
+		display: none;
 	}
 }
 
-.ui-upload-thumb {
-	inline-size: var(--ui-control-height);
-	block-size: var(--ui-control-height);
-	border-radius: var(--ui-radius-s);
-	object-fit: cover;
-	vertical-align: middle;
+.ui-upload-name {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
-.ui-upload-input {
-	inline-size: 100%;
+/* A picture, saved or chosen just now, large enough to tell what it is: as wide
+   as its shape asks, never larger than it is. */
+.ui-upload-picture {
+	display: block;
+	max-inline-size: 100%;
+	padding: 0;
+	border: var(--ui-border-width) solid var(--ui-color-border);
+	border-radius: var(--ui-radius-s);
+	background: var(--ui-color-surface);
+	overflow: hidden;
+	cursor: zoom-in;
+
+	&:focus-visible {
+		outline: var(--ui-focus-width) solid var(--ui-color-focus);
+		outline-offset: var(--ui-focus-offset);
+	}
+
+	& > :is(img, canvas) {
+		display: block;
+		max-inline-size: 100%;
+		max-block-size: calc(var(--ui-control-height) * 4);
+	}
+}
+
+/* Where to press, or to drop a file: in the page's own words, with what it
+   takes, where the browser has a button in its own language. */
+.ui-upload-zone {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: var(--ui-space-1);
 	padding: var(--ui-space-5);
 	border: var(--ui-focus-width) dashed var(--ui-color-border-strong);
 	border-radius: var(--ui-radius-m);
+	text-align: center;
 
-	/* This border is the layer's own, over the one that marks an error. */
-	&[aria-invalid="true"] {
+	&:hover {
+		border-color: var(--ui-color-brand);
+	}
+
+	&:has(> :focus-visible) {
+		outline: var(--ui-focus-width) solid var(--ui-color-focus);
+		outline-offset: var(--ui-focus-offset);
+	}
+
+	&:has(> [aria-invalid="true"]) {
 		border-color: var(--ui-color-danger-text);
 	}
 
-	/* As an outline button, which the browser's own isn't. */
-	&::file-selector-button {
-		min-block-size: var(--ui-control-height);
-		margin-inline-end: var(--ui-space-3);
-		padding-inline: var(--ui-space-4);
-		border: var(--ui-border-width) solid var(--ui-color-border-strong);
-		border-radius: var(--ui-radius-m);
-		font: inherit;
-		font-size: var(--ui-text-s);
-		font-weight: 600;
-		color: var(--ui-color-text);
-		background-color: var(--ui-color-surface-raised);
-		cursor: pointer;
+	&:has(> :disabled) {
+		opacity: 0.6;
+	}
+
+	& > .ui-icon {
+		color: var(--ui-color-text-muted);
+	}
+}
+
+.ui-upload-input {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	opacity: 0;
+	cursor: pointer;
+
+	&:disabled {
+		cursor: not-allowed;
 	}
 }
 
 .ui-upload-chosen {
+	display: grid;
+	gap: var(--ui-space-1);
 	margin: 0;
 	margin-block-start: var(--ui-space-1);
 	padding: 0;
 	list-style: none;
+
+	&:empty {
+		display: none;
+	}
 }
 
 .ui-upload-progress {

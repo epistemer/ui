@@ -38,7 +38,8 @@ func New(prefix string, c Config) (*Theme, error) {
 
 const immutable = "public, max-age=31536000, immutable"
 
-// ServeHTTP serves <prefix>/<hash>/<file> and <prefix>/theme/<hash>.css.
+// ServeHTTP serves <prefix>/<hash>/<file>, <prefix>/theme/<hash>.css and the
+// tab's icon at <prefix>/theme/<hash>/<letter>.svg.
 func (t *Theme) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rest, ok := strings.CutPrefix(r.URL.Path, t.prefix+"/")
 	if !ok {
@@ -46,16 +47,24 @@ func (t *Theme) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name, ok := strings.CutPrefix(rest, "theme/"); ok {
-		css, hash := t.runtime.current()
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		if name == hash+".css" {
+		body, hash := t.runtime.current()
+		kind, now := "text/css; charset=utf-8", hash+".css"
+		if _, icon, ok := strings.Cut(name, "/"); ok {
+			if body, ok = t.runtime.tabIcon(icon); !ok {
+				http.NotFound(w, r)
+				return
+			}
+			kind, now = "image/svg+xml", hash+"/"+icon
+		}
+		w.Header().Set("Content-Type", kind)
+		if name == now {
 			w.Header().Set("Cache-Control", immutable)
 		} else {
 			// A page rendered before a change: give it the current theme,
 			// and don't let anything cache it under the old name.
 			w.Header().Set("Cache-Control", "no-cache")
 		}
-		w.Write(css)
+		w.Write(body)
 		return
 	}
 	hash, file, ok := strings.Cut(rest, "/")
