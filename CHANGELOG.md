@@ -22,21 +22,27 @@ What a page of tables does by itself, for every app and with nothing to declare
   columns to sort by stay above the rows. Before, a wide table scrolled sideways.
 - `Table.Only(link, c.State.Is(v), ...)`: a link to the table's page with its
   filters set, from questions to its own columns instead of parameters written
-  as text. The link stays what it is, so the gate still knows its route, and a
-  filter that the page can't show panics (amendment A29,
+  as text. The link stays what it is, so the gate still knows its route. A filter
+  that the page can't show panics, and a value that no filter can say, such as blank
+  text, gives a link with no address (amendment A29,
   [filtered-link-interface.md](docs/filtered-link-interface.md)).
+- `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
+  a `Dialog` action opens, in the action dialog when the request loads into it
+  and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
+  Cancel shows on the page only, and a refusal that htmx asked for goes out as the
+  422 it shows, but for 401, 413 and 5xx (amendment A28,
+  [dialog-interface.md](docs/dialog-interface.md)).
 
 ### Changed
 
 - models v0.9.0 is required, which has `column.Only` (its A14).
-- `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
-  a `Dialog` action opens, in the action dialog when the request loads into it
-  and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
-  Cancel shows on the page only, and a refusal reaches the dialog as the 422 it
-  shows (amendment A28, [dialog-interface.md](docs/dialog-interface.md)).
 
 ### Fixed
 
+- A link inside a form in the action dialog leads out of it. On a boosted body it
+  took the form's `hx-target`, so the page it leads to was put in the dialog and what
+  was typed was lost. The form has `hx-disinherit` now, which a golden file of it
+  shows, and `InActionDialog` is false for a boosted request.
 - **A request of the script's that fails says so**, in a toast that stays until it is
   closed. A refused action (any 4xx but 422, any 5xx) or one that got no answer, and
   a table whose filter or page couldn't be read, changed nothing on the page and said

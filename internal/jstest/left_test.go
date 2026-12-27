@@ -16,6 +16,7 @@ globalThis.window = globalThis;
 globalThis.CSS = { escape: (s) => String(s) };
 globalThis.URL = class {
 	constructor(to) {
+		if (to.startsWith("http://[")) throw new TypeError("Invalid URL");
 		const [, origin, rest] = /^(https?:\/\/[^\/]+)?(.*)$/.exec(to);
 		this.origin = origin ?? "https://shop";
 		const [path, hash] = rest.split("#");
@@ -33,24 +34,27 @@ globalThis.sessionStorage = {
 globalThis.history = { state: null, replaceState: (s, t, u) => go(u) };
 globalThis.htmx = { ajax: (verb, path, to) => asked.push(verb + " " + path + " " + to.target + " " + to.select + " " + to.swap) };
 globalThis.addEventListener = (n, f) => (heard["window:" + n] ??= []).push(f);
-const go = (u) => { const at = new URL(u); globalThis.location = { origin: "https://shop", pathname: at.pathname, search: at.search, href: "https://shop" + u }; };
+const go = (u) => { const at = new URL(u); globalThis.location = { origin: "https://shop", pathname: at.pathname, search: at.search, hash: at.hash, href: "https://shop" + u }; };
 const fire = (n, e = {}) => { for (const f of heard[n] ?? []) f(e); };
 const link = (href) => ({ href, dataset: {}, getAttribute() { return this.href; }, setAttribute(n, v) { this.href = v; } });
 const where = () => links.map((l) => l.href).join(" ") + (asked.length ? " | " + asked.join(", ") : "");
 function open(address, table, ...hrefs) {
 	heard = {}; asked = []; links = hrefs.map(link); go(address);
-	const tables = table ? [{ id: "orders" }] : [];
+	// true is a table with its controls; "rows" is one of rows in a form.
+	const tables = table ? [{ id: "orders", own: table !== "rows" }] : [];
+	const found = (s) => tables.filter((t) => t.own || !s.includes("data-ui-own"));
 	globalThis.document = {
 		readyState: "complete",
 		addEventListener: (n, f) => (heard[n] ??= []).push(f),
-		querySelector: () => tables[0] ?? null,
-		querySelectorAll: (s) => (s === "a[data-ui-back]" ? links : tables),
+		querySelector: (s) => found(s)[0] ?? null,
+		querySelectorAll: (s) => (s === "a[data-ui-back]" ? links : found(s)),
 	};
 	script();
 	return where();
 }
 // send presses a button: its form goes natively, or by the script, which answers.
-const send = (method = "post") => fire("submit", { target: { method } });
+const form = (method) => ({ getAttribute: (n) => (n === "method" ? method : null) });
+const send = (method = "post") => fire("submit", { target: form(method) });
 const ask = (verb, redirect) => {
 	const detail = { requestConfig: { verb }, xhr: { getResponseHeader: () => redirect ?? null } };
 	fire("htmx:beforeRequest", { detail });
@@ -79,17 +83,30 @@ func TestAPageOfTablesAsItWasLeft(t *testing.T) {
 		"left again, seen by an older page": {`open("/orders?state=new", true); open("/orders/5", false, "/orders");
 			const left = JSON.parse(stored["ui-left"]); left.pages = [["/orders", "?state=old"]]; stored["ui-left"] = JSON.stringify(left);
 			fire("window:pageshow", { persisted: true }); where()`, "/orders?state=old"},
-		"after a form that was sent":    {`open("/orders?state=new", true); open("/orders/5", false); send(); open("/orders", true)`, restored},
-		"by the button's method":        {`open("/orders?state=new", true); open("/orders/5", false); fire("submit", { target: { method: "get" }, submitter: { formMethod: "post" } }); open("/orders", true)`, restored},
-		"after an action by the script": {`open("/orders?state=new", true); ask("post", "/orders"); open("/orders", true)`, restored},
-		"the address is right after it": {`open("/orders?state=new", true); send(); open("/orders", true); location.pathname + location.search`, "/orders?state=new"},
-		"and is remembered":             {`open("/orders?state=new", true); send(); open("/orders", true); fire("htmx:afterSettle"); open("/orders/5", false, "/orders")`, "/orders?state=new"},
-		"a search isn't sent":           {`open("/orders?state=new", true); send("get"); open("/orders", true)`, ""},
-		"after a boosted form": {`open("/orders?state=new", true);
+		"after a form that was sent":          {`open("/orders?state=new", true); open("/orders/5", false); send(); open("/orders", true)`, restored},
+		"by the button's method":              {`open("/orders?state=new", true); open("/orders/5", false); fire("submit", { target: form("get"), submitter: { getAttribute: () => "post" } }); open("/orders", true)`, restored},
+		"after an action by the script":       {`open("/orders?state=new", true); ask("post", "/orders"); open("/orders", true)`, restored},
+		"the address is right after it":       {`open("/orders?state=new", true); send(); open("/orders", true); location.pathname + location.search`, "/orders?state=new"},
+		"and is remembered":                   {`open("/orders?state=new", true); send(); open("/orders", true); fire("htmx:afterSettle"); open("/orders/5", false, "/orders")`, "/orders?state=new"},
+		"a search isn't sent":                 {`open("/orders?state=new", true); send("get"); open("/orders", true)`, ""},
+		"a form's own rows are the form's":    {`open("/tag?selected=1&selected=2", "rows"); send(); open("/tag", "rows", "/tag")`, "/tag"},
+		"a form with a control named method":  {`open("/orders?state=new", true); fire("submit", { target: { ...form("post"), method: {} } }); open("/orders", true)`, restored},
+		"by a method in capitals":             {`open("/orders?state=new", true); send("POST"); open("/orders", true)`, restored},
+		"a request of a verb in capitals":     {`open("/orders?state=new", true); ask("GET", "/orders"); open("/orders", true)`, ""},
+		"the place on the page stays":         {`open("/orders?state=new", true); send(); open("/orders#last", true); location.search + location.hash`, "?state=new#last"},
+		"a link that is no address":           {`open("/orders?state=new", true); open("/orders/5", false, "http://[", "/orders")`, "http://[ /orders?state=new"},
+		"a storage of pages that aren't ours": {`stored["ui-left"] = '{"pages":[null,7,["/orders","?q=1"]]}'; open("/orders/5", false, "/orders")`, "/orders?q=1"},
+		"a boosted form that failed": {`open("/orders?state=new", true);
+			const detail = { requestConfig: { verb: "post" }, boosted: true, successful: false, xhr: { getResponseHeader: () => null } };
+			fire("htmx:beforeRequest", { detail }); fire("htmx:afterRequest", { detail }); open("/orders", true)`, ""},
+		"a boosted form with no answer": {`open("/orders?state=new", true);
 			const detail = { requestConfig: { verb: "post" }, boosted: true, xhr: { getResponseHeader: () => null } };
+			fire("htmx:beforeRequest", { detail }); fire("htmx:afterRequest", { detail }); open("/orders", true)`, ""},
+		"after a boosted form": {`open("/orders?state=new", true);
+			const detail = { requestConfig: { verb: "post" }, boosted: true, successful: true, xhr: { getResponseHeader: () => null } };
 			fire("htmx:beforeRequest", { detail }); fire("htmx:afterRequest", { detail }); go("/orders"); fire("htmx:afterSettle", { detail }); where()`, restored},
 		"an action answered on its page": {`open("/orders?state=new", true); ask("post"); open("/orders", true)`, ""},
-		"a form that was held back":      {`open("/orders?state=new", true); fire("submit", { defaultPrevented: true, target: { method: "post" } }); open("/orders", true)`, ""},
+		"a form that was held back":      {`open("/orders?state=new", true); fire("submit", { defaultPrevented: true, target: form("post") }); open("/orders", true)`, ""},
 		"once only":                      {`open("/orders?state=new", true); send(); open("/orders/5", false); open("/orders", true)`, ""},
 		"an answer that says how":        {`open("/orders?state=new", true); send(); open("/orders?state=done", true)`, ""},
 		"no storage":                     {`off = true; open("/orders?state=new", true); send(); open("/orders", true, "/orders")`, "/orders"},
@@ -118,7 +135,8 @@ func TestAFailedRequestSaysSo(t *testing.T) {
 	const harness = `
 	const heard = {}, shown = [];
 	const words = { content: { cloneNode: () => { const said = { remove: () => shown.splice(shown.indexOf(said), 1) }; return said; } } };
-	let has = true;
+	let has = true, now = 0;
+	globalThis.performance = { now: () => now };
 	globalThis.document = {
 		addEventListener: (n, f) => { heard[n] = f; },
 		getElementById: (id) => (has && id === "ui-failed" ? words : null),
@@ -128,16 +146,17 @@ func TestAFailedRequestSaysSo(t *testing.T) {
 	`
 	v, err := goja.New().RunString(harness + string(src) + `
 	const out = [];
-	for (const n of ["htmx:responseError", "htmx:sendError", "htmx:timeout"]) { heard[n]({ detail: {} }); out.push(shown.length); shown.length = 0; }
-	heard["htmx:sendError"]({ detail: {} }); heard["htmx:sendError"]({ detail: {} }); out.push(shown.length); shown.length = 0;
+	for (const n of ["htmx:responseError", "htmx:unexpectedResponse", "htmx:sendError", "htmx:timeout"]) { heard[n]({ detail: {} }); out.push(shown.length); shown.length = 0; now += 1000; }
+	heard["htmx:sendError"]({ detail: {} }); now += 1000; heard["htmx:sendError"]({ detail: {} }); out.push(shown.length); shown.length = 0; now += 1000;
+	heard["htmx:sendError"]({ detail: {} }); shown.length = 0; now += 10; heard["htmx:sendError"]({ detail: {} }); out.push(shown.length); now += 1000;
 	heard["htmx:responseError"]({ detail: { uiSaid: true } }); out.push(shown.length);
 	has = false; heard["htmx:sendError"]({ detail: {} }); out.push(shown.length);
 	out.join(" ")`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := v.String(); got != "1 1 1 1 0 0" {
-		t.Errorf("answered, not sent, late, twice, said already, no words: %s", got)
+	if got := v.String(); got != "1 1 1 1 1 0 0 0" {
+		t.Errorf("answered, refused, not sent, late, twice, together, said already, no words: %s", got)
 	}
 	// It hears a failure after the parts that say it beside their control.
 	all, err := os.ReadFile("../../theme/js/ui.js")
@@ -146,5 +165,9 @@ func TestAFailedRequestSaysSo(t *testing.T) {
 	}
 	if last := strings.LastIndex(string(all), "\nimport "); !strings.HasPrefix(string(all)[last:], "\nimport \"./failed.js\"") {
 		t.Error("failed.js isn't the last import of ui.js")
+	}
+	// A table puts its address right before left.js remembers it.
+	if table, left := strings.Index(string(all), "import \"./table.js\""), strings.Index(string(all), "import \"./left.js\""); table < 0 || left < table {
+		t.Error("left.js isn't imported after table.js")
 	}
 }
