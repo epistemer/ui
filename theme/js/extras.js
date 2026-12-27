@@ -113,3 +113,13 @@ document.addEventListener("submit", (e) => {
 	const back = f.elements.namedItem("back");
 	if (back) back.value = location.pathname + location.search;
 }, true); // capture: before htmz reads the form
+
+// The box around an input and its icon (.ui-input-box) looks like the input:
+// a press on the icon or the edge goes to it. The input keeps its focus.
+document.addEventListener("pointerdown", (event) => {
+	if (!(event.target instanceof Element) || !event.target.matches(".ui-input-box")) return;
+	const input = event.target.querySelector(":scope > .ui-input");
+	if (!input || input.disabled) return;
+	event.preventDefault();
+	input.focus();
+});

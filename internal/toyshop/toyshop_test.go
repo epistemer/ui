@@ -207,7 +207,7 @@ func TestAnswers(t *testing.T) {
 		{"/shop/orders/1002/reassign", "Reassign order #1002"}, {"/shop/orders/tag?selected=1001", "Tag 1 orders"}, {"/shop/keys/new", "New store key"},
 	} {
 		in, on := do(h, "GET", c.path, "", dlg).Body.String(), do(h, "GET", c.path, "", nil).Body.String()
-		if !strings.Contains(in, c.title+"</h2>") || strings.Contains(in, "Cancel") || strings.Contains(in, "<html") {
+		if !strings.Contains(in, c.title+"</h2>") || !strings.Contains(in, `command="close" commandfor="ui-action-dialog"`) || strings.Contains(in, "<html") {
 			t.Errorf("%s in the dialog: %s", c.path, in)
 		}
 		if !strings.Contains(on, c.title+"</h1>") || !strings.Contains(on, "Cancel") || strings.Contains(on, "ui-action-dialog-title\">") {

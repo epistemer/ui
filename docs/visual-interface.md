@@ -244,9 +244,11 @@ renaming or removing one is.
 
 | Group | Tokens |
 |---|---|
-| Neutral colours | `--ui-color-surface`, `-surface-raised`, `-text`, `-text-muted`, `-border`, `-border-strong` (a control's edge, 3:1, finding 15), `-focus` |
+| Neutral colours | `--ui-color-surface`, `-surface-raised`, `-text`, `-text-muted`, `-border`, `-border-strong` (a control's edge, 3:1, finding 15), `-focus`, `-backdrop` (between a dialog and the page) *(A32)* |
 | Accents, per role (`brand`, `danger`, `warning`, `success`, `info`) | `--ui-color-<role>` (the fill), `--ui-color-on-<role>`, `--ui-color-<role>-hover`, `-<role>-active`, `-<role>-text`, `-<role>-subtle` |
 | Space | `--ui-space-1` … `--ui-space-6` |
+| Heights *(A32)* | `--ui-control-height` (a button, an input, an avatar), `-height-s`, `-height-l`, `--ui-bar-height`, `--ui-popup-height`; in rem, so the size of the text in it changes none |
+| Text | `--ui-text-width`: the longest line of a text to read *(A32)* |
 | Radius | `--ui-radius` (the base), `--ui-radius-s`, `-m`, `-l`, `-full` |
 | Lines | `--ui-border-width`, `--ui-focus-width`, `--ui-focus-offset` |
 | Type | `--ui-text-xs`, `-s`, `-m`, `-l`, `-xl`, `--ui-font-sans`, `--ui-font-mono` |
@@ -639,7 +641,8 @@ Table cells (D7) and detail rows (§7.6) both render values through these
   `Date` and `2006-01-02 15:04` for `DateTime`, in the time's own
   location. Per-locale formats wait for i18n to offer them; a caller who
   needs one now passes its own text to `Text`.
-- `Enum`: a neutral Badge with the option's label.
+- `Enum`: the option's label as text *(A32; it was a neutral Badge)*. A state
+  that is good or bad is a Badge with a tone, given by `TableView.Cell`.
 - `Link`: `<a class="ui-link" href>`.
 - `Image`: `<img class="ui-image" src alt>`; a nil `alt` renders `alt=""`
   (decorative), never no `alt`. This is the one nil that isn't `Empty`.
@@ -709,8 +712,12 @@ Every field but a hidden one renders, in this order:
   no icon: this is the first change the V milestone makes, in the goldens.
 - **The other shapes.** A checkbox puts `<input>` and `<label>` in
   `<div class="ui-field-row">`, with help above the row and the error
-  below it. A password field puts its `<input>` and the reveal button in a
-  `ui-field-row` too. A group's fieldset holds its legend, its help (`<p
+  below it. A password field puts its `<input>` and the reveal button in
+  `<div class="ui-input-box">` *(A32)*: the box draws the edge, the focus and
+  the error, and the input inside it none, so the button is inside what looks
+  like the input. A table's search, the remote select and the palette are the same
+  box, with an icon at the start or a chevron at the end. A press on the
+  icon or the edge goes to the input. A group's fieldset holds its legend, its help (`<p
   class="ui-field-help">`, named by the fieldset's `aria-describedby`), its
   children's fields, then its error (`ui-field-error`); its condition
   and `hidden` sit on the fieldset itself. A hidden field with a condition
@@ -736,7 +743,7 @@ Every field but a hidden one renders, in this order:
   `value`, `checked`, `multiple`, `data-ui-when-off`.
 - Classes: `ui-field`, `ui-field-row`, `ui-field-label`,
   `ui-field-required`, `ui-field-help`, `ui-field-error`,
-  `ui-field-reveal`, `ui-input`, `ui-switch` *(A9)*, `ui-tristate` *(A9)*,
+  `ui-field-reveal`, `ui-input`, `ui-input-box`, `ui-input-button` *(A32)*, `ui-switch` *(A9)*, `ui-tristate` *(A9)*,
   `ui-tristate-track` *(A9)*, `ui-tristate-knob` *(A9)*,
   `ui-tristate-state` *(A9)*, `ui-tristate-marks` *(A9)*, `ui-group`,
   `ui-group-legend`.

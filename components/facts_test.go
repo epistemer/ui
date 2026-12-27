@@ -79,7 +79,7 @@ func TestAFactIsItsTablesCell(t *testing.T) {
 		"date":           {col: tables.Col(plushCol("day", column.Date)), v: column.Value{Time: plushDay}, has: "2026-12-22"},
 		"time, in zone":  {col: tables.Col(plushCol("at", column.Time)), v: column.Value{Time: plushDay}, has: "2026-12-23T01:30"},
 		"infinite time":  {col: tables.Col(plushCol("at", column.Time)), v: column.Value{Text: "infinity"}, has: "infinity"},
-		"enum":           {col: tables.Col(plushCol("size", column.Enum)), v: column.Value{Enum: plushSize{}}, has: "ui-badge"},
+		"enum":           {col: tables.Col(plushCol("size", column.Enum)), v: column.Value{Enum: plushSize{}}, has: `<span class="ui-text">Large</span>`, lack: "ui-badge"},
 		"link":           {col: tables.Col(text).Link(to), v: column.Value{Text: "Bear"}, has: `href="/plush/7"`},
 		"refused link":   {col: tables.Col(text).Link(to), v: column.Value{Text: "Bear"}, has: "Bear", lack: "href", ctx: shut},
 		"linked integer": {col: tables.Col(number).Link(to), v: column.Value{Int: 12}, has: `href="/plush/7"`},
@@ -282,6 +282,16 @@ func TestFactsWithoutAView(t *testing.T) {
 	none := rendered(t, refusing(), Facts(title))
 	wants(t, none, "Answer", "ui-empty")
 	lacks(t, none, "<dl")
+}
+
+// A table in a section of the same name says it once, to a screen reader
+// only; one with a name of its own shows it.
+func TestSectionSaysItsTablesNameOnce(t *testing.T) {
+	rows := TableOf(toysTable()).Rows([]toy{{ID: 1, Name: "Bear"}})
+	const hidden = `class="ui-visually-hidden">Toys</caption>`
+	wants(t, rendered(t, refusing(), Section(i18n.Static("Toys"), rows)), ">Toys</h2>", hidden)
+	lacks(t, rendered(t, refusing(), Section(i18n.Static("In the shop"), rows)), hidden)
+	lacks(t, rendered(t, refusing(), rows), hidden)
 }
 
 func TestFormBefore(t *testing.T) {

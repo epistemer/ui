@@ -40,12 +40,6 @@ templ emptyValue() {
 	<span class="ui-empty"><span aria-hidden="true">—</span><span class="ui-visually-hidden">{ emptyNone.T(ctx) }</span></span>
 }
 
-templ enumValue(label string) {
-	@Badge() {
-		{ label }
-	}
-}
-
 // A zoomable thumbnail: a link to the full image (A11 §6.2).
 templ zoomValue(src templ.SafeURL, alt, label, texts string) {
 	<a class="ui-image-zoom" href={ src } data-ui-zoom data-ui-texts={ texts } aria-label={ label }>

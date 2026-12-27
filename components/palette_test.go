@@ -14,7 +14,7 @@ func TestPalette(t *testing.T) {
 	for _, want := range []string{
 		`<ui-palette class="ui-palette" data-testid="p" data-ui-search="/admin/palette"`,
 		`data-testid="p"`,
-		`<search><form class="ui-palette-form" method="get" action="/admin/palette">`,
+		`<search><form class="ui-palette-form ui-input-box" method="get" action="/admin/palette">`,
 		`name="q"`,
 		`role="listbox"`,
 		`<dialog class="ui-dialog ui-palette-dialog" aria-label="Search pages">`,

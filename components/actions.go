@@ -217,8 +217,8 @@ var inDialog = ui.NewProvider(false)
 //		})
 //	}
 //
-// A Form in body needs no InDialog: in the dialog it answers there, without
-// its Cancel. The page shows title itself, as its heading. A status of 400 or
+// A Form in body needs no InDialog: in the dialog it answers there, and its
+// Cancel closes it. The page shows title itself, as its heading. A status of 400 or
 // more is sent to the dialog as 422, the one refusal it shows; page gets the
 // status as it is. A nil title, body or page panics.
 func DialogOrPage(w http.ResponseWriter, r *http.Request, status int, title i18n.Ter, body templ.Component, page func(status int, body templ.Component) error) error {

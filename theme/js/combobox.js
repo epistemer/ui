@@ -88,7 +88,7 @@ if (typeof HTMLElement !== "undefined") {
 			if (!clear) {
 				clear = document.createElement("button");
 				clear.type = "button";
-				clear.className = "ui-combobox-clear";
+				clear.className = "ui-input-button ui-combobox-clear";
 				clear.tabIndex = -1;
 				clear.textContent = "×";
 				input.after(clear);
@@ -139,7 +139,9 @@ if (typeof HTMLElement !== "undefined") {
 
 			this.prepend(hidden);
 			if (anchors()) {
-				input.style.anchorName = `--${id}`;
+				// The box, not the input in it: the list is as wide as what
+				// looks like the input.
+				this.style.anchorName = `--${id}`;
 				popup.style.positionAnchor = `--${id}`;
 			}
 
@@ -223,9 +225,9 @@ if (typeof HTMLElement !== "undefined") {
 			this.#activate(null);
 		}
 
-		// Without anchor positioning: under the input, in the viewport.
+		// Without anchor positioning: under the box, in the viewport.
 		#place() {
-			const r = this.#input.getBoundingClientRect();
+			const r = this.getBoundingClientRect();
 			const p = this.#popup.style;
 			p.position = "fixed";
 			p.margin = "0";

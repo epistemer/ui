@@ -1,10 +1,10 @@
 /* ui.layout: ui/layout's rules (visual-interface.md §8). */
 
 /* The app shell (§8.2): the bar, the navigation and the main content. The
-   breakpoint, 60rem, is the script's too (layout.js). The bar is 3.5em
-   high, which the drawer, the sticky column and scrolling all start below. */
+   breakpoint, 60rem, is the script's too (layout.js). The bar is
+   --ui-bar-height high, which the drawer, the sticky column and scrolling all start below. */
 :root:has(.ui-app) {
-	scroll-padding-block-start: 3.5em;
+	scroll-padding-block-start: var(--ui-bar-height);
 }
 
 .ui-app {
@@ -46,9 +46,9 @@
 	display: flex;
 	align-items: center;
 	gap: var(--ui-space-3);
-	block-size: 3.5em;
+	block-size: var(--ui-bar-height);
 	padding-inline: var(--ui-space-4);
-	border-block-end: 1px solid var(--ui-color-border);
+	border-block-end: var(--ui-border-width) solid var(--ui-color-border);
 	background-color: var(--ui-color-surface-raised);
 }
 
@@ -60,19 +60,26 @@
 	font-weight: 600;
 }
 
+/* It fills the bar, so that a search in it (AppBar's palette) takes what the
+   brand and the menus leave. */
 .ui-app-bar-end {
+	flex: 1;
+	min-inline-size: 0;
 	display: flex;
 	align-items: center;
+	justify-content: flex-end;
 	gap: var(--ui-space-2);
-	margin-inline-start: auto;
 }
 
 /* The toggle shows only on narrow screens once the script runs. */
 .ui-app-nav-toggle {
 	display: none;
+	flex: none;
 	align-items: center;
 	justify-content: center;
-	padding: var(--ui-space-2);
+	inline-size: var(--ui-control-height);
+	block-size: var(--ui-control-height);
+	padding: 0;
 	border: 0;
 	border-radius: var(--ui-radius-m);
 	color: inherit;
@@ -90,7 +97,7 @@
 	flex-direction: column;
 	gap: var(--ui-space-1);
 	padding: var(--ui-space-3);
-	border-block-end: 1px solid var(--ui-color-border);
+	border-block-end: var(--ui-border-width) solid var(--ui-color-border);
 	background-color: var(--ui-color-surface-raised);
 }
 
@@ -102,6 +109,14 @@
 	   target: no ring around the whole page. */
 	&:focus {
 		outline: none;
+	}
+
+	/* The space between a page's parts (ADR 0024): a part sets none of its
+	   own, since it can't know its neighbours. A margin, not a gap, so that a
+	   part which draws nothing leaves none, and so that a text's own margin
+	   isn't added to it. What stands in a line of text isn't a part. */
+	& > :not([hidden], dialog, script, template, div:empty) ~ :not(div:empty, a, button, span) {
+		margin-block-start: var(--ui-space-5);
 	}
 }
 
@@ -165,13 +180,13 @@
 		/* Below the bar, so its toggle stays in reach to close it. */
 		& .ui-app-nav {
 			position: fixed;
-			inset-block: 3.5em 0;
+			inset-block: var(--ui-bar-height) 0;
 			inset-inline-start: 0;
 			z-index: 1;
 			inline-size: min(18em, 85vi);
 			overflow-block: auto;
 			border-block-end: 0;
-			border-inline-end: 1px solid var(--ui-color-border);
+			border-inline-end: var(--ui-border-width) solid var(--ui-color-border);
 			box-shadow: var(--ui-shadow-3);
 		}
 
@@ -191,12 +206,12 @@
 
 	.ui-app-nav {
 		position: sticky;
-		inset-block-start: 3.5em;
+		inset-block-start: var(--ui-bar-height);
 		align-self: start;
-		max-block-size: calc(100dvb - 3.5em);
+		block-size: calc(100dvb - var(--ui-bar-height)); /* its edge too, on a short page */
 		overflow-block: auto;
 		border-block-end: 0;
-		border-inline-end: 1px solid var(--ui-color-border);
+		border-inline-end: var(--ui-border-width) solid var(--ui-color-border);
 		background-color: transparent;
 	}
 }
@@ -263,7 +278,7 @@
 	gap: var(--ui-space-4);
 	inline-size: min(100%, 26em);
 	padding: var(--ui-space-6);
-	border: 1px solid var(--ui-color-border);
+	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-l);
 	background-color: var(--ui-color-surface-raised);
 	box-shadow: var(--ui-shadow-2);
@@ -305,7 +320,7 @@
 	justify-content: center;
 	gap: var(--ui-space-3);
 	padding-block-start: var(--ui-space-4);
-	border-block-start: 1px solid var(--ui-color-border);
+	border-block-start: var(--ui-border-width) solid var(--ui-color-border);
 	font-size: var(--ui-text-s);
 }
 

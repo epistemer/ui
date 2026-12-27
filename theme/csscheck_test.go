@@ -63,7 +63,7 @@ func scanCSS(src string) ([]decl, error) {
 	}
 	for i := 0; i < len(src); i++ {
 		c := src[i]
-		if buf.Len() == 0 && strings.TrimSpace(string(c)) != "" {
+		if strings.TrimSpace(buf.String()) == "" && strings.TrimSpace(string(c)) != "" {
 			start = line
 		}
 		switch {
@@ -174,9 +174,49 @@ var (
 )
 
 // Lengths relative to the font or the viewport (em, ch, lh, dvh, cqi …)
-// are allowed: they scale with the text or the screen, which is the
-// point. Absolute lengths other than a 1px hairline read a token
-// (ADR 0004).
+// are allowed, except as a height: they scale with the text or the screen,
+// which is right for an icon and wrong for a control. A button in small text
+// and an input in ordinary text, both 2.5em tall, stand side by side at 35
+// and 40 px. A height reads a token (--ui-control-height, --ui-bar-height),
+// whatever the text's size. Absolute lengths read a token too, but for the
+// 1px box of what is hidden from sight only; a border's is
+// --ui-border-width (ADR 0004).
+
+var (
+	heightProp = regexp.MustCompile(`^(min-|max-)?block-size$`)
+	fontLength = regexp.MustCompile(`\d(em|ch|ex|ic|cap|lh)\b`)
+	borderProp = regexp.MustCompile(`^(border|outline)(-|$)`)
+)
+
+// fontHeights are the only selectors whose height may follow the font: marks
+// that are drawn beside a letter and grow with it, and never stand beside a
+// button. Each says which.
+var fontHeights = map[string]string{
+	".ui-icon": "stands in a line of text",
+	`.ui-spinner &[data-size="s"] .ui-spinner-ring`: "a mark in a line of text",
+	`.ui-spinner &[data-size="l"] .ui-spinner-ring`: "a mark in a line of text",
+	".ui-spinner-ring": "a mark in a line of text",
+	`.ui-button[data-ui-busy]:is([aria-busy="true"], :disabled)::after`: "the busy ring after a button's text",
+	`.ui-input &[type="checkbox"]:not(.ui-switch)`:                      "a tick box beside its label",
+	".ui-switch":                      "a switch beside its label",
+	".ui-switch &::before":            "the switch's knob",
+	".ui-tristate-track":              "a switch of three beside its label",
+	".ui-tristate-knob":               "that switch's knob",
+	".ui-tristate-knob & > .ui-icon":  "the mark on that knob",
+	".ui-table-sort-off & > .ui-icon": "the sort mark beside a head's text",
+	".ui-combobox-chevron":            "the chevron beside a box's text",
+}
+
+// fontHeight is the key of d in fontHeights: its selectors without at-rules.
+func fontHeight(d decl) string {
+	var on []string
+	for _, s := range d.selectors {
+		if !strings.HasPrefix(s, "@") {
+			on = append(on, s)
+		}
+	}
+	return strings.Join(on, " ")
+}
 
 // cssProblems reports what the checks reject in one file.
 func cssProblems(file, src string) []string {
@@ -237,9 +277,12 @@ func cssProblems(file, src string) []string {
 		if hexLiteral.MatchString(v) || colorFunc.MatchString(v) || namedColor.MatchString(v) {
 			report(d, "a literal colour; read a token")
 		}
+		if heightProp.MatchString(d.prop) && fontLength.MatchString(v) && fontHeights[fontHeight(d)] == "" {
+			report(d, "%s: a height in the font's size, so two of them side by side differ with their text; read a token", fontHeight(d))
+		}
 		for _, m := range lengthLiteral.FindAllStringSubmatch(v, -1) {
-			if m[0] == "1px" {
-				continue // hairlines
+			if m[0] == "1px" && !borderProp.MatchString(d.prop) {
+				continue // the box of what is hidden from sight only
 			}
 			report(d, "a literal length %s; read a token", m[0])
 		}
@@ -252,13 +295,42 @@ func TestCSSChecksOnUIStylesheets(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no stylesheets: %v", err)
 	}
+	used := map[string]bool{}
 	for _, f := range files {
 		b, _ := assetFS.ReadFile(f)
 		for _, p := range cssProblems(strings.TrimPrefix(f, "css/"), string(b)) {
 			t.Error(p)
 		}
+		decls, _ := scanCSS(string(b))
+		for _, d := range decls {
+			if heightProp.MatchString(d.prop) && fontLength.MatchString(d.value) {
+				used[fontHeight(d)] = true
+			}
+		}
+	}
+	for sel := range fontHeights {
+		if !used[sel] {
+			t.Errorf("fontHeights excuses %q, which has no height in the font's size", sel)
+		}
 	}
 }
+
+// A name that no token has reads as nothing: the declaration is dropped, and
+// the page only looks a little wrong.
+func TestCSSReadsTokensThatExist(t *testing.T) {
+	tokens := renderTokens(Defaults{})
+	files, _ := fs.Glob(assetFS, "css/*.css")
+	for _, f := range files {
+		b, _ := assetFS.ReadFile(f)
+		for _, m := range uiToken.FindAllStringSubmatch(string(b), -1) {
+			if !strings.Contains(tokens, "\t"+m[1]+": ") {
+				t.Errorf("%s reads %s, which no token has", f, m[1])
+			}
+		}
+	}
+}
+
+var uiToken = regexp.MustCompile(`var\((--ui-[a-z0-9-]+)`)
 
 var ownClass = regexp.MustCompile(`^\.ui-[a-z0-9-]+$`)
 
@@ -385,6 +457,11 @@ func TestCSSChecksCatchMistakes(t *testing.T) {
 		"import":                "@import url(\"x.css\");",
 		"layer statement":       "@layer elsewhere;",
 		"unbalanced parens":     ".a { color: var(--ui-color-text; }",
+		"font height":           ".a { min-block-size: 2.5em; }",
+		"font height in a calc": ".a { block-size: calc(100% - 3.5em); }",
+		"font height, nested":   ".a { @media (min-width: 40rem) { &:hover { max-block-size: 10lh; } } }",
+		"literal border":        ".a { border: 1px solid var(--ui-color-border); }",
+		"literal border side":   ".a { border-block-end: 1px solid var(--ui-color-border); }",
 		"trailing text":         ".a { color: inherit; } stray",
 	}
 	for name, css := range bad {
@@ -395,7 +472,9 @@ func TestCSSChecksCatchMistakes(t *testing.T) {
 	good := map[string]string{
 		"logical":              ".a { margin-inline-start: var(--ui-space-1); padding-block: var(--ui-space-2); }",
 		"symmetric shorthand":  ".a { padding: var(--ui-space-1) var(--ui-space-2); margin: 0 auto 0 auto; }",
-		"hairline":             ".a { border: 1px solid var(--ui-color-border); }",
+		"border":               ".a { border: var(--ui-border-width) solid var(--ui-color-border); }",
+		"hidden box":           ".a { inline-size: 1px; block-size: 1px; }",
+		"font height, excused": ".ui-icon { block-size: 1.25em; }",
 		"relative units":       ".a { inline-size: 1em; max-inline-size: 60ch; max-block-size: 90dvh; flex: 1 1 0%; }",
 		"comment between":      ".a { color: /* why */ inherit; }",
 		"translate in dir":     ".a { &:dir(rtl) { transform: scaleX(-1) translateX(0); } }",

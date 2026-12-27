@@ -16,7 +16,9 @@ templ sectionTmpl(title i18n.Ter, body templ.Component) {
 			}
 		}
 		@elements.CardBody {
-			@body
+			@sectionTitle.Provide(title.T(ctx)) {
+				@body
+			}
 		}
 	}
 }

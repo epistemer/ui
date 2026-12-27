@@ -1,0 +1,108 @@
+// Lays the page out in frames, wide and narrow, left to right and right to
+// left, and writes what is wrong into #result.
+"use strict";
+const GAP = 24, INNER = 16, CONTROL = 40;
+
+const seen = (el) => el.checkVisibility() && el.getBoundingClientRect().height > 0;
+const near = (a, b) => Math.abs(a - b) <= 1;
+const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((c) => "." + c).join("");
+const round = (n) => Math.round(n * 10) / 10;
+
+// textBox is where el's first letters are, whatever the box around them.
+function textBox(el) {
+	const doc = el.ownerDocument, walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+	for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+		if (!n.data.trim()) continue;
+		const r = doc.createRange();
+		r.selectNodeContents(n);
+		return r.getClientRects()[0];
+	}
+	return null;
+}
+
+function measure(doc, rtl, wide) {
+	const faults = new Map(); // what: [times, where first]
+	const fault = (what, where) => { const f = faults.get(what); if (f) f[0]++; else faults.set(what, [1, where]); };
+	const start = (r) => (rtl ? doc.documentElement.clientWidth - r.right : r.left);
+	const all = (s, in_ = doc) => [...in_.querySelectorAll(s)].filter(seen);
+	const main = doc.querySelector(".ui-app-main");
+
+	const apart = (box, want) => {
+		const kids = [...box.children].filter((el) => seen(el) && getComputedStyle(el).position !== "absolute");
+		for (let i = 1; i < kids.length; i++) {
+			const gap = kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom;
+			if (!near(gap, want)) fault(`${name(kids[i - 1])} then ${name(kids[i])} in ${name(box)}: ${round(gap)} px apart, want ${want}`, "");
+		}
+		return kids;
+	};
+	const kids = apart(main, GAP);
+	for (const body of all(".ui-card-body", main)) apart(body, INNER);
+	const edges = new Set(kids.map((el) => Math.round(start(el.getBoundingClientRect()))));
+	if (edges.size > 1) fault(`the parts start at ${[...edges].join(", ")} px, want one edge`, "");
+
+	// A control of the ordinary size is 40 px tall, whatever its text's size.
+	for (const el of all(".ui-button:not([data-size]), .ui-input-box, .ui-app-nav-toggle, .ui-avatar:not([data-size]), .ui-field > .ui-input:not(textarea, [multiple], [size], [type=checkbox], [type=file])")) {
+		const h = el.getBoundingClientRect().height;
+		if (!near(h, CONTROL)) fault(`${name(el)} is ${round(h)} px tall, want ${CONTROL}`, "");
+	}
+
+	// What belongs to an input is inside the box that looks like it, and the
+	// text starts after it.
+	for (const box of all(".ui-input-box, .ui-palette-form, .ui-table-search, .ui-field:has([data-ui-reveal]) :has(> [data-ui-reveal])")) {
+		const input = box.querySelector(":scope > .ui-input"), b = box.getBoundingClientRect(), i = input.getBoundingClientRect();
+		const edge = getComputedStyle(box).borderTopWidth !== "0px" ? 1 : 0;
+		if (!edge || getComputedStyle(input).borderTopWidth !== "0px") fault(`${name(box)}: the input draws the edge, and not the box around it and its icon`, "");
+		for (const el of all(":scope > :is(.ui-icon, button)", box)) {
+			const r = el.getBoundingClientRect();
+			if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) fault(`${name(el)} stands out of ${name(box)}`, "");
+			if (r.right > i.left + 1 && r.left < i.right - 1) fault(`${name(el)} lies over the text of ${name(box)}`, "");
+		}
+	}
+
+	// A card's title, a table's name and its first column start in one line.
+	const texts = new Set(all(".ui-card-header > :is(h2, h3), .ui-table-grid caption, .ui-table-grid th:first-child", main).map(textBox).filter((r) => r && r.width > 1).map((r) => Math.round(start(r))));
+	if (texts.size && Math.max(...texts) - Math.min(...texts) > 2) fault(`titles, captions and first columns start at ${[...texts].join(", ")} px, want one line`, "");
+
+	const root = doc.documentElement;
+	if (root.scrollWidth > root.clientWidth) fault(`the page is ${root.scrollWidth} px wide in ${root.clientWidth}`, "");
+	const bar = doc.querySelector(".ui-app-bar").getBoundingClientRect();
+	if (bar.top !== 0 || bar.width !== root.clientWidth) fault(`the bar is ${round(bar.width)} of ${root.clientWidth} px, ${bar.top} from the top: want the page's edges`, "");
+	if (wide) {
+		const p = doc.querySelector(".ui-palette-form").getBoundingClientRect();
+		if (p.width < bar.width / 2) fault(`the page search is ${round(p.width)} px of a bar of ${round(bar.width)}`, "");
+	}
+
+	// A dialog holds its fields: opened, it doesn't scroll sideways.
+	const dialog = doc.querySelector(".ui-table-dialog");
+	dialog.showModal();
+	for (const el of [dialog, ...all("*", dialog)]) {
+		if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) fault(`${name(el)} scrolls sideways: ${el.scrollWidth} in ${el.clientWidth}`, "");
+	}
+	dialog.close();
+	return faults;
+}
+
+const page = JSON.parse(document.getElementById("page").textContent);
+const frames = [];
+for (const width of [1440, 900, 390]) for (const dir of ["ltr", "rtl"]) frames.push({ width, dir });
+Promise.all(frames.map(({ width, dir }) => new Promise((done) => {
+	const f = document.createElement("iframe");
+	f.style = `inline-size: ${width}px; block-size: 900px; border: 0`;
+	f.srcdoc = page.replace("<html ", `<html dir="${dir}" `);
+	f.onload = () => {
+		const lines = [];
+		try {
+			for (const [what, [times]] of measure.call(f.contentWindow, f.contentDocument, dir === "rtl", width > 1000)) lines.push(`${width} ${dir}: ${what}${times > 1 ? ` (${times} times)` : ""}`);
+		} catch (e) {
+			lines.push(`${width} ${dir}: ${e}`);
+		}
+		// Kept with #show, for a person to look at.
+		if (location.hash !== "#show") f.remove();
+		done(lines);
+	};
+	document.body.append(f);
+}))).then((all) => {
+	const lines = all.flat(), most = 60; // one missing rule fails every pair
+	if (lines.length > most) lines.splice(most, lines.length, `and ${lines.length - most} more`);
+	document.getElementById("result").textContent = lines.join("\n") || "ok";
+});

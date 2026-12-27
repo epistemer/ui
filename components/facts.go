@@ -170,6 +170,10 @@ func Section(title i18n.Ter, parts ...templ.Component) templ.Component {
 	return titled("Section", title, sectionTmpl(title, templ.Join(present(parts)...)))
 }
 
+// sectionTitle is the title of the section around a part, so that a table in
+// it with the same name doesn't say it twice.
+var sectionTitle = ui.NewProvider("")
+
 // titled is body, drawn under title by the function named what. With none to read it panics:
 // a screen reader finds a section by its heading.
 func titled(what string, title i18n.Ter, body templ.Component) templ.Component {

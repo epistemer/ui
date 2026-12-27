@@ -233,7 +233,7 @@ func TestDialogOrPage(t *testing.T) {
 			t.Errorf("%d in the dialog: paged %v, %d %v", c.status, paged, w.Code, w.Header())
 		}
 		wants(t, w.Body.String(), `id="ui-action-dialog-title"`, "Reassign order", `hx-post="/orders/1/reassign"`, `hx-target="#ui-action-dialog-body"`)
-		lacks(t, w.Body.String(), "Cancel", "<html>")
+		lacks(t, w.Body.String(), `href="/orders/1"`, "<html>")
 	}
 	for _, c := range []struct {
 		hx     bool

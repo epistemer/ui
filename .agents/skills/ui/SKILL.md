@@ -428,7 +428,11 @@ generated (`go generate ./icons`, ADR 0014) from vendored, checked shapes.
 `CardHeader`, `CardBody`, `CardFooter`), `Avatar`, `Spinner`, `Tooltip`
 (`TooltipTrigger`), `Separator`, `Heading(level)`, and value renderers for
 tables and detail lists: `Text`, `Bool`, `Date`, `DateTime`, `Enum`, `Link`,
-`Image`, `Amount`, `Code` (a code in fixed-width letters), `Empty`.
+`Image`, `Amount`, `Code` (a code in fixed-width letters), `Empty`. An `Enum`
+is text; give one that is good or bad a toned `Badge` in `Cell`.
+
+**Space.** The page and a card space their parts, so a part has no margin and a
+page no wrapper for one (ADR 0024). Parts that touch are a fault in ui: file it.
 
 **Inputs.** `for c := range f.Controls() { @inputs.Field(c) }` renders every
 kind, groups and lists included: label, help above the control, the error led by an icon and
@@ -530,8 +534,8 @@ items := actions.Resolve(ctx,
   handler, and the POST of its form when it is refused, answer with
   `components.DialogOrPage(w, r, status, title, body, page)` (A28, unreleased):
   title and body alone in the dialog, else `page(status, body)`, the app's own
-  page. Declare the form once, with its `Cancel`: under it a `Form` needs no
-  `InDialog`, and a 409 reaches the dialog as the 422 it shows. Don't write
+  page. Declare the form once, with its `Cancel`, which in the dialog closes it: under
+  it a `Form` needs no `InDialog`, and a 409 reaches the dialog as the 422 it shows. Don't write
   `if components.InActionDialog(r)` in a handler.
 - Answer: `components.Reply(w, r).Toast(t).Replace(id, c)` (or `Remove`,
   `Refresh(tableID)`, `Fail(err)`, nothing) then `.Else(link)` (303

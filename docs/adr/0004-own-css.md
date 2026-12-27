@@ -65,12 +65,19 @@ section.
 - **Tokens are custom properties named `--ui-*`**, defined in `ui.tokens`
   on `:root`. Component rules read only tokens. A check rejects a literal
   colour, length or shadow in a declaration value outside the token layer.
-  - The check allows a short list: `0`, percentages, `fr`, `1px` hairlines,
-    `transparent`, `currentColor`, `inherit`.
+  - The check allows a short list: `0`, percentages, `fr`,
+    `transparent`, `currentColor`, `inherit`, and the `1px` box of what is
+    hidden from sight only. A border's width is `--ui-border-width`.
   - It also allows lengths relative to the font or the viewport (`em`,
-    `ch`, `lh`, `dvh`, `cqi`…). They scale with the text or the screen,
-    which is the point: an icon is `1.25em`, a button `2.5em` tall.
-    Absolute lengths (`px` beyond the hairline, `rem`, `pt`) read a token.
+    `ch`, `lh`, `dvh`, `cqi`…), except as a height. They scale with the text
+    or the screen, which is right for an icon (`1.25em`). A height reads a
+    token: `--ui-control-height` for a button, an input or an avatar,
+    `--ui-bar-height`, `--ui-popup-height`. The marks that grow with a letter
+    are listed in the check, each with its reason.
+    Absolute lengths (`px`, `rem`, `pt`) read a token.
+    *(Changed 2026-12-27, A32. This said that a button is `2.5em` tall. A
+    button's text is smaller than an input's, so one beside the other was 35 px
+    against 40: the same number, and two heights.)*
   - Shadows are a `--ui-shadow-*` token or `none`.
   - It skips `@media` and `@container` conditions, where `var()` isn't
     allowed.

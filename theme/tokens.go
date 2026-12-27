@@ -60,7 +60,16 @@ var scales = []token{
 	{Name: "space-4", kind: kindLength, light: "1rem"},
 	{Name: "space-5", kind: kindLength, light: "1.5rem"},
 	{Name: "space-6", kind: kindLength, light: "2rem"},
-	{Name: "radius", kind: kindLength, light: "0.5rem"}, // the scale's base: s, m, l derive from it
+	// Heights in rem, so that what stands side by side is as tall whatever its
+	// text's size (ADR 0004): a control and its two other sizes, the app's bar,
+	// and a list that pops up.
+	{Name: "control-height", kind: kindLength, light: "2.5rem"},
+	{Name: "control-height-s", kind: kindLength, light: "1.75rem"},
+	{Name: "control-height-l", kind: kindLength, light: "3rem"},
+	{Name: "bar-height", kind: kindLength, light: "3.5rem"},
+	{Name: "popup-height", kind: kindLength, light: "18rem"},
+	{Name: "text-width", kind: kindLength, light: "70ch"}, // of text read in lines
+	{Name: "radius", kind: kindLength, light: "0.5rem"},   // the scale's base: s, m, l derive from it
 	{Name: "border-width", kind: kindLength, light: "1px"},
 	{Name: "focus-width", kind: kindLength, light: "2px"},
 	{Name: "focus-offset", kind: kindLength, light: "2px"},
@@ -71,6 +80,9 @@ var scales = []token{
 	{Name: "text-xl", kind: kindLength, light: "1.375rem"},
 	{Name: "font-sans", kind: kindFont, light: `system-ui, "Segoe UI", "Roboto", "Noto Sans", "Noto Sans Arabic", sans-serif`},
 	{Name: "font-mono", kind: kindFont, light: `ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace`},
+	// What lies between a dialog and the page. Dark in both schemes: a share of
+	// the text's colour turned a dark page white.
+	{Name: "color-backdrop", kind: kindColor, light: "rgb(9 11 16 / 0.6)"},
 	{Name: "shadow-1", kind: kindShadow, light: "0 1px 2px rgb(0 0 0 / 0.08)"},
 	{Name: "shadow-2", kind: kindShadow, light: "0 4px 12px rgb(0 0 0 / 0.12)"},
 	{Name: "shadow-3", kind: kindShadow, light: "0 12px 32px rgb(0 0 0 / 0.18)"},

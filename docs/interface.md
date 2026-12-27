@@ -914,6 +914,7 @@ entry in status.md.
 | A29 | 2026-12-25 | server-state-interface.md §3.1; [filtered-link-interface.md](filtered-link-interface.md) | A link to a table with its filters set: `Table.Only`, and `tables.Address`. It takes models' `column.Only` (its A14, v0.9.0), so another view's column doesn't compile. Taken by Claude under the ownership terms. Additive |
 | A30 | 2026-12-26 | server-state §7 | What the script does for a page of tables: it opens as it was left, a failed request says so, and rows are cards on a narrow screen. No exported name (A28 and A29 are #107 and #108) |
 | A31 | 2026-12-26 | visual-interface.md §8.2 | How much waits, beside the entries of the navigation: `AppSpec.Counts`, `layout.NavCounts` and `NavCount`. Locked by epistemer on 2026-12-26. Additive |
+| A32 | 2026-12-27 | visual-interface.md §3.1, §5, §6.2; pages-interface.md §2; server-state-interface.md §7 | How a page looks when its parts stand together: the space between them, one height for controls, icons inside their inputs, one edge for cards and tables, and a menu only where there is a choice. [ADR 0024](adr/0024-space-and-measuring.md). No exported name |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

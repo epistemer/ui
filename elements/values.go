@@ -61,7 +61,9 @@ func DateTime(t time.Time) templ.Component {
 	})
 }
 
-// Enum renders an option's label in a neutral Badge.
+// Enum renders an option's label as text. A state that stands for something,
+// good or bad, is a Badge with a tone (TableView.Cell): a grey one around every
+// type and channel marked what nobody has to look at.
 func Enum(o option.SelectOption) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if o == nil {
@@ -71,7 +73,7 @@ func Enum(o option.SelectOption) templ.Component {
 		if blank(ctx, label) {
 			return emptyValue().Render(ctx, w)
 		}
-		return enumValue(label.T(ctx)).Render(ctx, w)
+		return textValue("ui-text", label.T(ctx)).Render(ctx, w)
 	})
 }
 
