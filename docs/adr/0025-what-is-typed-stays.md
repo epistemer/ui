@@ -58,8 +58,6 @@ Option 3 of each.
 
 - A field with a rule or `Required` carries its texts, about 60 to 250 bytes before
   compression, much the same from field to field.
-- The script's lines that are only a comment are no longer served: they were a third of
-  it. Its budget stays 36 KiB, and it is at 27.
 - A rule from `rule.New` has no HTML attribute, so only the server checks it, as before.
 - An app that styled `select[multiple]` finds checkboxes. A test that posts to the route
   sees no difference: the names and values are the same.

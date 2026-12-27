@@ -59,8 +59,9 @@ func (a AppSpec) Attrs(at templ.Attributes) AppSpec {
 // Counts has the navigation say how much waits behind its entries: the script reads
 // from, which NavCounts answers, and puts each number on the entry of its address
 // (amendment A31). It keeps them for the tab, so that opening a page asks nothing, and
-// reads them again once they are older than every, when somebody used the page since. A
-// page that is left open asks nothing either, so it doesn't keep its session alive.
+// reads them again once they are older than every, when somebody uses the page. A
+// page that is left open asks nothing either, so it doesn't keep its session alive. A
+// page without them, as that of signing in, makes the tab forget them.
 //
 // Rendering an every that isn't at least a second panics. A viewer who may not open from
 // has no numbers.

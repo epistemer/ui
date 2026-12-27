@@ -16,7 +16,7 @@ type NavCount struct {
 }
 
 // NavCounts answers the script of AppSpec.Counts with what waits now, in the request's
-// language. An entry of nothing has no number, so it may be left out. Give the link that
+// language. An entry of nothing, or with no address, has no number, so it may be left out. Give the link that
 // the entry has. The app counts only what the viewer may see: this doesn't ask the gate.
 func NavCounts(w http.ResponseWriter, r *http.Request, counts ...NavCount) error {
 	type count struct {
@@ -29,10 +29,11 @@ func NavCounts(w http.ResponseWriter, r *http.Request, counts ...NavCount) error
 	}{Counts: []count{}}
 	ctx := r.Context()
 	for _, c := range counts {
-		if c.Waiting <= 0 {
+		to := string(links.Href(c.To))
+		if c.Waiting <= 0 || to == "" {
 			continue
 		}
-		answer.Counts = append(answer.Counts, count{To: string(links.Href(c.To)), Number: strconv.FormatInt(c.Waiting, 10), Says: appWaiting.T(ctx, c.Waiting)})
+		answer.Counts = append(answer.Counts, count{To: to, Number: strconv.FormatInt(c.Waiting, 10), Says: appWaiting.T(ctx, c.Waiting)})
 	}
 	body, err := json.Marshal(answer)
 	if err != nil {

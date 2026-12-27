@@ -32,8 +32,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   widths. The wheel, a paste and a file dialog were only tried in the fake DOM: the browser
   that was at hand can't make those events.
 - **Decided by Claude:** 12 choices without a search; the last tenth of a length, or 10
-  characters, as "near"; one file replaces one file; the comments of the script are no
-  longer served, so the budget stays (neozp D12).
+  characters, as "near"; one file replaces one file.
 - **Next:** a look by the other model family over A32 and A33, then a release.
 
 ## 2026-12-27: how a page looks when its parts stand together (A32)
@@ -68,8 +67,87 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Measured in a browser** by hand on 2026-12-27, before and after, since CI's minutes are
   out until January: the first run of `TestLooks` there is still to come.
 - **Decided by Claude:** 24 px and 16; an enum without a tone as text; Cancel in a dialog's
-  form closes the dialog, whether the page's form has one or not.
+  form closes the dialog, whether the page's form has one or not; the script's lines that
+  are only a comment are no longer served, so its budget stays (neozp D12).
 - **Next:** the inputs that lose what was typed (A33).
+
+## 2026-12-27: how much waits, after its review (A31)
+
+- **Found by the review of A31 (#110),** proved with failing tests, then fixed; not
+  released: somebody who signed in on the tab of another person saw that person's
+  numbers until they were old. The script kept them in the tab's storage and beside
+  it, for a tab without one. Cleared storage left the copy, and an answer that came
+  after the sign-out put both back.
+- **How it got in:** the copy was meant for a tab without storage, and was used for any
+  that had nothing stored. Who looks was asked of the server only.
+- **Why nothing caught it:** the fake DOM ran the script anew for each page, and a
+  boosted page doesn't. The tests run it once over several pages now.
+- **Also from the review:** a change of language while an answer is on its way; the
+  history's pages; a moving pointer reads no storage; an entry with no address is left
+  out; the number can be seen on the entry of the page that is open.
+- **Next:** a second look, then a release.
+
+## 2026-12-27: what a dialog action opens, after its review (A28)
+
+- **Found by the review of A28 (#107),** each proved with a failing test, then fixed.
+  Two weren't released:
+  - on a boosted page a 409 went out as it was, and htmx showed nothing;
+  - in the dialog every status from 400 went out as 422: a 413 then lost the files
+    that the upload keeps, a 401 hid that the session had ended, and a 500 looked
+    like the user's mistake;
+  - a link inside a dialog's form took the form's `hx-target`: on a boosted body the
+    page it leads to was put in the dialog, and what was typed was gone. That is as
+    old as `InDialog`.
+- **How they got in:** the refusals were read as "what the dialog shows" and not as
+  "what htmx shows", so the boosted page and the statuses that scripts wait for
+  weren't asked about. htmx's attributes hold for all that is inside an element, and
+  the form set them for itself.
+- **Why nothing caught them:** the tests went over 200, 400, 409 and 422, and none
+  was for a page that htmx asks for by another way than the dialog. No test had a
+  link in a form in the dialog.
+- **Now:** `TestDialogOrPage` goes over 401, 403, 413 and 5xx, both ways a page is
+  asked for, and a boosted link.
+- **For an app:** a golden file of a form in the dialog gets
+  `hx-disinherit="hx-target hx-swap"`.
+- **Next:** a second look, then v0.14.0 with what stands on it.
+
+## 2026-12-27: a link to a table, after its review (A29)
+
+- **Found by the review of A29 (#108),** each proved with a failing test, then fixed.
+  Neither was released:
+  - text with space around it went into the link as it was, and the table's field
+    trims it, so the page listed the rows of another value;
+  - blank text or an infinite number panicked. `Only` is also used for each row, in a
+    column's link, so one such row in the database ended the whole page.
+- **How they got in:** `Only` was written for a link that a program states once, where
+  a panic is found by the first test. `Column.Link` and `FactsOf` had taken links made
+  from a row for months, and nobody asked what a row can hold.
+- **Why nothing caught them:** the test compares what the link says with what the table
+  reads, for values that somebody thought of as good ones. The bad ones had a test of
+  their own that wanted the panic.
+- **Now:** what the program states wrong panics, and a value that no filter can say
+  gives a link with no address. `TestOnlyOfAValueThatNoFilterSays`.
+- **Also from the review:** a number of more digits than a `float64` holds and a day of
+  a far year are such values; the page number of the other list is left out; a query
+  that can't be read panics where it was dropped without a word.
+- **Next:** a second look; models v0.9.0, then go.mod names that tag; then v0.14.0.
+
+## 2026-12-27: a page of tables as it was left, after its review (A30)
+
+- **Found by the review of A30 (#109),** each proved with a failing test, then fixed.
+  None was released:
+  - a form that lists chosen rows (`TableView.Rows`) was taken for a page of tables:
+    shown again with an error, it got the rows back that were taken off, so the
+    form acted on them;
+  - a boosted form that failed left its mark, so the next link of the menu opened a
+    page with its old filters; and a form with a control named `method` left none.
+- **How it got in:** the script looked for `ui-table`, which both kinds are. The
+  mark that tells them apart, `data-ui-own`, was there since `Rows` was added.
+- **Why nothing caught it:** the fake DOM had one kind of table. It has both now.
+- **Also from the review:** two failures at once say it in one toast; an answer that isn't
+  the one that was asked for says so too; a combobox that waits too long says it beside
+  itself; the place on the page stays in the address.
+- **Next:** a second look, then a release.
 
 ## 2026-12-26: how much waits, beside the navigation's entries (A31)
 

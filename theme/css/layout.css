@@ -143,6 +143,7 @@
 
 /* How much waits behind an entry (AppSpec.Counts), at its end. */
 .ui-nav-count {
+	flex-shrink: 0;
 	margin-inline-start: auto;
 	padding-inline: var(--ui-space-2);
 	border-radius: var(--ui-radius-full);
@@ -151,6 +152,10 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--ui-color-brand-text);
 	background-color: var(--ui-color-brand-subtle);
+
+	.ui-nav-item:is(:hover, [aria-current="page"]) > & {
+		background-color: var(--ui-color-surface);
+	}
 }
 
 .ui-nav-section {
