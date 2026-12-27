@@ -514,7 +514,7 @@
 	color: var(--ui-color-text-muted);
 }
 
-/* zp's other gaps (A11 §6.2, §6.3). */
+/* The other gaps (A11 §6.2, §6.3). */
 
 /* An id badge, "#42", read left to right in any locale. */
 .ui-id {

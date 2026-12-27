@@ -10,9 +10,9 @@ Written for **ui v0.13.1** (2026-12-23, A22 to A27), with models v0.8.0,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
 docs/interface.md is the contract of the kernel and forms (locked; the
-amendment table, A1–A27, is its §10), docs/visual-interface.md that of the
+amendment table, A1–A28, is its §10), docs/visual-interface.md that of the
 visual packages, docs/server-state-interface.md that of actions and tables
-(A6), docs/rich-inputs-interface.md that of the remote select, uploads and
+(A6), docs/dialog-interface.md A28 (`DialogOrPage`), docs/rich-inputs-interface.md that of the remote select, uploads and
 list fields (A7), docs/confab-1-interface.md A9 (switches, every Lucide icon,
 `Reply` and handlers' flash, `NavItem` and the gate),
 docs/palette-interface.md A10 and A12 (the command palette and the nested
@@ -530,7 +530,8 @@ items := actions.Resolve(ctx,
   `components.DialogOrPage(w, r, status, title, body, page)` (A28, unreleased):
   title and body alone in the dialog, else `page(status, body)`, the app's own
   page. Declare the form once, with its `Cancel`: under it a `Form` needs no
-  `InDialog`, and a 409 reaches the dialog as the 422 it shows. Don't write
+  `InDialog`, and a 409 that htmx asked for goes out as the 422 it shows, in the
+  dialog and on a boosted page (401, 413 and 5xx stay as they are). Don't write
   `if components.InActionDialog(r)` in a handler.
 - Answer: `components.Reply(w, r).Toast(t).Replace(id, c)` (or `Remove`,
   `Refresh(tableID)`, `Fail(err)`, nothing) then `.Else(link)` (303

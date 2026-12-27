@@ -55,7 +55,7 @@ func TestGamutMappingKeepsLightnessAndHue(t *testing.T) {
 func TestMixesMatchCSS(t *testing.T) {
 	// Mixing with an achromatic colour in OKLCh keeps the other's hue (its
 	// hue is powerless, so CSS treats it as missing).
-	lime := mustHex("#b4f601")
+	lime := mustHex("#aaee11")
 	m := mixOKLCh(lime, 0.5, white).lab().lch()
 	if !near(m.H, lime.lab().lch().H, 0.5) {
 		t.Errorf("oklch mix with white moved the hue to %.1f", m.H)
@@ -70,10 +70,10 @@ func TestMixesMatchCSS(t *testing.T) {
 
 // TestShadesMixInOKLab records why ui mixes shades in OKLab: a near-grey
 // with a little chroma has a real hue, and OKLCh interpolates towards it.
-// Mixing the lime brand into a dark, slightly blue surface in OKLCh turns
+// Mixing a bright lime into a dark, slightly blue surface in OKLCh turns
 // a subtle tint visibly blue; OKLab keeps it lime.
 func TestShadesMixInOKLab(t *testing.T) {
-	lime, raised := mustHex("#b4f601"), mustHex("#1a1d23")
+	lime, raised := mustHex("#aaee11"), mustHex("#1a1d23")
 	h := lime.lab().lch().H
 	inLCh := mixOKLCh(lime, subtleShare, raised).lab().lch().H
 	inLab := mixOKLab(lime, subtleShare, raised).lab().lch().H
