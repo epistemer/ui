@@ -30,7 +30,7 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.13.1`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.14.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
 
 ## An app writes no HTML
 
@@ -537,7 +537,7 @@ items := actions.Resolve(ctx,
   The shells render `ActionForm` and `ActionDialog`.
 - What a `Dialog` action opens is also a page (no script, a new tab). Its
   handler, and the POST of its form when it is refused, answer with
-  `components.DialogOrPage(w, r, status, title, body, page)` (A28, unreleased):
+  `components.DialogOrPage(w, r, status, title, body, page)` (A28):
   title and body alone in the dialog, else `page(status, body)`, the app's own
   page. Declare the form once, with its `Cancel`, which in the dialog closes it:
   under it a `Form` needs no `InDialog`, and a 409 that htmx asked for goes out as the 422 it shows, in the
@@ -608,8 +608,8 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   Such a column is always `Hidden()`, never `Sortable`, `Searchable` or
   `Amount`. One value at a time; to show the names, give the view a text of
   them.
-- **A link to a table with its filters set** (A29, unreleased; needs models'
-  A14; docs/filtered-link-interface.md): ask the table, from any page, and never
+- **A link to a table with its filters set** (A29;
+  docs/filtered-link-interface.md): ask the table, from any page, and never
   write its parameters by hand:
   ```go
   Orders.Only(adminroutes.Orders(), c.State.Is(models.OrderStateWaiting), c.Total.From(1000))
