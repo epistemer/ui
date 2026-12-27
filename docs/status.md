@@ -27,6 +27,27 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   `hx-disinherit="hx-target hx-swap"`.
 - **Next:** a second look, then v0.14.0 with what stands on it.
 
+## 2026-12-27: a link to a table, after its review (A29)
+
+- **Found by the review of A29 (#108),** each proved with a failing test, then fixed.
+  Neither was released:
+  - text with space around it went into the link as it was, and the table's field
+    trims it, so the page listed the rows of another value;
+  - blank text or an infinite number panicked. `Only` is also used for each row, in a
+    column's link, so one such row in the database ended the whole page.
+- **How they got in:** `Only` was written for a link that a program states once, where
+  a panic is found by the first test. `Column.Link` and `FactsOf` had taken links made
+  from a row for months, and nobody asked what a row can hold.
+- **Why nothing caught them:** the test compares what the link says with what the table
+  reads, for values that somebody thought of as good ones. The bad ones had a test of
+  their own that wanted the panic.
+- **Now:** what the program states wrong panics, and a value that no filter can say
+  gives a link with no address. `TestOnlyOfAValueThatNoFilterSays`.
+- **Also from the review:** a number of more digits than a `float64` holds and a day of
+  a far year are such values; the page number of the other list is left out; a query
+  that can't be read panics where it was dropped without a word.
+- **Next:** a second look; models v0.9.0, then go.mod names that tag; then v0.14.0.
+
 ## 2026-12-25: a link to a table with its filters set
 
 - **Built (A29):** `Table.Only`, over models' `column.Only` (its A14). Links to a

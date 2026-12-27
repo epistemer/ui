@@ -605,10 +605,12 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   Orders.Only(adminroutes.Orders(), c.State.Is(models.OrderStateWaiting), c.Total.From(1000))
   ```
   `Is` for a filter of one value, `Has` for a `column.Many`, `From` and `To` for
-  a range of numbers or dates. It gives the link's own type, so the gate still
-  hides it. It panics on a column with no `Filter()` there, on a question that
-  the filter can't ask, on a moment and on blank text, so pass no value that a
-  person typed.
+  a range of numbers or dates. It takes a link that has `With(url.Values)`
+  (`tables.Address`, as handlers generates them) and gives its own type, so the
+  gate still hides it. It panics on a column with no `Filter()` there, on a
+  question that the filter can't ask and on a moment. A row's value that no filter
+  can say (blank text, `infinity`) gives a link with no address, which shows as
+  text, so it is safe in `Column.Link` and `FactsOf`.
 - **CSV export** (v0.11.0, A16, docs/export-interface.md): mark the table
   `.Exportable()`; `TableOf` then renders `View.Export` as a "Download as
   CSV" link under the pager (`export.as=csv`, `<name>.export.as` when
