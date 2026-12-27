@@ -6,43 +6,7 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
-What a page of tables does by itself, for every app and with nothing to declare
-(amendment A30). It is all in the script: without it the pages are as they were.
-
-### Added
-
-- **A page of tables opens as it was left.** The ways back to it, a breadcrumb, a
-  form's Cancel and the page that an action's answer goes to, open it with the
-  search, the filters, the sort and the page that it was left with. Any other link,
-  such as one of the menu, opens it afresh. The tab keeps the addresses in its
-  session storage, so an app that signs somebody out should say
-  `Clear-Site-Data: "storage"`.
-- **A row is a card on a narrow screen**, under 40rem, where a table has more than
-  three columns: a line for each column, with its name before the value. The
-  columns to sort by stay above the rows. Before, a wide table scrolled sideways.
-- `Table.Only(link, c.State.Is(v), ...)`: a link to the table's page with its
-  filters set, from questions to its own columns instead of parameters written
-  as text. The link stays what it is, so the gate still knows its route. A filter
-  that the page can't show panics, and a value that no filter can say, such as blank
-  text, gives a link with no address (amendment A29,
-  [filtered-link-interface.md](docs/filtered-link-interface.md)).
-- `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
-  a `Dialog` action opens, in the action dialog when the request loads into it
-  and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
-  Cancel closes the dialog there, and a refusal that htmx asked for goes out as the
-  422 it shows, but for 401, 413 and 5xx (amendment A28,
-  [dialog-interface.md](docs/dialog-interface.md)).
-- **How much waits, beside the navigation's entries** (amendment A31):
-  `layout.App().Counts(from, every)` has the script read `from`, which
-  `layout.NavCounts(w, r, counts...)` answers. The tab keeps the numbers, so opening a
-  page asks nothing until they are older than `every`. They are read again only when
-  somebody uses the page, as a request counts as use of the session: a page left
-  open is still signed out. A page whose navigation has no counts, such as that of
-  signing in, makes the tab forget them.
-
 ### Changed
-
-- models v0.9.0 is required, which has `column.Only` (its A14).
 
 How a page looks, with nothing to declare and no exported name new or changed
 (amendment A32, [ADR 0024](docs/adr/0024-space-and-measuring.md)). **Look at your pages
@@ -80,6 +44,49 @@ CSS wins over ui's. Tests that compare HTML see the new markup below.
 - The dialogs' backdrop turned a dark page white.
 - A date and its time stay in order in a right-to-left page.
 - A select's chevron has no line of light through it.
+
+## [v0.14.0] - 2026-12-27
+
+What a page of tables does by itself, for every app and with nothing to declare
+(amendment A30). It is all in the script: without it the pages are as they were.
+
+### Added
+
+- **A page of tables opens as it was left.** The ways back to it, a breadcrumb, a
+  form's Cancel and the page that an action's answer goes to, open it with the
+  search, the filters, the sort and the page that it was left with. Any other link,
+  such as one of the menu, opens it afresh. The tab keeps the addresses in its
+  session storage, so an app that signs somebody out should say
+  `Clear-Site-Data: "storage"`.
+- **A row is a card on a narrow screen**, under 40rem, where a table has more than
+  three columns: a line for each column, with its name before the value. The
+  columns to sort by stay above the rows. Before, a wide table scrolled sideways.
+- `Table.Only(link, c.State.Is(v), ...)`: a link to the table's page with its
+  filters set, from questions to its own columns instead of parameters written
+  as text. The link stays what it is, so the gate still knows its route. A filter
+  that the page can't show panics, and a value that no filter can say, such as blank
+  text, gives a link with no address (amendment A29,
+  [filtered-link-interface.md](docs/filtered-link-interface.md)).
+- `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
+  a `Dialog` action opens, in the action dialog when the request loads into it
+  and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
+  Cancel shows on the page only, and a refusal that htmx asked for goes out as the
+  422 it shows, but for 401, 413 and 5xx (amendment A28,
+  [dialog-interface.md](docs/dialog-interface.md)).
+- **How much waits, beside the navigation's entries** (amendment A31):
+  `layout.App().Counts(from, every)` has the script read `from`, which
+  `layout.NavCounts(w, r, counts...)` answers. The tab keeps the numbers, so opening a
+  page asks nothing until they are older than `every`. They are read again only when
+  somebody uses the page, as a request counts as use of the session: a page left
+  open is still signed out. A page whose navigation has no counts, such as that of
+  signing in, makes the tab forget them.
+
+### Changed
+
+- models v0.9.0 is required, which has `column.Only` (its A14).
+
+### Fixed
+
 - A link inside a form in the action dialog leads out of it. On a boosted body it
   took the form's `hx-target`, so the page it leads to was put in the dialog and what
   was typed was lost. The form has `hx-disinherit` now, which a golden file of it
