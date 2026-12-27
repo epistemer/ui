@@ -23,6 +23,10 @@ func TestStories(t *testing.T) {
 		".ui-tristate-track[data-state]": true,
 		".ui-tristate-knob":              true,
 		".ui-tristate-state":             true,
+		".ui-calendar-popup":             true, // a date's calendar (A35)
+		".ui-calendar-head":              true,
+		".ui-calendar-days":              true,
+		".ui-calendar-foot":              true,
 		".ui-zoom":                       true, // the zoom dialog (A11 §6.2)
 		".ui-zoom-image":                 true,
 		".ui-nav-count":                  true, // how much waits (A31)

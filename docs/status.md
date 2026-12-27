@@ -3,6 +3,29 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: a calendar of ui's own, and a code asked for in the dialog (A35)
+
+- **Landed on a branch,** on top of A34: the changelog has the list. epistemer asked for the
+  calendar: the page's language, typing, the keyboard and a jump to a year.
+- **The faults, how they got in:**
+  - *A date in another order than the page's:* the date input was taken for the browser's
+    business, and each test read its value, which is 2006-01-02 in every browser. What is
+    shown isn't in the HTML or the value, so no test could see it.
+  - *A code in a new tab, and the record to be searched for:* A34 made sure that neither form
+    was lost, and stopped there. What somebody was doing, adding a record to choose it,
+    wasn't finished.
+  - *A search in the bar on a phone that showed a sliver of its placeholder:* A32 gave it what the
+    bar leaves, and `TestLooks` measured that it fits, not that anything can be read in it.
+- **What catches them now:** `TestActs` has a page of dates: typed, chosen with the keyboard and
+  the pointer, out of bounds, unreadable, and in a language that is read from the right. Its picker's
+  page goes through a wrong code, a code that is sent again, a save that is refused after
+  the code, and one that has to be sent again. `TestReadDate` has what a text means, day or none.
+- **Found by them in this very change:** a button on the page in between, pressed at once, left the
+  page: only its forms had been given to htmx.
+- **Decided by Claude:** a date that could be two is refused; a phone keeps its own calendar; a
+  date with a time stays the browser's.
+- **Next:** a look by the other model family over A32 to A35, then a release.
+
 ## 2026-12-27: forms in twos, pictures, and adding from a picker (A34)
 
 - **Landed on a branch,** on top of A33: the changelog has the list. epistemer said which

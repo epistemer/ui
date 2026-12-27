@@ -61,6 +61,16 @@ var (
 	comboboxFailed  = i18n.Key("ui.inputs.combobox.failed", "Couldn't search. Try again.")
 	comboboxLoading = i18n.Key("ui.inputs.combobox.loading", "Loading more")
 
+	calendarOpen     = i18n.Key("ui.inputs.calendar.open", "Calendar")
+	calendarFormat   = i18n.Key("ui.inputs.calendar.format", "yyyy-mm-dd")
+	calendarUnread   = i18n.Key("ui.inputs.calendar.unread", "is not a date that can be read. Write it as yyyy-mm-dd.")
+	calendarPrevious = i18n.Key("ui.inputs.calendar.previous", "Previous month")
+	calendarNext     = i18n.Key("ui.inputs.calendar.next", "Next month")
+	calendarMonth    = i18n.Key("ui.inputs.calendar.month", "Month")
+	calendarYear     = i18n.Key("ui.inputs.calendar.year", "Year")
+	calendarToday    = i18n.Key("ui.inputs.calendar.today", "Today")
+	calendarClear    = i18n.Key("ui.inputs.calendar.clear", "Clear")
+
 	uploadKeep         = i18n.Key("ui.inputs.upload.keep", "Keep %s")
 	uploadRemove       = i18n.Key("ui.inputs.upload.remove", "Remove %s")
 	uploadKeepShort    = i18n.Key("ui.inputs.upload.keep_short", "Keep") // beside the file's name
@@ -452,6 +462,9 @@ func (f FieldSpec) checkTexts(ctx context.Context, typ string) map[string]string
 		}
 		t[name] = errors.T(ctx, err)
 	}
+	if typ == "date" && t["invalid"] == forms.ErrInvalid.T(ctx) {
+		t["invalid"] = calendarUnread.T(ctx)
+	}
 	if len(t) > 0 {
 		t["error"] = errorWord.T(ctx)
 	}
@@ -644,6 +657,21 @@ func (f FieldSpec) maxFileSize() string {
 		return ""
 	}
 	return formatFileSize(n)
+}
+
+// calendarTexts are the words of a date's calendar. The names of the months and
+// the days are the browser's, in the page's language.
+func calendarTexts(ctx context.Context) string {
+	return marshalTexts(map[string]string{
+		"open":     calendarOpen.T(ctx),
+		"format":   calendarFormat.T(ctx),
+		"previous": calendarPrevious.T(ctx),
+		"next":     calendarNext.T(ctx),
+		"month":    calendarMonth.T(ctx),
+		"year":     calendarYear.T(ctx),
+		"today":    calendarToday.T(ctx),
+		"clear":    calendarClear.T(ctx),
+	})
 }
 
 // zoomTexts are the words of a saved picture's dialog, as elements.ImageOf's.

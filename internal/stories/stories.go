@@ -64,6 +64,7 @@ func All() []catalog.Story {
 			variant("sign-in", promotionForm(signInFresh())),
 			variant("sign-in-errors", promotionForm(signInErrors())),
 			variant("remote", withGate(promotionForm(remoteForm()))),
+			variant("dates", promotionForm(datesForm())),
 			variant("upload", withGate(promotionForm(uploadForm()))),
 			variant("list", promotionForm(listForm())),
 			variant("list-nested", withGate(promotionForm(nestedListForm()))),

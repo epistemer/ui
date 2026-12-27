@@ -142,21 +142,70 @@ async function pickerAct() {
 	want(d.open && wrongValue.textContent.includes("required"), `the add form says ${wrongValue.textContent}`);
 	want(holds() === " ", `the picker holds ${holds()} before anything was saved`);
 
-	// A page in between, such as one that asks for a code: both forms stay.
-	type(d.querySelector('[name="name"]'), "Prove it");
+	const says = (text) => until(() => document.querySelector("#ui-toasts").textContent.includes(text) || document.querySelector("dialog[open] .ui-toasts")?.textContent.includes(text), `the page says ${text}`);
+	const name = () => d.querySelector('.ui-form [name="name"]');
+	const gone = (what) => until(() => !document.querySelector("dialog.ui-picker-dialog"), what);
+
+	// A page of the app that the save leads to opens beside the forms.
+	type(name(), "Elsewhere");
 	save();
-	const beside = await until(() => d.querySelector('.ui-alert a[href="/confirm"]'), "the way to the page in between");
-	want(d.open && beside.target === "_blank" && d.querySelector('[name="name"]').value === "Prove it", "the add form is gone for a page in between");
+	const beside = await until(() => d.querySelector('.ui-alert a[href="/makers/8"]'), "the way to a page elsewhere");
+	want(d.open && beside.target === "_blank" && name().value === "Elsewhere", "the add form is gone for a page elsewhere");
+
+	// One that asks for a code first stands in the dialog, and the save goes on
+	// after it.
+	const proving = async (called) => {
+		document.cookie = "proved=; path=/; max-age=0";
+		type(name(), called);
+		d.querySelector('.ui-form:has([name="name"]) [type="submit"]').click();
+		const code = await until(() => d.querySelector('[name="code"]'), `${called}: a code is asked for`);
+		want(d.querySelector("h2").textContent === "Confirm it's you" && !d.querySelector("h1"), `the page in between is called ${d.querySelector("h2").textContent}`);
+		want(document.activeElement === code, `${called}: the code has no focus`);
+		want(!name() || !name().checkVisibility(), `${called}: the add form shows behind the code`);
+		want([...d.querySelectorAll('a[href="/makers"]')].filter((a) => a.checkVisibility()).every((a) => a.target === "_blank"), "a way out of the page in between leaves both forms");
+		return code;
+	};
+	const prove = (code) => {
+		type(d.querySelector('[name="code"]'), code);
+		d.querySelector('.ui-form:has([name="code"]) [type="submit"]').click();
+	};
+	await proving("Prove it");
+	d.querySelector('button[formaction="/confirm/send"]').click();
+	await says("The code is on its way");
+	await until(() => d.open && d.querySelector('[name="code"]'), "the code is still asked for once it is sent");
+	prove("41");
+	const refused = await until(() => d.querySelector(".ui-field-error"), "a wrong code says so");
+	want(d.open && refused.textContent.includes("That code is wrong"), `a wrong code says ${refused.textContent}`);
+	prove("42");
+	await gone("the dialog closes once what was kept is saved");
+	want(holds() === "7 Bear Works (7)", `the picker holds ${holds()} after a code`);
+	box.querySelector(".ui-combobox-clear")?.click();
+
+	// What was kept is refused: the add form again, with what was typed.
+	d = await opened();
+	await proving("Prove taken");
+	prove("42");
+	await until(() => name()?.checkVisibility() && d.querySelector(".ui-field-error"), "the add form says why it wasn't saved");
+	want(name().value === "Prove taken" && !d.querySelector('[name="code"]') && d.querySelector("h2").textContent === "New maker", "the add form isn't back as it was");
+
+	// Nothing was kept, as of a form with a file: the add form is sent again.
+	await proving("Prove again");
+	prove("42");
+	await until(() => name().checkVisibility(), "the add form is back");
+	want(name().value === "Prove again" && document.activeElement.type === "submit" && d.querySelector("h2").textContent === "New maker", `the add form is back with ${name().value}, at ${document.activeElement.outerHTML}`);
+	document.activeElement.click();
+	await gone("the dialog closes for a form that is sent again");
+	want(location.pathname === "/orders/new" && document.title === title, `the page became ${document.title} at ${location.pathname}`);
 
 	// Saved: chosen, and the order is as it was.
-	type(d.querySelector('[name="name"]'), "Bear Works");
+	d = await opened();
+	type(name(), "Bear Works");
 	save();
-	await until(() => !document.querySelector("dialog.ui-picker-dialog"), "the add form closes once it is saved");
+	await gone("the add form closes once it is saved");
 	want(holds() === "7 Bear Works (7)", `the picker holds ${holds()}, want the new maker as the list names it`);
 	want(form.querySelector('[name="note"]').value === "Before noon", "the order lost its note");
 	want(box.contains(document.activeElement), "the focus isn't at the picker");
 	want(document.title === title && location.pathname === "/orders/new", `the page became ${document.title} at ${location.pathname}`);
-	const says = (text) => until(() => document.querySelector("#ui-toasts").textContent.includes(text), `the page says ${text}`);
 	await says("Saved");
 
 	// One that can't be chosen yet isn't, and that is said.
@@ -179,9 +228,106 @@ async function pickerAct() {
 	await until(() => frame.contentWindow.location.pathname === "/makers/7", "the add page goes to what was saved");
 }
 
+// A date, typed and chosen.
+async function dateAct() {
+	await ready(document);
+	const field = (name) => document.querySelector(`[name="${name}"]`);
+	const made = field("made"), cal = made.closest("ui-calendar");
+	const shown = (c = cal) => c.querySelector(":popover-open");
+	const at = () => document.activeElement.dataset?.day ?? document.activeElement.name ?? document.activeElement.tagName;
+	const key = (k, more) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more }));
+	want(made.type === "text" && made.placeholder === "yyyy-mm-dd", `the date is a ${made.type} with ${made.placeholder}`);
+
+	// Typed: read as the page writes it, and heard as any change.
+	let heard = [];
+	for (const t of ["input", "change"]) made.form.addEventListener(t, (e) => heard.push(`${t} ${e.target.name} ${e.target.value}`));
+	made.focus();
+	made.click();
+	want(shown(), "a click on the date doesn't open its calendar");
+	made.value = "27 Dec 2026";
+	made.dispatchEvent(new Event("input", { bubbles: true }));
+	want(shown().querySelector('[aria-selected="true"]')?.dataset.day === "2026-12-27", "the calendar doesn't follow what is typed");
+	made.dispatchEvent(new Event("change", { bubbles: true }));
+	want(heard.at(-1) === "change made 2026-12-27", `the form hears ${heard}`);
+
+	// The keyboard: into the calendar, about it, and out again.
+	key("ArrowDown");
+	want(at() === "2026-12-27", `Down goes to ${at()}`);
+	const steps = [["ArrowRight", "2026-12-28"], ["ArrowDown", "2027-01-04"], ["Home", "2027-01-03"], ["End", "2027-01-09"], ["PageUp", "2026-12-09"], ["ArrowUp", "2026-12-02"], ["ArrowLeft", "2026-12-01"], ["ArrowLeft", "2026-11-30"]];
+	for (const [k, day] of steps) {
+		key(k);
+		want(at() === day, `${k} goes to ${at()}, want ${day}`);
+	}
+	key("PageDown", { shiftKey: true });
+	want(at() === "2027-11-30", `a year on is ${at()}`);
+	want(shown(), "the calendar closed under the arrows");
+	key("Escape");
+	want(!shown() && at() === "made" && made.value === "2026-12-27", `Escape leaves ${made.value} at ${at()}`);
+	key("ArrowDown");
+	key("ArrowRight");
+	heard = [];
+	key("Enter");
+	want(!shown() && at() === "made" && made.value === "2026-12-28", `Enter leaves ${made.value} at ${at()}`);
+	want(heard.join("|") === "input made 2026-12-28|change made 2026-12-28", `the form hears ${heard.join("|")}`);
+
+	// The pointer: a year far away, a month, a day.
+	heard = [];
+	made.click();
+	const [month, year] = shown().querySelectorAll("select");
+	type(year, "1987");
+	type(month, "2");
+	want(month.selectedOptions[0].text === "February" && !heard.length, `the month is ${month.selectedOptions[0].text}, and the form hears ${heard}`);
+	want([...shown().querySelectorAll("th")].map((th) => th.abbr).join().startsWith("Sunday,Monday"), "the week doesn't start as the region's");
+	const grid = shown().querySelector("table"), size = box(shown());
+	want(grid.getAttribute("aria-label") === "February 1987", `the calendar is called ${grid.getAttribute("aria-label")}`);
+	shown().querySelector('[data-day="1987-02-28"]').click();
+	want(!shown() && made.value === "1987-02-28", `a click on a day leaves ${made.value}`);
+	want(size.width < 420 && size.height < 480 && size.top >= box(cal).bottom - 1, `the calendar is ${size.width} by ${size.height}, at ${size.top}`);
+
+	// Not a day that the field doesn't take, and none left unread.
+	const sold = field("sold"), other = sold.closest("ui-calendar");
+	sold.focus();
+	sold.click();
+	want(!shown(cal) && shown(other), "both calendars are open");
+	type(sold, "2026-05-10");
+	const early = shown(other).querySelector('[data-day="2026-05-03"]');
+	early.click();
+	want(early.getAttribute("aria-disabled") === "true" && sold.value === "2026-05-10", `a day too early is chosen: ${sold.value}`);
+	want(shown(other).querySelectorAll(".ui-calendar-foot button").length === 1, "a date that is needed can be cleared");
+	key("Tab");
+	want(!shown(other), "Tab leaves the calendar open");
+	type(sold, "3/4/2026");
+	field("note").focus();
+	const said = await until(() => sold.closest(".ui-field").querySelector(".ui-field-error"), "a date that could be two says so");
+	want(said.textContent.includes("yyyy-mm-dd"), `a date that could be two says ${said.textContent}`);
+
+	// Another language, right to left, with nothing asked of the app.
+	document.documentElement.lang = "ar-EG";
+	document.documentElement.dir = "rtl";
+	const far = Object.assign(document.createElement("div"), { innerHTML: `<ui-calendar class="ui-input-box" data-ui-texts="{}">${cal.innerHTML.replace(/<div class="ui-calendar-popup.*$/s, "")}</ui-calendar>` });
+	const input = far.querySelector("input");
+	input.setAttribute("type", "date");
+	input.setAttribute("name", "far");
+	input.id = "far";
+	input.removeAttribute("data-ui-date");
+	document.querySelector("main").append(far);
+	const c = far.querySelector("ui-calendar");
+	input.value = "2026-12-27";
+	input.focus();
+	input.click();
+	want(shown(c).querySelector("select").selectedOptions[0].text === new Intl.DateTimeFormat("ar-EG", { month: "long" }).format(new Date(2026, 11, 1)), "the months aren't in the page's language");
+	want(/^[0-9]+$/.test(shown(c).querySelector("td").textContent), "the days are in other digits than the page's dates");
+	key("ArrowDown");
+	key("ArrowLeft");
+	want(at() === "2026-12-28", `right to left, Left goes to ${at()}`);
+	key("Home");
+	want(at() === "2026-12-26", `a week from Saturday starts at ${at()}`);
+	want(near(box(shown(c)).right, box(c).right), `right to left, the calendar's edge is ${box(shown(c)).right}, and the field's ${box(c).right}`);
+}
+
 // Only the page that the test opened has a result: one that it was led away to
 // has none, so that is a failure too.
-const act = { "/": filesAct, "/orders/new": pickerAct }[location.pathname];
+const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct }[location.pathname];
 if (act)
 	act()
 		.then(() => want(!window.refused.length, `the page's CSP refused ${window.refused}`))

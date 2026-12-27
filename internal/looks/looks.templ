@@ -1,6 +1,7 @@
 package looks
 
 import (
+	"github.com/epistemer/i18n"
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
@@ -24,6 +25,18 @@ templ shell(main templ.Component) {
 		}
 		@layout.AppMain {
 			@main
+		}
+	}
+}
+
+// card is a page with no app around it.
+templ card(title i18n.Ter, body templ.Component) {
+	@layout.Auth(title) {
+		@layout.AuthBrand {
+			Bricks & Co
+		}
+		@layout.AuthBody {
+			@body
 		}
 	}
 }
