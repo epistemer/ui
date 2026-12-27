@@ -172,6 +172,7 @@ if (typeof HTMLElement !== "undefined") {
 			this.addEventListener("htmx:unexpectedResponse", this);
 			this.addEventListener("htmx:beforeRequest", this);
 			this.addEventListener("htmx:sendError", this);
+			this.addEventListener("htmx:timeout", this);
 			popup.addEventListener("pointerdown", (e) => e.preventDefault());
 			popup.addEventListener("click", (e) => {
 				const li = e.target.closest?.('[role="option"]');
@@ -416,6 +417,7 @@ if (typeof HTMLElement !== "undefined") {
 				case "htmx:unexpectedResponse":
 				case "htmx:responseError":
 				case "htmx:sendError":
+				case "htmx:timeout":
 					if (requester(e) && requester(e) !== this) return;
 					e.stopPropagation();
 					if ((!this.#pending && !this.#paging) || this.#refused) return;

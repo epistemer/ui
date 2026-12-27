@@ -150,9 +150,9 @@ func Fact(label i18n.Ter, value templ.Component) templ.Component {
 }
 
 // Facts is a section, as FactsView.Of writes one, of Facts that no view
-// holds, such as what a provider answered:
+// holds, such as what another service answered:
 //
-//	components.Facts(L10nQuote, components.Fact(L10nFee, elements.Text(fee)), …)
+//	components.Facts(L10nParcel, components.Fact(L10nWeight, elements.Text(weight)), …)
 //
 // With none it says so with elements.Empty. A nil one is left out.
 func Facts(title i18n.Ter, facts ...templ.Component) templ.Component {
