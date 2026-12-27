@@ -42,7 +42,8 @@ func TestAppCounts(t *testing.T) {
 func TestNavCounts(t *testing.T) {
 	w := httptest.NewRecorder()
 	if err := NavCounts(w, httptest.NewRequest("GET", "/waiting", nil), NavCount{To: ui.URL("/orders"), Waiting: 3},
-		NavCount{To: ui.URL("/toys")}, NavCount{To: ui.URL("/bills?state=late"), Waiting: 1200}); err != nil {
+		NavCount{To: ui.URL("/toys")}, NavCount{To: ui.URL("/bills?state=late"), Waiting: 1200},
+		NavCount{Waiting: 5}, NavCount{To: ui.URL("javascript:x"), Waiting: 5}); err != nil {
 		t.Fatal(err)
 	}
 	want := `{"counts":[{"to":"/orders","number":"3","says":"(3 waiting)"},{"to":"/bills?state=late","number":"1200","says":"(1200 waiting)"}]}`

@@ -6,12 +6,18 @@
 // Imported last: a part that says what failed beside its own control has
 // said so by now (e.detail.uiSaid), or stopped the event.
 
+// Two requests that fail together say it once: a toast is out of the page for a
+// moment before it shows, and can't be found there.
+const together = 100; // ms
+let last = -Infinity;
+
 function failed(e) {
 	if (e.detail?.uiSaid) return;
 	const words = document.getElementById("ui-failed");
-	if (!words) return;
+	if (!words || performance.now() - last < together) return;
+	last = performance.now();
 	for (const said of document.querySelectorAll("ui-toast[data-ui-failed]")) said.remove(); // one is enough
 	document.body.append(words.content.cloneNode(true));
 }
 
-for (const event of ["htmx:responseError", "htmx:sendError", "htmx:timeout"]) document.addEventListener(event, failed);
+for (const event of ["htmx:responseError", "htmx:unexpectedResponse", "htmx:sendError", "htmx:timeout"]) document.addEventListener(event, failed);

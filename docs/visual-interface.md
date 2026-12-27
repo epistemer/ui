@@ -1076,6 +1076,12 @@ func (n NavSectionSpec) Attrs(a templ.Attributes) NavSectionSpec
 func ColorSchemeMenu(current ColorScheme) templ.Component
 ```
 
+- *(A31)* `Counts` puts `data-ui-counts` (the address) and `data-ui-counts-every`
+  (milliseconds) on the navigation, for a viewer who may open the address. An `every`
+  under a second panics. The numbers are the script's alone: no page waits for them.
+- *(A31)* `NavCounts` answers `{"counts": [{"to", "number", "says"}]}` with
+  `Cache-Control: no-store`, and leaves out what waits for nothing or has no address.
+  `to` is the `href` of the entry. The app counts only what the viewer may see.
 - `App` renders `<div class="ui-app">` holding, in order:
   - a skip link `<a class="ui-app-skip" href="#ui-main">`
     (`ui.layout.app.skip`), visible on focus;
@@ -1272,6 +1278,7 @@ the back-forward cache, *not spiked*) and `htmx:afterSwap` it shows or hides eac
 | `[data-ui-reveal]` | switches the password input named by `aria-controls` between `password` and `text`, and `aria-pressed` with it; the form's `reset` puts both back (not spiked) |
 | `[data-ui-color-scheme]` | sets `<html data-color-scheme>` and the cookie `ui-color-scheme` (path `/`, a year, `SameSite=Lax`); `system` clears both; keeps `aria-checked` on the scheme items in step (not spiked) |
 | `[data-ui-nav-toggle]` | the app shell's drawer (§8.2): `aria-expanded`, focus, Esc, outside click, choosing an item, `htmx:afterSwap`, and a media query turning wide (not spiked) |
+| `[data-ui-counts]`, `[data-ui-counts-every]` [A31] | on the navigation: reads the address, puts each number on the `a.ui-nav-item` of its `href`, and reads again when the page is used and they are older than so many milliseconds; a page without it makes the tab forget them |
 | `.ui-tooltip` | Esc, while a tooltip shows for the focused or hovered trigger, sets `hidden` on its text until the pointer and focus leave, and stops the key, so a dialog or popover around it stays open (not spiked) |
 
 ### 10.3 Confirmation (spiked; the htmx path not run in a browser)

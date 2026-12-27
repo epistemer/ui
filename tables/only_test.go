@@ -103,6 +103,7 @@ func TestOnlyKeepsTheAddress(t *testing.T) {
 	for address, want := range map[string]string{
 		"/orders":                           "/orders?status=paid",
 		"/orders?lang=ar&status=pending":    "/orders?lang=ar&status=paid",
+		"/orders?lang=ar&page=3":            "/orders?lang=ar&status=paid",
 		"/orders?total.from=5#orders":       "/orders?status=paid&total.from=5#orders",
 		"https://shop.example/a%2Fb/orders": "https://shop.example/a%2Fb/orders?status=paid",
 	} {
@@ -115,24 +116,52 @@ func TestOnlyKeepsTheAddress(t *testing.T) {
 	}
 }
 
+// A row's value that no filter can say gives a link with no address: a page
+// that draws the row neither fails nor leads to other rows than it says.
+func TestOnlyOfAValueThatNoFilterSays(t *testing.T) {
+	for name, o := range map[string]column.Only[order]{
+		"no text":                 batch.Is(""),
+		"blank text":              batch.Is(" "),
+		"text that is trimmed":    batch.Is(" B-1 "),
+		"an endless day":          c.Placed.From(endless("infinity")),
+		"one before all":          c.Placed.To(endless("-infinity")),
+		"a day of a far year":     c.Placed.Is(time.Date(12026, 1, 2, 0, 0, 0, 0, time.UTC)),
+		"a day before the years":  c.Placed.Is(time.Date(-44, 3, 15, 0, 0, 0, 0, time.UTC)),
+		"an endless number":       rate.From(math.Inf(1)),
+		"no number":               rate.Is(math.NaN()),
+		"a number of more digits": rate.Is("12345678901234567.89"),
+	} {
+		if got := every().Only(to("/orders"), c.Gift.Is(true), o); got != (page{}) {
+			t.Errorf("%s: %v, want a link with no address", name, got)
+		}
+	}
+	if got := every().Only(to("/orders"), rate.Is("12.340")); got.url != "/orders?rate.from=12.34&rate.to=12.34" {
+		t.Errorf("digits that a filter holds: %v", got)
+	}
+	// The question is still the program's to get right, whatever the value.
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("a question that the filter can't ask, of a blank text, went through")
+			}
+		}()
+		every().Only(to("/orders"), batch.Not(""))
+	}()
+}
+
 func TestOnlyRefuses(t *testing.T) {
 	at := to("/orders")
 	day := time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
 	for want, ask := range map[string]func(){
 		`asks for "email", which has no filter here`:             func() { every().Only(at, c.Email.Is("ann@example.com")) },
 		`asks for "id", which has no filter here`:                func() { every().Only(at, c.ID.Is(1)) },
-		`asks for a blank "batch"`:                               func() { every().Only(at, batch.Is(" ")) },
 		`asks status <>, which the filter of "status" can't`:     func() { every().Only(at, c.Status.Not("paid")) },
 		`asks customer_id >=, which the filter of "customer_id"`: func() { every().Only(at, customer.From(3)) },
 		`asks total <, which the filter of "total" can't`:        func() { every().Only(at, c.Total.Before(3)) },
 		`asks changed_at >=, which the filter of "changed_at"`:   func() { every().Only(at, changed.From(day)) },
-		`asks rate >=, which the filter of "rate" can't`:         func() { every().Only(at, rate.From(math.Inf(1))) },
-		`asks rate <=, which the filter of "rate" can't`:         func() { every().Only(at, rate.To(math.Inf(-1))) },
-		`asks rate =, which the filter of "rate" can't`:          func() { every().Only(at, rate.Is(math.NaN())) },
-		`asks placed_at >=, which the filter of "placed_at"`:     func() { every().Only(at, c.Placed.From(endless("infinity"))) },
-		`asks placed_at <=, which the filter of "placed_at"`:     func() { every().Only(at, c.Placed.To(endless("-infinity"))) },
 		`asks "status" twice`:                                    func() { every().Only(at, c.Status.Is("paid"), c.Status.Is("pending")) },
 		`asks "total.from" twice`:                                func() { every().Only(at, c.Total.Is(3), c.Total.From(1)) },
+		`Only on "/orders?a=%zz"`:                                func() { every().Only(to("/orders?a=%zz"), c.Gift.Is(true)) },
 		`Only on a link with no address`:                         func() { every().Only(page{}, c.Gift.Is(true)) },
 		`orders has no Label`:                                    func() { tables.New("orders", c.ID, tables.Col(c.Gift).Filter()).Only(at, c.Gift.Is(true)) },
 	} {

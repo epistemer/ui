@@ -3,32 +3,45 @@
 // its words for each entry; this draws them.
 //
 // The tab keeps the numbers in its session storage, so another page shows them at once
-// and asks nothing until they are old. They are read again only once somebody has used
-// the page since the last time: a request counts as use of the session, so a page left
-// open would never be signed out. A read that fails takes the numbers off, as nobody
-// knows whether they still hold, and says nothing.
+// and asks nothing until they are old. They are read again only when somebody uses the
+// page: a request counts as use of the session, so a page left open would never be
+// signed out. A read that fails takes the numbers off, as nobody knows whether they
+// still hold, and says nothing.
+//
+// They are of who looks, so a page whose navigation has none, as the one of signing in,
+// has the tab forget them, and an answer that is still on its way with them.
 
 const store = "ui-counts";
 
 const nav = () => document.querySelector("[data-ui-counts]");
 const now = () => Date.now();
+const lang = () => document.documentElement.lang;
+
+let memory = null; // for a tab without storage, and for no other
 
 // kept are the numbers of this address, in the page's language.
 function kept(from) {
+	let k = null;
 	try {
-		const k = JSON.parse(sessionStorage.getItem(store));
-		if (k?.from === from && k.lang === document.documentElement.lang && Array.isArray(k.counts)) return k;
-	} catch {} // no storage, or not ours
-	return memory?.from === from && memory.lang === document.documentElement.lang ? memory : null;
+		k = JSON.parse(sessionStorage.getItem(store));
+	} catch (e) {
+		if (!(e instanceof SyntaxError)) k = memory; // no storage, and not "not ours"
+	}
+	return k?.from === from && k.lang === lang() && Array.isArray(k.counts) ? k : null;
 }
 
-let memory = null; // for a tab without storage
-
-function keep(from, counts) {
-	memory = { from, lang: document.documentElement.lang, at: now(), counts };
+function keep(counts) {
+	memory = { ...asked, at: now(), counts };
 	try {
 		sessionStorage.setItem(store, JSON.stringify(memory));
 	} catch {} // full, or off
+}
+
+function forget() {
+	memory = asked = null;
+	try {
+		sessionStorage.removeItem(store);
+	} catch {} // off
 }
 
 function draw() {
@@ -37,7 +50,7 @@ function draw() {
 	const counts = kept(at.dataset.uiCounts)?.counts ?? [];
 	for (const item of at.querySelectorAll("a.ui-nav-item")) {
 		for (const old of item.querySelectorAll(".ui-nav-count")) old.remove();
-		const c = counts.find((c) => c.to === item.getAttribute("href"));
+		const c = counts.find((c) => c?.to === item.getAttribute("href"));
 		if (!c) continue;
 		const badge = document.createElement("span");
 		badge.className = "ui-nav-count";
@@ -47,22 +60,22 @@ function draw() {
 		const said = document.createElement("span");
 		said.className = "ui-visually-hidden";
 		said.textContent = c.says;
-		badge.append(seen, said);
-		item.append(" ", badge);
+		badge.append(" ", seen, said); // the space parts it from the entry's name
+		item.append(badge);
 	}
 }
 
-let used = true; // opening a page is use
-let asking = false;
+let asked = null; // whose answer is on its way: its address and language
+let quiet = [0, 0]; // from when until when the numbers are young, so use of the page asks nothing
 
 async function look() {
 	const at = nav();
-	if (!at || !used || asking || document.hidden) return;
+	if (!at || asked || document.hidden) return;
 	const from = at.dataset.uiCounts;
-	const age = now() - (kept(from)?.at ?? 0);
-	if (age >= 0 && age < Number(at.dataset.uiCountsEvery)) return; // a clock set back asks again
-	asking = true;
-	used = false;
+	const read = kept(from)?.at ?? 0;
+	quiet = [read, read + Number(at.dataset.uiCountsEvery)];
+	if (young()) return;
+	const mine = (asked = { from, lang: lang() });
 	let counts = [];
 	try {
 		const answer = await fetch(from, { headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store", redirect: "error" });
@@ -71,27 +84,30 @@ async function look() {
 	} catch {
 		counts = [];
 	}
-	asking = false;
-	keep(from, counts);
+	if (asked !== mine) return; // forgotten, or another page's by now
+	keep(counts);
+	asked = null;
 	draw();
 }
 
+const young = () => now() >= quiet[0] && now() < quiet[1]; // a clock set back asks again
+
 for (const use of ["pointermove", "pointerdown", "keydown", "scroll", "visibilitychange"]) {
-	document.addEventListener(use, () => {
-		used = true;
-		look();
-	}, { passive: true, capture: true });
+	document.addEventListener(use, () => young() || look(), { passive: true, capture: true });
 }
 
 function opened() {
+	const at = nav();
+	if (!at) return forget();
+	if (asked?.from !== at.dataset.uiCounts || asked.lang !== lang()) asked = null;
 	draw();
-	used = true;
 	look();
 }
 
 document.addEventListener("htmx:afterSettle", (e) => {
 	if (e.detail?.boosted) opened(); // another page
 });
+document.addEventListener("htmx:historyRestore", opened);
 window.addEventListener("pageshow", (e) => {
 	if (e.persisted) opened(); // from the back-forward cache
 });

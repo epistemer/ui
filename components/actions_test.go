@@ -222,12 +222,14 @@ func TestDialogOrPage(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := w.Header().Get("Vary"); got != "HX-Request, HX-Target" {
+		if got := w.Header().Get("Vary"); got != "HX-Request, HX-Target, HX-Boosted" {
 			t.Errorf("Vary = %q: a cache would mix up the two answers", got)
 		}
 		return w, paged
 	}
-	for _, c := range []struct{ status, dialog int }{{200, 200}, {422, 422}, {409, 422}, {400, 422}} {
+	// What asks the user to correct something is shown; a sign-in that ended, a
+	// body too large and a fault of the server are the scripts' to answer.
+	for _, c := range []struct{ status, dialog int }{{200, 200}, {422, 422}, {409, 422}, {400, 422}, {403, 422}, {401, 401}, {413, 413}, {500, 500}, {503, 503}} {
 		w, paged := serve(true, actionDialogBodyID, c.status, form)
 		if paged || w.Code != c.dialog || w.Header().Get("Content-Type") != "text/html; charset=utf-8" {
 			t.Errorf("%d in the dialog: paged %v, %d %v", c.status, paged, w.Code, w.Header())
@@ -238,18 +240,33 @@ func TestDialogOrPage(t *testing.T) {
 	for _, c := range []struct {
 		hx     bool
 		target string
-	}{{false, ""}, {false, actionDialogBodyID}, {true, "ui-main"}, {true, ""}} {
+		status int
+	}{{false, "", 409}, {false, actionDialogBodyID, 409}, {true, "ui-main", 422}, {true, "", 422}} {
 		w, paged := serve(c.hx, c.target, http.StatusConflict, form)
-		if !paged || w.Code != http.StatusConflict {
+		if !paged || w.Code != c.status {
 			t.Errorf("%+v on its page: paged %v, %d", c, paged, w.Code)
 		}
 		wants(t, w.Body.String(), "<html>", "Cancel", `action="/orders/1/reassign"`)
 		lacks(t, w.Body.String(), "ui-action-dialog-title", "hx-post")
 	}
 
-	// A form deeper in the body answers in the dialog too.
+	// A form deeper in the body answers in the dialog too, and one that says it
+	// answers on its page does that.
 	w, _ := serve(true, actionDialogBodyID, 200, Section(i18n.Static("Who"), form))
 	wants(t, w.Body.String(), `hx-post="/orders/1/reassign"`)
+	w, _ = serve(true, actionDialogBodyID, 200, form.InDialog(false))
+	lacks(t, w.Body.String(), "hx-post", "hx-target")
+
+	// A link in the form goes where it leads, not into the dialog, and one that a
+	// boosted body sends anyway gets the page.
+	w, _ = serve(true, actionDialogBodyID, 200, form)
+	wants(t, w.Body.String(), `hx-disinherit="hx-target hx-swap"`)
+	boosted, r := req(true, actionDialogBodyID)
+	r.Header.Set("HX-Boosted", "true")
+	paged := false
+	if err := DialogOrPage(boosted, r, 200, title, form, func(int, templ.Component) error { paged = true; return nil }); err != nil || !paged {
+		t.Errorf("a boosted link in the dialog: paged %v, %v", paged, err)
+	}
 
 	// What fails to render writes nothing, so the app's error page can.
 	boom := errRefused
@@ -258,11 +275,12 @@ func TestDialogOrPage(t *testing.T) {
 		_, _ = io.WriteString(w, "half")
 		return boom
 	}), func(int, templ.Component) error { return nil })
-	if !errors.Is(err, boom) || rec.Body.Len() != 0 || rec.Header().Get("Content-Type") != "" {
+	if !errors.Is(err, boom) || rec.Body.Len() != 0 || len(rec.Header()) != 0 {
 		t.Errorf("a body that fails: %v, wrote %q %v", err, rec.Body, rec.Header())
 	}
 	page := func(int, templ.Component) error { return nil }
 	mustPanic(t, "no title", func() { _ = DialogOrPage(rec, r, 200, nil, form, page) })
+	mustPanic(t, "a blank title", func() { _ = DialogOrPage(rec, r, 200, i18n.Static(" "), form, page) })
 	mustPanic(t, "no body", func() { _ = DialogOrPage(rec, r, 200, title, nil, page) })
 	mustPanic(t, "no page", func() { _ = DialogOrPage(rec, r, 200, title, form, nil) })
 }

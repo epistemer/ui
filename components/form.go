@@ -26,7 +26,7 @@ type FormSpec struct {
 	submit actions.Bound
 	form   *forms.Form
 	cancel ui.Link
-	dialog bool
+	dialog *bool // nil: as DialogOrPage says around it
 	attrs  templ.Attributes
 	before []templ.Component
 }
@@ -34,8 +34,8 @@ type FormSpec struct {
 // Form renders f as a page's form, submitted by a declared action bound to
 // its address:
 //
-//	@components.Form(savePartner.To(adminroutes.PartnerNewSubmit()), f.Form).
-//		Cancel(adminroutes.Partners())
+//	@components.Form(saveSupplier.To(adminroutes.SupplierNewSubmit()), f.Form).
+//		Cancel(adminroutes.Suppliers())
 //
 // It writes the <form>, f's error, a field for each control and a row with
 // the submit button. The button is the action: its label and icon, Danger's
@@ -65,8 +65,9 @@ func (s FormSpec) Cancel(to ui.Link) FormSpec { s.cancel = to; return s }
 // InDialog makes the form answer inside the action dialog, when in is
 // true: pass InActionDialog(r). A refused submit's answer (422) then takes
 // the form's place there. Cancel isn't shown: the dialog has its own close
-// button. Under DialogOrPage a form needs none of it.
-func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = in; return s }
+// button. Under DialogOrPage a form needs none of it: InDialog(false) there is
+// for a form that leaves the dialog for its page.
+func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = &in; return s }
 
 // Before puts parts inside the form, above its fields: the selectable rows that
 // the submit is about, or a note.
@@ -95,7 +96,10 @@ var formOwned = []string{"method", "action", "enctype", "novalidate",
 
 func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	children, ctx := templ.GetChildren(ctx), templ.ClearChildren(ctx)
-	s.dialog = s.dialog || inDialog.Value(ctx)
+	dialog := inDialog.Value(ctx)
+	if s.dialog != nil {
+		dialog = *s.dialog
+	}
 	items := actions.Resolve(ctx, s.submit)
 	if len(items) == 0 {
 		return nil
@@ -110,17 +114,20 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		own["method"] = "get"
 	case "POST":
 		own["method"] = "post"
-		if s.dialog {
+		if dialog {
 			own["hx-post"] = string(it.URL)
 			own["hx-target"] = "#" + actionDialogBodyID
 			own["hx-swap"] = "innerHTML"
+			// They are the submit's alone: a boosted link in the form would
+			// inherit them, and put the page it leads to in the dialog.
+			own["hx-disinherit"] = "hx-target hx-swap"
 		}
 	default:
 		panic(fmt.Sprintf("components: Form submits %q by %s: a form sends GET or POST, so give the change a POST route", it.Label.T(ctx), it.Method))
 	}
 	if it.Method == "POST" && hasFile(s.form) {
 		own["enctype"] = "multipart/form-data"
-		if s.dialog {
+		if dialog {
 			own["hx-encoding"] = "multipart/form-data"
 		}
 	}
@@ -129,8 +136,8 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		return err
 	}
 	owned := formOwned
-	if s.dialog {
-		owned = append(slices.Clone(owned), "hx-target", "hx-swap", "data-hx-target", "data-hx-swap")
+	if dialog && it.Method == "POST" {
+		owned = append(slices.Clone(owned), "hx-target", "hx-swap", "hx-disinherit", "data-hx-target", "data-hx-swap", "data-hx-disinherit")
 	}
 	d := formData{
 		attrs:  elements.Merge(own, owned, s.attrs),
@@ -144,7 +151,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	} else {
 		d.fields = s.form.Controls()
 	}
-	if !s.dialog && links.Href(s.cancel) != "" && actions.Allowed(ctx, s.cancel) {
+	if !dialog && links.Href(s.cancel) != "" && actions.Allowed(ctx, s.cancel) {
 		d.cancel = s.cancel
 	}
 	return formTmpl(d).Render(ctx, w)
