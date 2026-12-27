@@ -3,6 +3,28 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: v0.14.0
+
+- **To tag once this is on main:** `v0.14.0`, with A28 to A31. The second looks at all four
+  found nothing that holds. models is at its tag v0.9.0. `palette` and
+  `theme/themeschema` have nothing new, so they keep theirs.
+
+## 2026-12-27: how much waits, after its review (A31)
+
+- **Found by the review of A31 (#110),** proved with failing tests, then fixed; not
+  released: somebody who signed in on the tab of another person saw that person's
+  numbers until they were old. The script kept them in the tab's storage and beside
+  it, for a tab without one. Cleared storage left the copy, and an answer that came
+  after the sign-out put both back.
+- **How it got in:** the copy was meant for a tab without storage, and was used for any
+  that had nothing stored. Who looks was asked of the server only.
+- **Why nothing caught it:** the fake DOM ran the script anew for each page, and a
+  boosted page doesn't. The tests run it once over several pages now.
+- **Also from the review:** a change of language while an answer is on its way; the
+  history's pages; a moving pointer reads no storage; an entry with no address is left
+  out; the number can be seen on the entry of the page that is open.
+- **Next:** a second look, then a release.
+
 ## 2026-12-27: what a dialog action opens, after its review (A28)
 
 - **Found by the review of A28 (#107),** each proved with a failing test, then fixed.
@@ -64,6 +86,18 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   the one that was asked for says so too; a combobox that waits too long says it beside
   itself; the place on the page stays in the address.
 - **Next:** a second look, then a release.
+
+## 2026-12-26: how much waits, beside the navigation's entries (A31)
+
+- **Landed on a branch, locked by epistemer the same day:** `AppSpec.Counts`,
+  `NavCounts` and `NavCount` in `layout`, and `counts.js`.
+- **Decided by Claude:** the numbers are the script's alone, so no page waits for them and
+  a page without script has none. The tab keeps them. They are read again only after
+  somebody used the page: auth counts any request as use, so a timer would keep a page that
+  is left open signed in for ever. A read that fails takes them off without a word.
+- **Not taken:** a general part of a page that reads itself again. Each would have to say
+  what happens to the focus and to what is typed in it, and a menu needs neither.
+- Tested in a fake DOM (`TestHowMuchWaitsInTheNavigation`). **Not seen in a browser yet.**
 
 ## 2026-12-26: a page of tables does more by itself (A30)
 

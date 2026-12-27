@@ -6,6 +6,8 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.14.0] - 2026-12-27
+
 What a page of tables does by itself, for every app and with nothing to declare
 (amendment A30). It is all in the script: without it the pages are as they were.
 
@@ -32,6 +34,13 @@ What a page of tables does by itself, for every app and with nothing to declare
   Cancel shows on the page only, and a refusal that htmx asked for goes out as the
   422 it shows, but for 401, 413 and 5xx (amendment A28,
   [dialog-interface.md](docs/dialog-interface.md)).
+- **How much waits, beside the navigation's entries** (amendment A31):
+  `layout.App().Counts(from, every)` has the script read `from`, which
+  `layout.NavCounts(w, r, counts...)` answers. The tab keeps the numbers, so opening a
+  page asks nothing until they are older than `every`. They are read again only when
+  somebody uses the page, as a request counts as use of the session: a page left
+  open is still signed out. A page whose navigation has no counts, such as that of
+  signing in, makes the tab forget them.
 
 ### Changed
 

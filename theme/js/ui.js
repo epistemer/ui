@@ -15,6 +15,7 @@ import "./tristate.js";
 import "./secret.js";
 import "./extras.js";
 import "./left.js";
+import "./counts.js";
 import "./failed.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no

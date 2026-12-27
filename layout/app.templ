@@ -32,7 +32,7 @@ templ app(a AppSpec) {
 			}
 		</header>
 		if AppNav.Filled(ctx) {
-			<nav id="ui-app-nav" class="ui-app-nav" aria-label={ appNavigation.T(ctx) }>
+			<nav id="ui-app-nav" class="ui-app-nav" aria-label={ appNavigation.T(ctx) } { a.countAttrs(ctx)... }>
 				@AppNav.Place()
 			</nav>
 		}
