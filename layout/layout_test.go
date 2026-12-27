@@ -198,3 +198,25 @@ func TestPanics(t *testing.T) {
 	panicsWith(t, "a scheme menu in sepia", "colour scheme", ColorSchemeMenu("sepia"))
 	panicsWith(t, "a crumb above the page without an address", "no address", PageHeader(i18n.Static("x")).Breadcrumbs(Crumb{Text: i18n.Static("Home")}, Crumb{Text: i18n.Static("Here")}))
 }
+
+// A section that opens and closes names itself for the script, which keeps how it
+// was left: by its label's key, the same in every language.
+func TestCollapsible(t *testing.T) {
+	item := func(current bool) templ.Component {
+		return with(NavItem(ui.URL("/a")).Current(current), templ.Raw("A"))
+	}
+	section := func(label i18n.Ter, current bool, a templ.Attributes) string {
+		return render(t, with(NavSection(label).Collapsible().Attrs(a), item(current)))
+	}
+	open := templ.Attributes{"open": true}
+	for _, c := range []struct{ what, got, want string }{
+		{"closed", section(appNavigation, false, nil), `<details class="ui-nav-section" data-ui-collapsible="ui.layout.app.navigation">`},
+		{"opened by the app", section(appNavigation, false, open), `<details class="ui-nav-section" data-ui-collapsible="ui.layout.app.navigation" open>`},
+		{"with the page shown", section(appNavigation, true, templ.Attributes{"open": false, "data-ui-current": false}), `<details class="ui-nav-section" data-ui-collapsible="ui.layout.app.navigation" data-ui-current="" open>`},
+		{"with a text for a label", section(i18n.Static("Bills"), false, nil), `<details class="ui-nav-section" data-ui-collapsible="Bills">`},
+	} {
+		if !strings.Contains(c.got, c.want) {
+			t.Errorf("%s: no %s in:\n%s", c.what, c.want, c.got)
+		}
+	}
+}

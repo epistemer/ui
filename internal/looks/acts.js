@@ -325,9 +325,78 @@ async function dateAct() {
 	want(near(box(shown(c)).right, box(c).right), `right to left, the calendar's edge is ${box(shown(c)).right}, and the field's ${box(c).right}`);
 }
 
+// The navigation's sections, on one page after another.
+async function menuAct() {
+	const frame = document.querySelector("iframe");
+	const doc = () => frame.contentDocument;
+	const section = (name) => [...doc().querySelectorAll("nav details")].find((s) => s.querySelector("summary").textContent.trim().startsWith(name));
+	const states = () => ["Sales", "Stock", "Money"].map((name) => `${name} ${section(name).open ? "open" : "closed"}`).join(", ");
+	const press = (name) => section(name).querySelector("summary").click();
+	const on = (page) => until(() => doc()?.querySelector(`nav [aria-current="page"][href="/menu/${page}"]`) && doc().documentElement.hasAttribute("data-ui-ready"), `the page of ${page}`);
+	const go = async (page) => {
+		doc().querySelector(`nav [href="/menu/${page}"]`).click();
+		await on(page);
+	};
+	const is = (now, when) => want(states() === now, `${when}: ${states()}, want ${now}`);
+	const turned = (name) => doc().defaultView.getComputedStyle(section(name).querySelector(".ui-icon")).rotate;
+
+	await on("orders");
+	is("Sales open, Stock closed, Money open", "a first visit");
+	want(turned("Stock") === "-90deg" && turned("Money") === "none", `the chevrons are turned ${turned("Stock")} and ${turned("Money")}`);
+	doc().documentElement.dir = "rtl";
+	await until(() => turned("Stock") === "90deg", "right to left, the chevron of a closed section points to the left");
+	doc().documentElement.dir = "ltr";
+
+	// A closed section says that something in it waits, and an open one leaves it to its entries.
+	const mark = await until(() => section("Stock").querySelector("summary .ui-nav-count"), "a section with something that waits");
+	want(box(mark).width > 4 && mark.textContent.includes("(something in it waits)"), `a closed section's mark is ${box(mark).width} px wide and says ${mark.textContent}`);
+	want(!section("Money").querySelector(".ui-nav-count"), "a section where nothing waits has a mark");
+	press("Stock");
+	want(section("Stock").open && box(mark).width === 0, "an open section still has its mark");
+	press("Money");
+	is("Sales open, Stock open, Money closed", "two sections pressed");
+
+	// Another page, which htmx brings: the script stays, and so do the sections.
+	const same = doc().defaultView;
+	same.stays = true;
+	same.seen.clear();
+	await go("bills");
+	is("Sales closed, Stock open, Money open", "a page in the closed section");
+	want(!same.seen.has("Stock closed"), "a section closed and opened again on the way to another page");
+	await go("refunds");
+	want(frame.contentWindow.stays, "the pages weren't brought by htmx");
+	is("Sales open, Stock open, Money closed", "a page elsewhere");
+	frame.contentWindow.history.back();
+	await on("bills");
+	await until(() => states() === "Sales closed, Stock open, Money open", "back to the page before, with its sections");
+
+	// A page that the browser loads: drawn once, as it stays.
+	frame.contentWindow.location.assign("/menu/orders");
+	await until(() => !frame.contentWindow.stays, "a page loaded anew");
+	await on("orders");
+	is("Sales open, Stock open, Money closed", "a page loaded anew");
+	want([...frame.contentWindow.seen].sort().join(", ") === "Money closed, Sales open, Stock open", `while the page came: ${[...frame.contentWindow.seen].sort()}`);
+
+	// The section of the page itself can be closed, and a part that htmx brings leaves it.
+	press("Sales");
+	doc().dispatchEvent(new CustomEvent("htmx:afterSettle", { detail: {} }));
+	is("Sales closed, Stock open, Money closed", "the page's own section pressed");
+
+	// On a phone: the drawer opens at a section's name, though its entries can't be seen.
+	frame.width = 480;
+	const toggle = doc().querySelector("[data-ui-nav-toggle]");
+	await until(() => box(toggle).width > 0, "the drawer's button");
+	toggle.click();
+	want(doc().activeElement === section("Sales").querySelector("summary"), `the drawer opens at ${doc().activeElement.outerHTML.slice(0, 80)}`);
+	press("Money");
+	want(section("Money").open && toggle.getAttribute("aria-expanded") === "true", "a press on a section closes the drawer");
+	const name = box(section("Money").querySelector("summary"));
+	want(name.height >= 24 && name.width > 200, `a section's name is ${name.width} by ${name.height} to a finger`);
+}
+
 // Only the page that the test opened has a result: one that it was led away to
 // has none, so that is a failure too.
-const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct }[location.pathname];
+const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct, "/menu": menuAct }[location.pathname];
 if (act)
 	act()
 		.then(() => want(!window.refused.length, `the page's CSP refused ${window.refused}`))
