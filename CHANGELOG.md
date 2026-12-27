@@ -10,8 +10,15 @@ All notable changes to this module. The format follows
 - `components.DialogOrPage(w, r, status, title, body, page)`: answers with what
   a `Dialog` action opens, in the action dialog when the request loads into it
   and on the app's page anywhere else. A `Form` in it needs no `InDialog`, its
-  Cancel shows on the page only, and a refusal reaches the dialog as the 422 it
-  shows (amendment A28, [dialog-interface.md](docs/dialog-interface.md)).
+  Cancel shows on the page only, and a refusal that htmx asked for goes out as the
+  422 it shows, but for 401, 413 and 5xx (amendment A28,
+  [dialog-interface.md](docs/dialog-interface.md)).
+
+### Fixed
+- A link inside a form in the action dialog leads out of it. On a boosted body it
+  took the form's `hx-target`, so the page it leads to was put in the dialog and what
+  was typed was lost. The form has `hx-disinherit` now, which a golden file of it
+  shows, and `InActionDialog` is false for a boosted request.
 
 ## [v0.13.1] - 2026-12-23
 

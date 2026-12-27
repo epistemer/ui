@@ -3,6 +3,30 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: what a dialog action opens, after its review (A28)
+
+- **Found by the review of A28 (#107),** each proved with a failing test, then fixed.
+  Two weren't released:
+  - on a boosted page a 409 went out as it was, and htmx showed nothing;
+  - in the dialog every status from 400 went out as 422: a 413 then lost the files
+    that the upload keeps, a 401 hid that the session had ended, and a 500 looked
+    like the user's mistake;
+  - a link inside a dialog's form took the form's `hx-target`: on a boosted body the
+    page it leads to was put in the dialog, and what was typed was gone. That is as
+    old as `InDialog`.
+- **How they got in:** the refusals were read as "what the dialog shows" and not as
+  "what htmx shows", so the boosted page and the statuses that scripts wait for
+  weren't asked about. htmx's attributes hold for all that is inside an element, and
+  the form set them for itself.
+- **Why nothing caught them:** the tests went over 200, 400, 409 and 422, and none
+  was for a page that htmx asks for by another way than the dialog. No test had a
+  link in a form in the dialog.
+- **Now:** `TestDialogOrPage` goes over 401, 403, 413 and 5xx, both ways a page is
+  asked for, and a boosted link.
+- **For an app:** a golden file of a form in the dialog gets
+  `hx-disinherit="hx-target hx-swap"`.
+- **Next:** a second look, then v0.14.0 with what stands on it.
+
 ## 2026-12-25: what a dialog action opens, in the dialog or on its page
 
 - **Built (A28):** `components.DialogOrPage`. A handler of a form that opens in

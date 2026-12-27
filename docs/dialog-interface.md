@@ -41,17 +41,23 @@ return components.DialogOrPage(w, r, status, title, form, func(status int, body 
 - **A `Form` in the body, at any depth, answers where it is shown** (E1): in the
   dialog as with `InDialog(true)`, without its Cancel; on the page as any form. So
   the form is declared once, Cancel included. `InDialog` stays for a handler that
-  writes the answer itself.
-- **A status of 400 or more reaches the dialog as 422** (E2), the one refusal
-  that ui's `responseHandling` swaps in: a 409 there would show nothing. `page`
-  gets the status as it is.
-- **The answer has `Vary: HX-Request, HX-Target`** (E3) in both cases, since one
-  address has two bodies.
+  writes the answer itself, and `InDialog(false)` for a form that leaves the dialog
+  for its page.
+- **A refusal that htmx asked for is sent as 422** (E2), the one that ui's
+  `responseHandling` swaps in: a 409 there would show nothing. That is so in the
+  dialog, and for the page of a boosted form. 401, 413 and 500 or more stay as they
+  are, since a script answers them: the app's way to sign in again, the upload that
+  keeps its files, the message that a request failed. Without htmx `page` gets every
+  status as it is.
+- **A boosted link in the dialog leaves it.** The form's `hx-target` is the
+  submit's alone, and `InActionDialog` says no to a boosted request.
+- **The answer has `Vary: HX-Request, HX-Target, HX-Boosted`** (E3) in both cases,
+  since one address has two bodies.
 - **The body may be anything** (E4), not only a form: the answer to the POST that
   made a key shows a `Secret` in the same place.
 - A body that fails to render in the dialog returns its error with nothing
-  written, so the app's error page can answer.
-- A nil title, body or page panics.
+  written, so the app's error page can answer. On the page that is `page`'s to do.
+- A nil or blank title, a nil body or page panics.
 
 The answer after the submit went through is `Reply`'s, as before.
 
