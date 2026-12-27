@@ -68,6 +68,7 @@ func All() []catalog.Story {
 			variant("list", promotionForm(listForm())),
 			variant("list-nested", withGate(promotionForm(nestedListForm()))),
 			variant("switches", promotionForm(switchesForm())),
+			variant("choices", promotionForm(choicesForm())),
 			variant("same-as", promotionForm(sameForm(false))),
 			variant("same-as-errors", promotionForm(sameForm(true))),
 		}},

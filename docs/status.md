@@ -3,6 +3,39 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: what is typed in a form stays (A33)
+
+- **Landed on a branch:** the changelog has the list. No exported name is new or changed,
+  and no app declares anything.
+- **The faults, how they got in:**
+  - *Files, several choices, the wheel, a cut paste, a date half typed:* each is what a
+    browser's own input does. The contract said which element a kind renders, and nobody
+    asked what that element does with what is already in it. ui took over the
+    browser's words with `novalidate` and put nothing in their place before the submit.
+  - *A refused form that opens at its top with the first error out of sight:* A17 put the
+    errors beside their fields and a test held that nothing stands above. It was right for
+    the form it had, of one field.
+  - *A hidden field's error shown nowhere:* the hidden input has no place for one.
+  - *An upload's red edge:* its dashed border is in a later layer than the rule that marks
+    an error, so it won.
+- **Why nothing caught them:** the tests render a form, post it and read the answer. Losing
+  something takes a second act: another choice, a click, a scroll, a paste. No test did
+  two things to one field, and the fake DOM for the scripts was written anew for each
+  test, so a new one was dear.
+- **What catches them now:** `internal/jstest/kept_test.go` has a test for each way of
+  losing something, over one small document (`dom_test.go`) that has events, files and
+  a tree, and each fails without its fix. `TestLooks` has a refused form with choices and
+  lists among its parts, and measures labels and that no control is wider than its field.
+  It found two faults of this very change: legends that touched their inputs, and inputs of a
+  row that lay over each other.
+- **Seen in a browser** by hand on 2026-12-27: light and dark, both directions, three
+  widths. The wheel, a paste and a file dialog were only tried in the fake DOM: the browser
+  that was at hand can't make those events.
+- **Decided by Claude:** 12 choices without a search; the last tenth of a length, or 10
+  characters, as "near"; one file replaces one file; the comments of the script are no
+  longer served, so the budget stays (neozp D12).
+- **Next:** a look by the other model family over A32 and A33, then a release.
+
 ## 2026-12-27: how a page looks when its parts stand together (A32)
 
 - **Landed on a branch:** the space between a page's parts, one height for controls, icons
@@ -36,8 +69,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   out until January: the first run of `TestLooks` there is still to come.
 - **Decided by Claude:** 24 px and 16; an enum without a tone as text; Cancel in a dialog's
   form closes the dialog, whether the page's form has one or not.
-- **Next:** the inputs that lose what was typed (A33), then a look by the other model
-  family over both, then a release.
+- **Next:** the inputs that lose what was typed (A33).
 
 ## 2026-12-26: how much waits, beside the navigation's entries (A31)
 

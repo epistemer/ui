@@ -114,6 +114,34 @@ function clearBodyTooLarge(form) {
 	}
 }
 
+// The files a field holds, by its input. Choosing again replaces an input's
+// files, so a second look for one more would lose the first ones.
+const held = new WeakMap();
+const sameFile = (a) => (b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
+// together is what a field holds after a choice: the files it had, then the
+// new ones. A field for one file takes the new one, and nothing chosen (the
+// browser's dialog left by Cancel) changes nothing.
+export function together(had, picked, multiple) {
+	if (!picked.length) return had;
+	return multiple ? [...had, ...picked.filter((f) => !had.some(sameFile(f)))] : picked;
+}
+
+function hold(input, files) {
+	const dt = new DataTransfer();
+	for (const f of files) dt.items.add(f);
+	input.files = dt.files;
+	held.set(input, files);
+}
+
+// put gives input its files as if they were chosen: conditions and the list
+// hear it.
+function put(input, files) {
+	hold(input, files);
+	input.dispatchEvent(new Event("input", { bubbles: true }));
+	input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 function chosen(input) {
 	// Only an upload field: it carries the texts its checks need.
 	const field = input.closest(".ui-upload");
@@ -164,12 +192,7 @@ function chosen(input) {
 			b.dataset.variant = "ghost";
 			b.textContent = fmt(t.remove, f.name);
 			b.addEventListener("click", () => {
-				const dt = new DataTransfer();
-				[...input.files].forEach((g, j) => j !== i && dt.items.add(g));
-				input.files = dt.files;
-				// As if chosen: conditions and this list hear it.
-				input.dispatchEvent(new Event("input", { bubbles: true }));
-				input.dispatchEvent(new Event("change", { bubbles: true }));
+				put(input, [...input.files].filter((g, j) => j !== i));
 				input.focus();
 			});
 			li.append(b);
@@ -212,6 +235,27 @@ function bodyTooLarge(e) {
 }
 
 if (typeof document !== "undefined") {
+	// First, so that whoever hears the choice finds all of the files.
+	for (const type of ["input", "change"]) {
+		document.addEventListener(
+			type,
+			(e) => {
+				const input = e.target;
+				if (!(input instanceof HTMLInputElement) || input.type !== "file" || !input.closest(".ui-upload")) return;
+				const had = held.get(input) ?? [];
+				const now = [...input.files];
+				// Ours already: put, or this choice's other event.
+				if (now.length === had.length && now.every((f, i) => sameFile(f)(had[i]))) return;
+				// Emptied by the app's own script, not by a person.
+				if (!now.length && !e.isTrusted) return void held.delete(input);
+				const files = together(had, now, input.multiple);
+				if (files.length === now.length) held.set(input, now);
+				else hold(input, files);
+			},
+			true,
+		);
+	}
+
 	document.addEventListener("change", (e) => {
 		if (e.target instanceof HTMLInputElement && e.target.type === "file") {
 			if (e.target.form) clearBodyTooLarge(e.target.form);
@@ -219,11 +263,32 @@ if (typeof document !== "undefined") {
 		}
 	});
 
+	// A pasted picture goes to the upload field around the focus, else to the
+	// only one in sight that takes it. Text pasted into a text box is text,
+	// also when a picture of it comes along.
+	document.addEventListener("paste", (e) => {
+		const data = e.clipboardData;
+		const files = [...(data?.files ?? [])];
+		if (!files.length || !(e.target instanceof Element)) return;
+		const own = e.target.closest(".ui-upload");
+		if (!own && e.target.closest("input, textarea, [contenteditable]") && data.types.includes("text/plain")) return;
+		const takes = (input) => !input.matches(":disabled") && !input.closest("[hidden]") && files.every((f) => fitsAccept(f.name, f.type, input.accept));
+		const around = [...document.querySelectorAll("dialog:modal")].at(-1) ?? document;
+		const inputs = own ? [own.querySelector('input[type="file"]')] : [...around.querySelectorAll('.ui-upload input[type="file"]')].filter(takes);
+		if (inputs.length !== 1 || inputs[0].matches(":disabled")) return;
+		e.preventDefault();
+		const input = inputs[0];
+		put(input, together([...input.files], input.multiple ? files : files.slice(0, 1), input.multiple));
+	});
+
 	document.addEventListener("reset", (e) => {
 		const form = e.target;
 		if (!(form instanceof HTMLFormElement)) return;
 		setTimeout(() => {
-			for (const el of form.elements) keepSync.get(el)?.();
+			for (const el of form.elements) {
+				keepSync.get(el)?.();
+				if (held.delete(el)) chosen(el);
+			}
 		}, 0);
 	});
 

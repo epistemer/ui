@@ -40,6 +40,10 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec
 @components.Form(saveSupplier.To(adminroutes.SupplierNewSubmit()), f.Form).Cancel(adminroutes.Suppliers())
 ```
 
+- *(A33)* A refused form opens with an alert: how many fields are wrong, a link to each
+  with its error, in the page's order, and the form's own error. The errors that no field
+  shows (a hidden field's, or one of a field that the page left out) are there without a
+  link. It has the focus (`tabindex="-1" autofocus`).
 - It writes the `<form>`, the form's own error (`f.Control().Err()`: what `Fail`
   and `Check` give, not a field's) in a danger Alert,
   a field for each control and a row with the submit button and Cancel.

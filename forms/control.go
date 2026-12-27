@@ -8,6 +8,7 @@ import (
 	"github.com/epistemer/models/listing"
 	"github.com/epistemer/ui/forms/files"
 	"github.com/epistemer/ui/forms/internal/hook"
+	"github.com/epistemer/ui/internal/formhook"
 )
 
 // Control is a read-only view of one node of a form (a field, a group, a
@@ -180,8 +181,9 @@ func (c Control) Options() iter.Seq[Choice] {
 }
 
 // Attrs yields the HTML attributes a field's rules imply (maxlength, min,
-// max, pattern, accept, type, data-ui-max-size) and inputmode="numeric" for
-// an integer remote field. When two rules give one attribute, the later
+// max, pattern, accept, type, data-ui-max-size), inputmode="numeric" for an
+// integer remote field and step="any" for a number field that takes
+// decimals. When two rules give one attribute, the later
 // rule's value wins; attributes come in the order they first appear.
 func (c Control) Attrs() iter.Seq2[string, string] {
 	return func(yield func(string, string) bool) {
@@ -194,16 +196,21 @@ func (c Control) Attrs() iter.Seq2[string, string] {
 			names = append(names, "inputmode")
 			last["inputmode"] = "numeric"
 		}
+		if c.fd.kind == KindNumber && !c.fd.base.integer {
+			// Without it a browser takes whole numbers only.
+			names = append(names, "step")
+			last["step"] = "any"
+		}
 		if c.fd.same != nil {
 			names = append(names, "data-ui-same")
 			last["data-ui-same"] = c.fd.same.path()
 		}
 		for _, st := range c.fd.stages {
 			for _, a := range st.attrs {
-				if _, ok := last[a[0]]; !ok {
-					names = append(names, a[0])
+				if _, ok := last[a.name]; !ok {
+					names = append(names, a.name)
 				}
-				last[a[0]] = a[1]
+				last[a.name] = a.value
 			}
 		}
 		for _, n := range names {
@@ -317,6 +324,32 @@ func (c Control) Template() (Control, bool) {
 	return Control{f: c.l.templateRow().form}, true
 }
 
+// checks are formhook.Checks. As in Attrs, the later rule's attribute wins,
+// and its error with it.
+func (c Control) checks() map[string]error {
+	if c.fd == nil {
+		return nil
+	}
+	out := map[string]error{"invalid": ErrInvalid}
+	if c.fd.invalidErr != nil {
+		out["invalid"] = c.fd.invalidErr
+	}
+	if c.fd.required {
+		out["required"] = c.fd.requiredError()
+	}
+	for _, st := range c.fd.stages {
+		for _, a := range st.attrs {
+			if a.err != nil {
+				out[a.name] = a.err
+			} else {
+				delete(out, a.name)
+			}
+		}
+	}
+	return out
+}
+
 func init() {
 	hook.LabelSet = func(c any) bool { return c.(Control).labelSet() }
+	formhook.Checks = func(c any) map[string]error { return c.(Control).checks() }
 }

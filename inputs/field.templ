@@ -61,6 +61,7 @@ templ help(f FieldSpec) {
 // shown by colour alone.
 templ fieldError(f FieldSpec) {
 	if err := f.c.Err(); err != nil {
+		{{ f.noteError(ctx, err) }}
 		<p class="ui-field-error" id={ fieldID.Part(ctx, "error") }>
 			@icons.CircleX()
 			<span class="ui-visually-hidden">{ errorWord.T(ctx) + " " }</span>
@@ -92,13 +93,59 @@ templ selectTag(f FieldSpec) {
 
 templ label(f FieldSpec) {
 	<label class="ui-field-label" for={ fieldID.Get(ctx) }>
-		if l := f.c.Label(); l != nil {
-			{ l.T(ctx) }
-		}
-		if f.c.Required() {
-			<span class="ui-field-required" aria-hidden="true">*</span>
-		}
+		@labelContent(f)
 	</label>
+}
+
+templ labelContent(f FieldSpec) {
+	if l := f.c.Label(); l != nil {
+		{ l.T(ctx) }
+	}
+	if f.c.Required() {
+		<span class="ui-field-required" aria-hidden="true">*</span>
+	}
+}
+
+// choicesField is a field of several choices: a checkbox for each, so that a
+// click on one never forgets the others, as a select with multiple does. Past
+// what one looks over at a glance, a search box above them narrows the list,
+// and a line counts what is chosen, the choices out of sight too. The box has
+// no name, so it isn't sent.
+templ choicesField(f FieldSpec, attrs func(context.Context) templ.Attributes) {
+	@ui.Scope(fieldID) {
+		{{ opts, _ := f.choices(ctx) }}
+		<fieldset { attrs(ctx)... }>
+			<legend class="ui-field-label">
+				@labelContent(f)
+			</legend>
+			@help(f)
+			if len(opts) > choicesAtAGlance {
+				<div class="ui-input-box ui-choices-search">
+					@icons.Search()
+					<input class="ui-input" type="search" autocomplete="off" aria-label={ choicesSearch.T(ctx, f.labelText(ctx)) } data-ui-choices-search/>
+				</div>
+				<p class="ui-field-help ui-choices-count" role="status">{ choicesCount(ctx, opts) }</p>
+			}
+			<div class="ui-choices-list">
+				for i, o := range opts {
+					<label class="ui-choice">
+						<input
+							class="ui-input"
+							type="checkbox"
+							if i == 0 {
+								id={ fieldID.Get(ctx) }
+							}
+							name={ f.c.Path() }
+							value={ o.Value }
+							checked?={ o.Selected }
+						/>
+						<span>{ o.Label.T(ctx) }</span>
+					</label>
+				}
+			</div>
+			@fieldError(f)
+		</fieldset>
+	}
 }
 
 templ group(f FieldSpec, children []FieldSpec, attrs func(context.Context) templ.Attributes) {
@@ -194,7 +241,7 @@ templ list(f FieldSpec, items []listItemData, tpl []FieldSpec, attrs func(contex
 			</legend>
 			@help(f)
 			<ui-repeat data-ui-path={ f.c.Path() } data-ui-next={ strconv.Itoa(len(items)) } data-ui-min={ strconv.Itoa(minB) } data-ui-max={ strconv.Itoa(maxB) } data-ui-texts={ f.listTexts(ctx) }>
-				<ol class="ui-list-items">
+				<ol class={ "ui-list-items", templ.KV("ui-list-plain", onePlainField(tpl, items)) }>
 					for _, it := range items {
 						@listItemRow(it.n, it.children)
 					}
@@ -204,10 +251,14 @@ templ list(f FieldSpec, items []listItemData, tpl []FieldSpec, attrs func(contex
 						@listItemRow(1, tpl)
 					</template>
 				}
-				<button type="button" class="ui-button ui-list-add" data-ui-add hidden>{ listAdd.T(ctx, f.labelText(ctx)) }</button>
+				<button type="button" class="ui-button" data-variant="ghost" data-ui-add hidden>
+					@icons.Plus()
+					<span aria-hidden="true">{ listAddShort.T(ctx) }</span>
+					<span class="ui-visually-hidden">{ listAdd.T(ctx, f.labelText(ctx)) }</span>
+				</button>
 				// Clear all, for a list that may be empty (A11 §6.3).
 				if minB == 0 {
-					<button type="button" class="ui-button ui-list-clear" data-ui-clear hidden>{ listClear.T(ctx) }</button>
+					<button type="button" class="ui-button" data-variant="ghost" data-tone="neutral" data-ui-clear hidden>{ listClear.T(ctx) }</button>
 				}
 				<p class="ui-visually-hidden" role="status"></p>
 			</ui-repeat>
@@ -220,10 +271,15 @@ templ listItemRow(n int, children []FieldSpec) {
 	<li class="ui-list-item">
 		<fieldset class="ui-group">
 			<legend class="ui-group-legend">{ listItem.T(ctx, n) }</legend>
-			for _, c := range children {
-				@c
-			}
-			<button type="button" class="ui-button ui-list-remove" data-ui-remove hidden>{ listRemove.T(ctx, n) }</button>
+			<div class="ui-list-fields">
+				for _, c := range children {
+					@c
+				}
+			</div>
+			<button type="button" class="ui-button" data-variant="ghost" data-tone="neutral" data-ui-remove hidden>
+				@icons.X()
+				<span class="ui-visually-hidden" data-ui-remove-name>{ listRemove.T(ctx, n) }</span>
+			</button>
 		</fieldset>
 	</li>
 }

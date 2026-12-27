@@ -21,7 +21,7 @@ func MinLen(n int) Rule[string] {
 			}
 			return nil
 		},
-	}.with("minlength", strconv.Itoa(n))
+	}.with("minlength", strconv.Itoa(n), ErrMinLen.With(n))
 }
 
 // MaxLen checks that a string has at most n runes. It implies the maxlength attribute.
@@ -34,7 +34,7 @@ func MaxLen(n int) Rule[string] {
 			}
 			return nil
 		},
-	}.with("maxlength", strconv.Itoa(n))
+	}.with("maxlength", strconv.Itoa(n), ErrMaxLen.With(n))
 }
 
 // Matches checks that the whole string matches re. It compiles an anchored expression
@@ -53,7 +53,7 @@ func Matches(re *regexp.Regexp) Rule[string] {
 		},
 	}
 	if jsCompatible(re.String()) {
-		r = r.with("pattern", re.String())
+		r = r.with("pattern", re.String(), ErrMatches)
 	}
 	return r
 }
@@ -69,7 +69,7 @@ func Email() Rule[string] {
 			}
 			return nil
 		},
-	}.with("type", "email")
+	}.with("type", "email", ErrEmail)
 }
 
 // URL checks that the string is an absolute http or https URL with a non-empty host.
@@ -83,7 +83,7 @@ func URL() Rule[string] {
 			}
 			return nil
 		},
-	}.with("type", "url")
+	}.with("type", "url", ErrURL)
 }
 
 var phoneRegex = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
@@ -106,7 +106,7 @@ func Phone() Rule[string] {
 			}
 			return nil
 		},
-	}.with("type", "tel")
+	}.with("type", "tel", nil)
 }
 
 // CountryCode checks that the string is a valid ISO 3166-1 alpha-2 upper-case code.

@@ -677,14 +677,15 @@ func (f FieldSpec) Attrs(a templ.Attributes) FieldSpec
 | Kind | Element |
 |---|---|
 | `KindText` | `<input type="text">`, or the rule's `type` (`email`, `url`, `tel`), with `dir="ltr"` for those three and `dir="auto"` for text *(A8)* |
-| `KindMultiline` | `<textarea dir="auto">` *(A8)*, with a newline before the value so a leading newline survives the parser |
+| `KindMultiline` | `<textarea dir="auto">` *(A8)*, with a newline before the value so a leading newline survives the parser; three lines at first, then as tall as its text, to half the window *(A33)* |
 | `KindPassword` | `<input type="password">`, never with its value, and a reveal button (§6.3) |
-| `KindNumber` | `<input type="number">` |
+| `KindNumber` | `<input type="number">`, with `step="any"` where it takes decimals and without the two small arrows *(A33)* |
 | `KindDate`, `KindDateTime` | `<input type="date">`, `"datetime-local"` |
 | `KindCheckbox` | `<input type="checkbox" value="true">` before its label, `checked` by the server's ticked rule |
 | `KindToggle` (`!TwoState()`, `Bool`) | a `<select>` with an empty option, Yes and No wrapped in `<ui-tristate class="ui-tristate" data-ui-unset="…">` with `<template class="ui-tristate-marks">` holding `icons.Check()`, `icons.Minus()`, `icons.X()` (yes, unset, no); ui's script upgrades it to a three-position switch *(A9)* |
 | `KindToggle` (`TwoState()`, `Checkbox` with `Hint(KindToggle)`) | `<input type="checkbox" role="switch" class="ui-input ui-switch" value="true">` in the checkbox's `ui-field-row`, `checked` by the server's ticked rule, styled by CSS without script *(A9)* |
-| `KindSelect`, `KindMultiSelect` | `<select>` (`multiple`); a single select gets an empty first option, `ui.inputs.field.choose`, unless its options have an empty value of their own (finding 11) |
+| `KindMultiSelect` | `<fieldset class="ui-field ui-choices">` named by its `<legend class="ui-field-label">`, holding a `<label class="ui-choice">` with an `<input type="checkbox">` for each option, in columns *(A33: a `<select multiple>` forgot the others on a plain click)*. Above 12 options, a search box that isn't sent (`data-ui-choices-search`) and a line that counts what is chosen stand above them |
+| `KindSelect` | `<select>`; it gets an empty first option, `ui.inputs.field.choose`, unless its options have an empty value of their own (finding 11) |
 | `KindFile`, `KindFiles` | `<input type="file">` (`multiple`) |
 | `KindHidden` | `<input type="hidden">`, wrapped only when it carries a condition |
 | `KindGroup` | `<fieldset class="ui-group">` with `<legend class="ui-group-legend">` and its children's fields |
@@ -722,6 +723,11 @@ Every field but a hidden one renders, in this order:
   children's fields, then its error (`ui-field-error`); its condition
   and `hidden` sit on the fieldset itself. A hidden field with a condition
   is wrapped in a `<div data-ui-when>` with no class.
+- **What the browser can check** *(A33)*. The control's `data-ui-texts` holds, as JSON,
+  the server's own words by what is wrong: `required`, `invalid` (it doesn't
+  convert), and the attribute that a rule implies (`min`, `max`, `minlength`,
+  `maxlength`, `pattern`, `type`); `error` for the hidden word; and, with a longest
+  length, `left` and `cut`. See §10.2.
 - Ids are generated (`ui.Scope` per field). `aria-describedby` names the
   help and the error that render. An error sets `aria-invalid="true"`.
   Error text is `errors.T(ctx, err)`.
@@ -1244,7 +1250,8 @@ rendering with an RTL locale in its context. [V14]
 ## 10. The ui script contract
 
 `ui.js` (ES2022 modules, served by `theme`, budget 36 KiB gzipped for all
-modules, measured in CI *(A9, Q8; A13, neozp D12)*) reads the attributes and elements below. They are
+modules, measured in CI as served, without the lines that are only a comment *(A9, Q8;
+A13, neozp D12; A33)*) reads the attributes and elements below. They are
 public API: an app may write them without ui's Go helpers, and changing
 their meaning is an amendment.
 
@@ -1277,6 +1284,8 @@ their meaning is an amendment.
 | `[data-ui-when]` | the condition evaluator (forms' semantics, passes `forms/testdata/cond` through goja, ADR 0006): on load, `input`, `change`, `reset`, `pageshow` (a page restored from
 the back-forward cache, *not spiked*) and `htmx:afterSwap` it shows or hides each wrapper and disables what it hides, marking it `data-ui-when-off`; it enables only what carries the marker (spiked) |
 | `[data-ui-reveal]` | switches the password input named by `aria-controls` between `password` and `text`, and `aria-pressed` with it; the form's `reset` puts both back (not spiked) |
+| `.ui-field` controls | *(A33, `forms.js`)* `input` and `change` take the field's error down, and that of a group or list around it, with `aria-invalid`; leaving a control that was changed shows the text of `data-ui-texts` for what its `validity` says, after the press that left it, so that no button moves from under a click; near `maxlength` a line counts what is left, and a paste or drop that is cut says by how much; a submit waits while a control's `validity.badInput` holds, which would send nothing for what is on the screen; the wheel over a focused number box scrolls the page |
+| `.ui-choices` | *(A33)* its search box hides the choices that don't hold the text, capitals and accents aside; the count is of all of them |
 | `[data-ui-color-scheme]` | sets `<html data-color-scheme>` and the cookie `ui-color-scheme` (path `/`, a year, `SameSite=Lax`); `system` clears both; keeps `aria-checked` on the scheme items in step (not spiked) |
 | `[data-ui-nav-toggle]` | the app shell's drawer (§8.2): `aria-expanded`, focus, Esc, outside click, choosing an item, `htmx:afterSwap`, and a media query turning wide (not spiked) |
 | `.ui-tooltip` | Esc, while a tooltip shows for the focused or hovered trigger, sets `hidden` on its text until the pointer and focus leave, and stops the key, so a dialog or popover around it stays open (not spiked) |

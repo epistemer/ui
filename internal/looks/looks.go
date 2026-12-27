@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -68,6 +69,20 @@ var parts = []part{
 		f.Text("secret").Label(say("Password")).Hint(forms.KindPassword)
 		return components.Form(save.To(route("/toys")), f).Cancel(ui.URL("/"))
 	}},
+	{"refused form", func(ctx context.Context, n int) templ.Component {
+		f := forms.New()
+		f.Text("name").Label(say("Name")).Required()
+		f.Texts("sizes").Label(say("Sizes")).Required().Options(size("small"), size("large"))
+		f.Text("note").Label(say("Note")).Hint(forms.KindMultiline)
+		f.List("mails", func(g *forms.Form) *forms.Field[string] { return g.Text("mail").Label(say("Mail")) }).Label(say("Mails"))
+		f.List("lines", func(g *forms.Form) [3]any {
+			return [3]any{g.Text("toy").Label(say("Toy")), g.Int("count").Label(say("Count")), g.Text("why").Label(say("Why"))}
+		}).Label(say("Lines"))
+		r := httptest.NewRequest("POST", "/toys", strings.NewReader("mails[0].mail=a@example.com&lines[0].toy=Bear&lines[1].count=2"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		f.Submit(ctx, r) // refused: it has no name
+		return components.Form(save.To(route("/toys")), f).Cancel(ui.URL("/"))
+	}},
 	{"buttons", func(ctx context.Context, n int) templ.Component {
 		return components.ActionButtons(actions.Resolve(ctx, open.To(ui.URL("/order")), pay.To(ui.URL("/pay"))))
 	}},
@@ -84,6 +99,13 @@ var (
 	pay  = actions.New(say("Payments"))
 	save = actions.New(say("Save"))
 )
+
+type size string
+
+func (s size) Value() string                    { return string(s) }
+func (s size) Label() i18n.TKer                 { return s }
+func (s size) T(context.Context, ...any) string { return string(s) }
+func (s size) K() string                        { return "ui.looks.size" }
 
 // route is a POST address.
 type route string

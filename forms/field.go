@@ -86,7 +86,14 @@ type stage struct {
 	parse  func(any) (any, error) // from the previous stage's value; nil for stage 0
 	format func(any) any          // to the previous stage's value
 	rules  []func(context.Context, any) error
-	attrs  [][2]string
+	attrs  []ruleAttr
+}
+
+// ruleAttr is an HTML attribute a rule implies, and the rule's error for a
+// value that breaks it, nil when the browser can't tell.
+type ruleAttr struct {
+	name, value string
+	err         error
 }
 
 func newField[T any](form *Form, name string, kind Kind, c codec) *Field[T] {
@@ -202,7 +209,7 @@ func (h *Field[T]) Is(rules ...rule.Rule[T]) *Field[T] {
 			return rule.Check(ctx, typed[T](v), r)
 		})
 		for k, v := range r.Attrs() {
-			st.attrs = append(st.attrs, [2]string{k, v})
+			st.attrs = append(st.attrs, ruleAttr{k, v, hook.AttrError(r, k)})
 		}
 	}
 	return h

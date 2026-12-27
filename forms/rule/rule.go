@@ -5,6 +5,8 @@ import (
 	"iter"
 
 	"github.com/epistemer/errors"
+
+	"github.com/epistemer/ui/forms/internal/hook"
 )
 
 // Rule checks a value of type T. The zero Rule passes every value.
@@ -15,7 +17,13 @@ type Rule[T any] struct {
 	time  *timeBound // NotBefore and NotAfter, for hook.DateOnly
 }
 
-type attr struct{ name, value string }
+// attr is an HTML attribute and the error the rule reports for a value that
+// breaks what the attribute says, so a page can show it before a submit; nil
+// for one that isn't the browser's to check.
+type attr struct {
+	name, value string
+	err         error
+}
 
 // New makes a custom rule. check returns nil to pass, or the error people
 // should see, which should be an errors declaration. New panics on a nil
@@ -71,10 +79,34 @@ func (r Rule[T]) run(ctx context.Context, v T) error {
 	return err
 }
 
-// with returns r with the HTML attributes a catalogue constructor implies.
-func (r Rule[T]) with(name, value string) Rule[T] {
-	r.attrs = append(r.attrs[:len(r.attrs):len(r.attrs)], attr{name, value})
+// with returns r with an HTML attribute a catalogue constructor implies, and
+// the error check reports for a value that breaks it.
+func (r Rule[T]) with(name, value string, err error) Rule[T] {
+	r.attrs = append(r.attrs[:len(r.attrs):len(r.attrs)], attr{name, value, err})
 	return r
+}
+
+// attrError is what r reports for a value that breaks its attribute name, or
+// nil.
+func (r Rule[T]) attrError(name string) error {
+	for _, a := range r.attrs {
+		if a.name == name && a.err != nil {
+			if r.err != nil {
+				return r.err
+			}
+			return a.err
+		}
+	}
+	return nil
+}
+
+func init() {
+	hook.AttrError = func(r any, name string) error {
+		if x, ok := r.(interface{ attrError(string) error }); ok {
+			return x.attrError(name)
+		}
+		return nil
+	}
 }
 
 // mustBePublic panics unless people would see err's own text.

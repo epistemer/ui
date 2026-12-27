@@ -42,7 +42,7 @@ func MaxSize(bytes int64) Rule[*multipart.FileHeader] {
 			}
 			return nil
 		},
-	}.with("data-ui-max-size", strconv.FormatInt(bytes, 10))
+	}.with("data-ui-max-size", strconv.FormatInt(bytes, 10), nil)
 }
 
 // ContentType sniffs up to 512 bytes of the file and validates its media type against types.
@@ -101,7 +101,7 @@ func ContentType(types ...string) Rule[*multipart.FileHeader] {
 			}
 			return ErrContentType.With(msgArg)
 		},
-	}.with("accept", acceptAttr)
+	}.with("accept", acceptAttr, nil)
 }
 
 // Files checks each added file of an upload against rules, returning the
@@ -129,7 +129,7 @@ func Files(rules ...Rule[*multipart.FileHeader]) Rule[files.Upload] {
 		},
 	}
 	for _, n := range names {
-		out = out.with(n, last[n])
+		out = out.with(n, last[n], nil)
 	}
 	return out
 }

@@ -1,7 +1,7 @@
 // Lays the page out in frames, wide and narrow, left to right and right to
 // left, and writes what is wrong into #result.
 "use strict";
-const GAP = 24, INNER = 16, CONTROL = 40;
+const GAP = 24, INNER = 16, CONTROL = 40, LABEL = 4;
 
 const seen = (el) => el.checkVisibility() && el.getBoundingClientRect().height > 0;
 const near = (a, b) => Math.abs(a - b) <= 1;
@@ -15,7 +15,7 @@ function textBox(el) {
 		if (!n.data.trim()) continue;
 		const r = doc.createRange();
 		r.selectNodeContents(n);
-		return r.getClientRects()[0];
+		return r.getBoundingClientRect(); // right to left, a space after a word is a box before it
 	}
 	return null;
 }
@@ -26,6 +26,8 @@ function measure(doc, rtl, wide) {
 	const start = (r) => (rtl ? doc.documentElement.clientWidth - r.right : r.left);
 	const all = (s, in_ = doc) => [...in_.querySelectorAll(s)].filter(seen);
 	const main = doc.querySelector(".ui-app-main");
+
+	if (!all(".ui-list-fields").length || !all(".ui-form > .ui-alert").length) fault("no refused form with a list's rows to measure", "");
 
 	const apart = (box, want) => {
 		const kids = [...box.children].filter((el) => seen(el) && getComputedStyle(el).position !== "absolute");
@@ -44,6 +46,27 @@ function measure(doc, rtl, wide) {
 	for (const el of all(".ui-button:not([data-size]), .ui-input-box, .ui-app-nav-toggle, .ui-avatar:not([data-size]), .ui-field > .ui-input:not(textarea, [multiple], [size], [type=checkbox], [type=file])")) {
 		const h = el.getBoundingClientRect().height;
 		if (!near(h, CONTROL)) fault(`${name(el)} is ${round(h)} px tall, want ${CONTROL}`, "");
+	}
+
+	// A label, a fieldset's legend too, is as far above what it names, and in
+	// line with it.
+	for (const label of all(":is(.ui-field, .ui-list) > :is(.ui-field-label, legend)")) {
+		if (getComputedStyle(label).position === "absolute") continue; // for a screen reader
+		let next = label.nextElementSibling;
+		while (next && (!seen(next) || getComputedStyle(next).position === "absolute")) next = next.nextElementSibling;
+		if (!next) continue;
+		const l = label.getBoundingClientRect(), n = next.getBoundingClientRect(), what = `${name(label)} of ${name(label.parentElement)}`;
+		if (!near(n.top - l.bottom, LABEL)) fault(`${what}: ${round(n.top - l.bottom)} px above ${name(next)}, want ${LABEL}`, "");
+		if (!near(start(textBox(label)), start(n))) fault(`${what}: starts at ${round(start(textBox(label)))} px, and ${name(next)} at ${round(start(n))}`, "");
+	}
+
+	// A control is no wider than its field, where it would lie over the next one.
+	// A browser's own width for an input follows its font: a wide one stands in
+	// for any.
+	for (const el of all(".ui-field > input.ui-input:not([type=checkbox], [type=file])")) {
+		el.size = 60;
+		const c = el.getBoundingClientRect(), f = el.parentElement.getBoundingClientRect();
+		if (c.left < f.left - 1 || c.right > f.right + 1) fault(`${name(el)} is ${round(c.width)} px wide in a field of ${round(f.width)}`, "");
 	}
 
 	// What belongs to an input is inside the box that looks like it, and the

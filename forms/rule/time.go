@@ -43,7 +43,7 @@ func (b *timeBound) rule() Rule[time.Time] {
 		check: func(_ context.Context, v time.Time) error { return b.check(v) },
 		time:  b,
 	}
-	return r.with(name, b.attr())
+	return r.with(name, b.attr(), b.err())
 }
 
 // attr is the bound as an <input> value: a date for a Date field, else a
@@ -61,20 +61,29 @@ func (b *timeBound) attr() string {
 }
 
 func (b *timeBound) check(v time.Time) error {
-	bound := b.t.In(b.zone())
+	bound := b.bound()
 	if b.dateOnly {
-		v, bound = date(v), date(bound)
+		v = date(v)
 	}
-	if b.after {
-		if v.After(bound) {
-			return ErrNotAfter.With(i18n.StaticDate(bound))
-		}
-		return nil
-	}
-	if v.Before(bound) {
-		return ErrNotBefore.With(i18n.StaticDate(bound))
+	if b.after && v.After(bound) || !b.after && v.Before(bound) {
+		return b.err()
 	}
 	return nil
+}
+
+// bound is the bound as a value is compared with it.
+func (b *timeBound) bound() time.Time {
+	if b.dateOnly {
+		return date(b.t.In(b.zone()))
+	}
+	return b.t.In(b.zone())
+}
+
+func (b *timeBound) err() error {
+	if b.after {
+		return ErrNotAfter.With(i18n.StaticDate(b.bound()))
+	}
+	return ErrNotBefore.With(i18n.StaticDate(b.bound()))
 }
 
 func date(t time.Time) time.Time {

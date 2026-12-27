@@ -17,3 +17,7 @@ var In func(r any, loc any) any
 // LabelSet, set by package forms, reports whether a forms.Control's label
 // was set rather than defaulted, for formstest.AssertLabelled.
 var LabelSet func(c any) bool
+
+// AttrError, set by package rule, is the error a rule.Rule[T] reports for a
+// value that breaks what its HTML attribute name says, or nil.
+var AttrError func(r any, name string) error

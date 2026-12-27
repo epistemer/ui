@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -20,6 +21,7 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/models/listing"
 
@@ -28,6 +30,8 @@ import (
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/files"
+	"github.com/epistemer/ui/internal/errlist"
+	"github.com/epistemer/ui/internal/formhook"
 	"github.com/epistemer/ui/internal/links"
 )
 
@@ -45,6 +49,12 @@ var (
 	errorWord    = i18n.Key("ui.inputs.field.error", "Error:")
 	showPassword = i18n.Key("ui.inputs.field.show_password", "Show password")
 
+	charactersLeft = i18n.Key("ui.inputs.field.characters_left", "Characters left: %d")
+	pastedCut      = i18n.Key("ui.inputs.field.pasted_cut", "The text was too long. Characters left out: %d")
+
+	choicesSearch = i18n.Key("ui.inputs.choices.search", "Search %s")
+	choicesChosen = i18n.Key("ui.inputs.choices.chosen", "%s of %s chosen")
+
 	comboboxClear   = i18n.Key("ui.inputs.combobox.clear", "Clear %s")
 	comboboxResults = i18n.Key("ui.inputs.combobox.results", "Results: %d")
 	comboboxNone    = i18n.Key("ui.inputs.combobox.none", "No matches")
@@ -60,15 +70,16 @@ var (
 	uploadWrongType    = i18n.Key("ui.inputs.upload.wrong_type", "%s isn't a type this field takes")
 	uploadBodyTooLarge = i18n.Key("ui.inputs.upload.body_too_large", "These files are too large to send together. Send fewer at a time.")
 
-	listItem    = i18n.Key("ui.inputs.list.item", "Item %d")
-	listAdd     = i18n.Key("ui.inputs.list.add", "Add to %s")
-	listRemove  = i18n.Key("ui.inputs.list.remove", "Remove item %d")
-	listAdded   = i18n.Key("ui.inputs.list.added", "Item %d added")
-	listRemoved = i18n.Key("ui.inputs.list.removed", "Item %d removed")
-	listAtMost  = i18n.Key("ui.inputs.list.at_most", "Maximum: %d")
-	listAtLeast = i18n.Key("ui.inputs.list.at_least", "Minimum: %d")
-	listClear   = i18n.Key("ui.inputs.list.clear", "Clear all")
-	listCleared = i18n.Key("ui.inputs.list.cleared", "All items removed")
+	listItem     = i18n.Key("ui.inputs.list.item", "Item %d")
+	listAdd      = i18n.Key("ui.inputs.list.add", "Add to %s")
+	listAddShort = i18n.Key("ui.inputs.list.add_short", "Add")
+	listRemove   = i18n.Key("ui.inputs.list.remove", "Remove item %d")
+	listAdded    = i18n.Key("ui.inputs.list.added", "Item %d added")
+	listRemoved  = i18n.Key("ui.inputs.list.removed", "Item %d removed")
+	listAtMost   = i18n.Key("ui.inputs.list.at_most", "Maximum: %d")
+	listAtLeast  = i18n.Key("ui.inputs.list.at_least", "Minimum: %d")
+	listClear    = i18n.Key("ui.inputs.list.clear", "Clear all")
+	listCleared  = i18n.Key("ui.inputs.list.cleared", "All items removed")
 )
 
 type labelKey struct {
@@ -132,7 +143,8 @@ type FieldSpec struct {
 // Field starts a widget for c. Its kind picks the element:
 //   - <input> of the right type; a checkbox (or a two-state switch, a
 //     Checkbox with Hint(KindToggle)) before its label;
-//   - <textarea>, <select> (multiple for a multiselect);
+//   - <textarea>, <select>;
+//   - a <fieldset> with a checkbox for each choice, for a multiselect;
 //   - a Yes/No select wrapped in <ui-tristate> for a three-state toggle
 //     (Bool), which the ui script upgrades to a three-position switch;
 //   - <ui-combobox> for a remote select;
@@ -230,7 +242,7 @@ func (f FieldSpec) isTristate() bool {
 // isSelect reports whether the field renders as a <select>.
 func (f FieldSpec) isSelect() bool {
 	switch f.c.Kind() {
-	case forms.KindSelect, forms.KindMultiSelect:
+	case forms.KindSelect:
 		return true
 	case forms.KindToggle:
 		return !f.c.TwoState()
@@ -308,9 +320,6 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 	}
 	switch {
 	case f.isSelect():
-		if f.c.Kind() == forms.KindMultiSelect {
-			own["multiple"] = true
-		}
 	case f.c.Kind() == forms.KindMultiline:
 		own["dir"] = "auto"
 	default:
@@ -367,16 +376,80 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 	for k, v := range f.c.Attrs() {
 		fromControl[k] = v
 	}
-	// A confirmation (SameAs) carries its error's text for the script's
-	// live check: Attrs has no context to translate it (A11 §6.3).
-	if _, ok := fromControl["data-ui-same"]; ok {
-		own["data-ui-texts"] = marshalTexts(map[string]string{"same": forms.ErrSame.T(ctx)})
+	if t := f.checkTexts(ctx, typ); len(t) > 0 {
+		own["data-ui-texts"] = marshalTexts(t)
 	}
 	owned := fieldOwned
 	if f.isTwoStateSwitch() {
 		owned = switchOwned
 	}
 	return elements.Merge(elements.Merge(own, owned, fromControl), owned, f.attrs)
+}
+
+// checkTexts are what the ui script says on leaving the field with a value
+// that the browser can tell is wrong (forms.js): the server's own words, since
+// the script can't translate, by what is wrong. A confirmation (SameAs) has
+// its error's text (A11 §6.3), and a field with a longest length what tells
+// how much still fits.
+func (f FieldSpec) checkTexts(ctx context.Context, typ string) map[string]string {
+	t := map[string]string{}
+	attrs := maps.Collect(f.c.Attrs())
+	if _, ok := attrs["data-ui-same"]; ok {
+		t["same"] = forms.ErrSame.T(ctx)
+	}
+	if f.isCheckboxRow() || f.isUpload() || f.c.Kind() == forms.KindRemote {
+		return t
+	}
+	converts := typ == "number" || typ == "date" || typ == "datetime-local"
+	for name, err := range formhook.Checks(f.c) {
+		if name == "invalid" && !converts {
+			continue // any text converts, or only the server knows
+		}
+		t[name] = errors.T(ctx, err)
+	}
+	if len(t) > 0 {
+		t["error"] = errorWord.T(ctx)
+	}
+	if _, ok := attrs["maxlength"]; ok {
+		t["left"], t["cut"] = charactersLeft.T(ctx), pastedCut.T(ctx)
+	}
+	return t
+}
+
+// noteError tells the form around the field of the error it shows
+// (errlist).
+func (f FieldSpec) noteError(ctx context.Context, err error) {
+	errlist.Add(ctx, errlist.Entry{ID: fieldID.Get(ctx), Path: f.c.Path(), Label: f.labelText(ctx), Err: err})
+}
+
+// choicesAtAGlance is how many choices a field shows with no search box.
+const choicesAtAGlance = 12
+
+func choicesCount(ctx context.Context, opts []forms.Choice) string {
+	n := 0
+	for _, o := range opts {
+		if o.Selected {
+			n++
+		}
+	}
+	return choicesChosen.T(ctx, strconv.Itoa(n), strconv.Itoa(len(opts)))
+}
+
+// onePlainField reports whether a list's rows hold one ordinary field each, a
+// list of values: they need no box around each and no label of their own.
+func onePlainField(tpl []FieldSpec, items []listItemData) bool {
+	row := tpl
+	if row == nil && len(items) > 0 {
+		row = items[0].children
+	}
+	if len(row) != 1 {
+		return false
+	}
+	switch row[0].c.Kind() {
+	case forms.KindGroup, forms.KindList, forms.KindHidden, forms.KindMultiSelect:
+		return false
+	}
+	return !row[0].isCheckboxRow() && !row[0].isUpload()
 }
 
 // choices are the options of a select, a toggle's Yes and No included,
@@ -541,6 +614,28 @@ func (f FieldSpec) listTexts(ctx context.Context) string {
 	})
 }
 
+// fieldsetAttrs are the attributes of a fieldset that is a field of its own (a
+// group, a list, several choices): wrapper's, what describes it, then the
+// caller's, which can't change what carries its state. With an error, a link
+// to it (errlist) can move the focus there.
+func (f FieldSpec) fieldsetAttrs(ctx context.Context, wrapper templ.Attributes) templ.Attributes {
+	own := elements.Merge(wrapper, nil, nil)
+	var described []string
+	if f.c.Help() != nil {
+		described = append(described, fieldID.Part(ctx, "help"))
+	}
+	if f.c.Err() != nil {
+		described = append(described, fieldID.Part(ctx, "error"))
+		if f.c.Kind() != forms.KindMultiSelect {
+			own["id"], own["tabindex"] = fieldID.Get(ctx), "-1"
+		}
+	}
+	if len(described) > 0 {
+		own["aria-describedby"] = strings.Join(described, " ")
+	}
+	return elements.Merge(own, []string{"disabled", "hidden", "data-ui-when", "data-ui-when-off"}, f.attrs)
+}
+
 type listItemData struct {
 	n        int
 	children []FieldSpec
@@ -577,18 +672,7 @@ func (f FieldSpec) Render(ctx context.Context, w io.Writer) error {
 			tpl = itemChildren(t)
 		}
 		return list(f, items, tpl, func(ctx context.Context) templ.Attributes {
-			own := wrapper
-			var described []string
-			if f.c.Help() != nil {
-				described = append(described, fieldID.Part(ctx, "help"))
-			}
-			if f.c.Err() != nil {
-				described = append(described, fieldID.Part(ctx, "error"))
-			}
-			if len(described) > 0 {
-				own = elements.Merge(own, nil, templ.Attributes{"aria-describedby": strings.Join(described, " ")})
-			}
-			return elements.Merge(own, []string{"disabled", "hidden", "data-ui-when", "data-ui-when-off"}, f.attrs)
+			return f.fieldsetAttrs(ctx, wrapper)
 		}).Render(ctx, w)
 	case forms.KindGroup:
 		wrapper, err := f.wrapperAttrs("ui-group")
@@ -603,19 +687,25 @@ func (f FieldSpec) Render(ctx context.Context, w io.Writer) error {
 		// Attrs go to the group's fieldset, after its own; it keeps what
 		// carries its state.
 		return group(f, children, func(ctx context.Context) templ.Attributes {
-			own := wrapper
-			var described []string
-			if f.c.Help() != nil {
-				described = append(described, fieldID.Part(ctx, "help"))
-			}
-			if f.c.Err() != nil {
-				described = append(described, fieldID.Part(ctx, "error"))
-			}
-			if len(described) > 0 {
-				own = elements.Merge(own, nil, templ.Attributes{"aria-describedby": strings.Join(described, " ")})
-			}
-			return elements.Merge(own, []string{"disabled", "hidden", "data-ui-when", "data-ui-when-off"}, f.attrs)
+			return f.fieldsetAttrs(ctx, wrapper)
 		}).Render(ctx, w)
+	case forms.KindMultiSelect:
+		wrapper, err := f.wrapperAttrs("ui-field ui-choices")
+		if err != nil {
+			return err
+		}
+		if f.hiddenWrapper() {
+			wrapper["disabled"] = true
+			wrapper["data-ui-when-off"] = ""
+		}
+		opts, _ := f.choices(ctx)
+		if len(opts) > choicesAtAGlance {
+			wrapper["data-ui-texts"] = marshalTexts(map[string]string{
+				"chosen": choicesChosen.T(ctx, "%s", strconv.Itoa(len(opts))),
+				"none":   comboboxNone.T(ctx),
+			})
+		}
+		return choicesField(f, func(ctx context.Context) templ.Attributes { return f.fieldsetAttrs(ctx, wrapper) }).Render(ctx, w)
 	case forms.KindHidden:
 		wrapper, err := f.wrapperAttrs("")
 		if err != nil {

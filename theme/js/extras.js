@@ -51,7 +51,8 @@ document.addEventListener("reset", (e) => setTimeout(() => e.target.querySelecto
 // RowForm: Save and Undo show while a control differs from its default;
 // marked ready here, so without script they always show.
 const changedIn = (form) =>
-	[...form.elements].some((c) =>
+	// Looking for a choice changes none.
+	[...form.elements].filter((c) => !c.matches("[data-ui-choices-search]")).some((c) =>
 		c instanceof HTMLSelectElement
 			? [...c.options].some((o) => o.selected !== o.defaultSelected)
 			: c.type === "checkbox" || c.type === "radio"

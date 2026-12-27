@@ -22,7 +22,7 @@ func Min[T cmp.Ordered](v T) Rule[T] {
 		},
 	}
 	if s, ok := formatBound(v); ok {
-		r = r.with("min", s)
+		r = r.with("min", s, ErrMin.With(fmt.Sprint(v)))
 	}
 	return r
 }
@@ -40,7 +40,7 @@ func Max[T cmp.Ordered](v T) Rule[T] {
 		},
 	}
 	if s, ok := formatBound(v); ok {
-		r = r.with("max", s)
+		r = r.with("max", s, ErrMax.With(fmt.Sprint(v)))
 	}
 	return r
 }
@@ -64,7 +64,8 @@ func Between[T cmp.Ordered](lo, hi T) Rule[T] {
 	}
 	if sLo, ok := formatBound(lo); ok {
 		if sHi, ok := formatBound(hi); ok {
-			r = r.with("min", sLo).with("max", sHi)
+			err := ErrBetween.With(fmt.Sprint(lo), fmt.Sprint(hi))
+			r = r.with("min", sLo, err).with("max", sHi, err)
 		}
 	}
 	return r
