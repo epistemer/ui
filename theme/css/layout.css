@@ -437,7 +437,7 @@ details.ui-nav-section > summary.ui-nav-section-label {
 	inline-size: var(--ui-space-2);
 	block-size: var(--ui-space-2);
 	padding: 0;
-	background-color: var(--ui-color-brand);
+	background-color: var(--ui-color-brand-text);
 
 	[open] > summary > & {
 		display: none;
