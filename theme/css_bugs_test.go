@@ -141,3 +141,19 @@ func TestPageSizeBoxFitsItsNumber(t *testing.T) {
 		}
 	}
 }
+
+// The rows of a table that is cards are flex boxes: the rule that takes the
+// table apart weighs less than the ones that lay its rows out. With a class in
+// its :is(), it won over them, and the heads to sort by stood one a line.
+func TestCardsRowsAreFlex(t *testing.T) {
+	css := stylesheet(t, "components.css")
+	i := strings.Index(css, ".ui-table[data-ui-cards] {")
+	if i < 0 {
+		t.Fatal("no rule for a table that is cards")
+	}
+	apart := css[i:]
+	apart = apart[:strings.Index(apart, "display: block;")]
+	if is := apart[strings.LastIndex(apart, "& :is("):]; strings.Contains(is, ".ui-") {
+		t.Errorf("the rule that takes the table apart weighs a class: %s", is)
+	}
+}

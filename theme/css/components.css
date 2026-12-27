@@ -715,7 +715,9 @@
 			border: 0;
 		}
 
-		& :is(.ui-table-grid, thead, tbody, tfoot, tr, th, td, caption) {
+		/* Elements only: a class in :is() gives its weight to all of them, and
+		   the rows below would stay blocks. */
+		& :is(table, thead, tbody, tfoot, tr, th, td, caption) {
 			display: block;
 		}
 

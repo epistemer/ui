@@ -22,6 +22,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     both, after an app reported it. That fix wasn't carried to the other three.
   - *A card's text and a table's at different edges, a border's `1px` written 34 times beside
     `--ui-border-width`:* each file chose its own number, and no test compared two.
+  - *The heads to sort by, one a line above a phone's cards (A30, not released):* the rule
+    that takes the table apart had a class in its `:is()`, which gave its weight to every
+    element in it, so the rules that lay the rows out lost. `TestCardsRowsAreFlex`.
 - **Why nothing caught them:** every test read HTML or one CSS rule, and each was as
   somebody meant it. The page only goes wrong once a browser has laid the rules out.
 - **What catches them now:** `TestLooks` ([ADR 0024](adr/0024-space-and-measuring.md))
