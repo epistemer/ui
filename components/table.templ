@@ -20,10 +20,21 @@ templ tableTmpl(d tableData) {
 		// table, so all of it comes back together.
 		<form id={ d.ids.state } class={ templ.KV("ui-table-tools", d.search.Name != "" || len(d.filters) > 0) } method="get" action={ templ.SafeURL(d.path) } novalidate { swapAttrs(d.ids.table, d.ids.table, d.path)... }>
 			if d.search.Name != "" {
-				<div class="ui-table-search">
+				<div class="ui-table-search ui-input-box">
 					<label class="ui-visually-hidden" for={ d.ids.table + "-q" }>{ tableSearch.T(ctx) }</label>
 					@icons.Search()
-					<input class="ui-input" type="search" id={ d.ids.table + "-q" } name={ d.search.Name } value={ d.search.Text } autocomplete="off"/>
+					{{ hint := d.searchHint(ctx) }}
+					<input
+						class="ui-input"
+						type="search"
+						id={ d.ids.table + "-q" }
+						name={ d.search.Name }
+						value={ d.search.Text }
+						if hint != "" {
+							placeholder={ hint }
+						}
+						autocomplete="off"
+					/>
 				</div>
 				// The form's first submit button: Enter in any of its controls
 				// submits as Search, to page 1.
@@ -151,7 +162,14 @@ templ rowsTmpl(d tableData) {
 templ gridTmpl(d tableData) {
 	<div class="ui-table-scroll" role="region" tabindex="0" aria-labelledby={ d.ids.caption }>
 		<table class="ui-table-grid">
-			<caption id={ d.ids.caption }>{ d.label.T(ctx) }</caption>
+			// Under a section's title that says the same, for a screen reader
+			// only.
+			<caption
+				id={ d.ids.caption }
+				if sectionTitle.Value(ctx) == d.label.T(ctx) {
+					class="ui-visually-hidden"
+				}
+			>{ d.label.T(ctx) }</caption>
 			<thead>
 				<tr>
 					if d.selectable {
@@ -169,6 +187,11 @@ templ gridTmpl(d tableData) {
 										@icons.ChevronDown()
 									} else if h.Sorted {
 										@icons.ChevronUp()
+									} else {
+										<span class="ui-table-sort-off" aria-hidden="true">
+											@icons.ChevronUp()
+											@icons.ChevronDown()
+										</span>
 									}
 								</a>
 							} else {
@@ -245,15 +268,28 @@ templ rowTmpl(x tableIDs, r rowData, selectable, hasActions bool) {
 		}
 		if hasActions {
 			<td class="ui-table-actions">
-				@rowMenu(r)
+				if !r.linked {
+					@rowActions(r)
+				}
 			</td>
 		}
 	</tr>
 }
 
+// rowActions is a row's menu, or its one action when that is a plain link: a
+// menu of one is a click that shows nothing new.
+templ rowActions(r rowData) {
+	if it := onlyLink(r.actions); it != nil {
+		{{ id := r.id + "-actions" }}
+		<a { elements.Merge(templ.Attributes{"class": "ui-link", "id": id, "href": it.URL, "aria-labelledby": id + " " + r.labelID}, nil, it.Attrs)... }>{ it.Label.T(ctx) }</a>
+	} else {
+		@rowMenu(r)
+	}
+}
+
 templ cellTmpl(c cellData) {
 	{{ v := c.c.Value }}
-	switch {
+	switch  {
 		case c.custom != nil:
 			@c.custom
 		case v.Null:
@@ -276,7 +312,7 @@ templ cellTmpl(c cellData) {
 // valueTmpl is a cell's value as its kind is shown, with or without a link.
 templ valueTmpl(c tables.Cell) {
 	{{ v := c.Value }}
-	switch {
+	switch  {
 		case c.Amount != nil:
 			@elements.Amount(c.Amount)
 		case blankValue(c):

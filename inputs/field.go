@@ -438,7 +438,7 @@ func (f FieldSpec) labelText(ctx context.Context) string {
 
 func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 	a := templ.Attributes{
-		"class": "ui-combobox",
+		"class": "ui-combobox ui-input-box",
 		"id":    fieldID.Part(ctx, "combobox"),
 		"data-ui-texts": marshalTexts(map[string]string{
 			"clear":   comboboxClear.T(ctx, f.labelText(ctx)),

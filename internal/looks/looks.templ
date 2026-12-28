@@ -1,0 +1,29 @@
+package looks
+
+import (
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/layout"
+)
+
+templ shell(main templ.Component) {
+	@layout.App() {
+		@layout.AppBrand {
+			Bricks & Co
+		}
+		@layout.AppNav {
+			@layout.NavItem(ui.URL("/orders")).Current(true) {
+				Orders
+			}
+		}
+		@layout.AppBar {
+			@components.Palette(ui.URL("/palette"))
+			@layout.ColorSchemeMenu(layout.SystemScheme)
+			@elements.Avatar(say("Mona Adel"))
+		}
+		@layout.AppMain {
+			@main
+		}
+	}
+}

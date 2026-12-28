@@ -59,7 +59,7 @@ func newBundle() (*bundle, error) {
 		if err != nil {
 			return nil, err
 		}
-		files[path.Base(p)] = b
+		files[path.Base(p)] = withoutComments(b)
 	}
 	// htmz (ADR 0016): its bytes join the hash, so a release of either
 	// changes every address.
@@ -69,6 +69,19 @@ func newBundle() (*bundle, error) {
 		return nil, err
 	}
 	return &bundle{Hash: hashFiles(files), Files: files, Gzip: gz}, nil
+}
+
+// withoutComments blanks a script's lines that are only a comment: they are for
+// who reads the source, and were a third of what a page loaded. The lines
+// stay, so an error's line number is the source's.
+func withoutComments(js []byte) []byte {
+	lines := bytes.Split(js, []byte("\n"))
+	for i, l := range lines {
+		if bytes.HasPrefix(bytes.TrimSpace(l), []byte("//")) {
+			lines[i] = nil
+		}
+	}
+	return bytes.Join(lines, []byte("\n"))
 }
 
 // gzipFiles compresses each file once, at the best level: the files are

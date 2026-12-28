@@ -39,7 +39,8 @@ return components.DialogOrPage(w, r, status, title, form, func(status int, body 
   `body`. **Anywhere else** it calls `page` with the status and the body, and the
   app puts them in its own page, with the title as its heading.
 - **A `Form` in the body, at any depth, answers where it is shown** (E1): in the
-  dialog as with `InDialog(true)`, without its Cancel; on the page as any form. So
+  dialog as with `InDialog(true)`, where its Cancel closes the dialog (A32); on the
+  page as any form. So
   the form is declared once, Cancel included. `InDialog` stays for a handler that
   writes the answer itself, and `InDialog(false)` for a form that leaves the dialog
   for its page.

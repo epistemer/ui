@@ -87,6 +87,9 @@ jobs:
           done
 
       - name: Run tests with race detector
+        env:
+          # Linux's runner has a browser: TestLooks measures the pages in it.
+          UI_BROWSER: ${{ matrix.os == 'ubuntu-latest' && 'google-chrome' || '' }}
         run: |
           for m in . examples/shop internal/jstest theme/themeschema palette; do
             (cd "$m" && go test -race ./...)

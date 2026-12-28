@@ -217,8 +217,8 @@ var inDialog = ui.NewProvider(false)
 //		})
 //	}
 //
-// A Form in body needs no InDialog: in the dialog it answers there, without
-// its Cancel. The page shows title itself, as its heading.
+// A Form in body needs no InDialog: in the dialog it answers there, and
+// its Cancel closes it. The page shows title itself, as its heading.
 //
 // A refusal that htmx asked for is sent as 422, the one that it swaps in: in the
 // dialog, and to page for a boosted form. 401, 413 and a fault of the server

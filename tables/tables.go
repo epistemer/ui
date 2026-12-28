@@ -33,6 +33,7 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/internal/tablehook"
 )
 
 // ErrRange is a range filter whose start is after its end.
@@ -330,6 +331,26 @@ func (t *Table[R]) column(name string) (Column[R], bool) {
 // searches reports whether there is a column to search, and so a search box.
 func (t *Table[R]) searches() bool {
 	return slices.ContainsFunc(t.cols, func(c Column[R]) bool { return c.searchable })
+}
+
+// searchLabels are the labels of the columns the search looks in.
+func (t *Table[R]) searchLabels() []i18n.Ter {
+	var out []i18n.Ter
+	for _, c := range t.cols {
+		if c.searchable && c.c.Label != nil {
+			out = append(out, c.c.Label)
+		}
+	}
+	return out
+}
+
+func init() {
+	tablehook.SearchLabels = func(table any) []i18n.Ter {
+		if t, ok := table.(interface{ searchLabels() []i18n.Ter }); ok {
+			return t.searchLabels()
+		}
+		return nil
+	}
 }
 
 // labelColumn is the row label's column: RowLabel, else the first shown

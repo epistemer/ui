@@ -6,6 +6,45 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+How a page looks, with nothing to declare and no exported name new or changed
+(amendment A32, [ADR 0024](docs/adr/0024-space-and-measuring.md)). **Look at your pages
+after the upgrade**, and take out rules of your own that spaced ui's parts: an app's
+CSS wins over ui's. Tests that compare HTML see the new markup below.
+
+- **A page's parts stand apart**: 24 px in `main`, 16 in a card, whatever they are. The
+  browser's own margin around the page is gone.
+- **Buttons, inputs, selects, avatars and the search in the bar are one height**, 40 px,
+  whatever the size of their text; a small button is 28 and a large one 48. New
+  tokens: `--ui-control-height`, `-height-s`, `-height-l`, `--ui-bar-height`,
+  `--ui-popup-height`, `--ui-text-width`, `--ui-color-backdrop`.
+- **What belongs to an input is inside it**: the icon of a table's search, a password's
+  eye, a remote select's cross and a chevron that it lacked, the palette's search icon.
+  The markup is one `ui-input-box` around the input, and `ui-field-row` is only a
+  checkbox's.
+- **A table's search says where it looks**, "Search in Number, Customer", from its columns'
+  labels (`ui.components.table.search_in`), and fills its row.
+- **A column that sorts shows it** before anybody presses it, and has `aria-sort="none"`.
+- **A row whose only action is a link** has the link, not a menu of one; where a cell
+  links there already it has nothing, and the column goes when no row has any. The link
+  that names a row fills its cell, and the row under the pointer is shaded.
+- **A table alone in a `Section`** fills the card, without an edge of its own. Under
+  a title that is the table's own name, its caption is for a screen reader only.
+- `elements.Enum`, and so an enum's cell, is text and not a grey badge.
+- **A form in the action dialog has a Cancel**, which closes it.
+- Cards and tables have one corner and one inset. The palette takes the width that the
+  bar has left. The navigation's edge reaches the foot of a short page.
+- A file input's button looks like a button.
+- The script is served without the lines that are only a comment, a third of it.
+
+### Fixed
+
+- A range filter wraps in a narrow dialog instead of scrolling it sideways.
+- The dialogs' backdrop turned a dark page white.
+- A date and its time stay in order in a right-to-left page.
+- A select's chevron has no line of light through it.
+
 ## [v0.14.0] - 2026-12-27
 
 What a page of tables does by itself, for every app and with nothing to declare

@@ -92,7 +92,7 @@ if (typeof HTMLElement !== "undefined") {
 				return;
 			}
 			if (!this.dataset.uiSearch) return;
-			const input = this.querySelector(".ui-palette-input");
+			const input = this.querySelector(".ui-palette-form > .ui-input");
 			if (!input) return;
 			this.#up = true;
 			this.#t = textsOf(this);

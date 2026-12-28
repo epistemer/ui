@@ -130,7 +130,13 @@ func TestForm(t *testing.T) {
 	t.Run("in the action dialog", func(t *testing.T) {
 		got := rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Cancel(list).InDialog(true))
 		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
-		lacks(t, got, "Cancel")
+		// Cancel closes the dialog, whether or not the page's form has one,
+		// and goes nowhere.
+		for _, f := range []FormSpec{Form(saveToy.To(post), nameForm()), Form(saveToy.To(post), nameForm()).Cancel(list)} {
+			got := rendered(t, refusing(), f.InDialog(true))
+			wants(t, got, `command="close" commandfor="ui-action-dialog"`, "Cancel")
+			lacks(t, got, `href="/toys"`)
+		}
 	})
 	t.Run("a GET form", func(t *testing.T) {
 		got := rendered(t, refusing(), Form(saveToy.To(list), nameForm()).InDialog(true))

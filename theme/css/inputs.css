@@ -7,16 +7,85 @@
 	margin-block-end: var(--ui-space-4);
 }
 
-/* A checkbox and its label, or a password and its reveal button, side by
-   side. */
+/* A checkbox and its label, side by side. */
 .ui-field-row {
 	display: flex;
 	align-items: center;
 	gap: var(--ui-space-2);
+}
 
-	& > .ui-input:not([type="checkbox"]) {
+/* An input and what belongs inside it: an icon before it, a button or an icon
+   after it. The box draws the edge, and the input none of its own, so the
+   text never runs under either and a right-to-left page mirrors both. */
+.ui-input-box {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-block-size: var(--ui-control-height);
+	border: var(--ui-border-width) solid var(--ui-color-border-strong);
+	border-radius: var(--ui-radius-m);
+	background-color: var(--ui-color-surface-raised);
+
+	& > .ui-input {
 		flex: 1;
 		min-inline-size: 0;
+		min-block-size: 0;
+		align-self: stretch;
+		border: 0;
+		background-color: transparent;
+
+		/* The box shows the focus. */
+		&:focus-visible {
+			outline: 0;
+		}
+	}
+
+	/* A plain icon lets a click through to the box's padding, which the
+	   script turns into the input's focus; the input covers the rest. */
+	& > .ui-icon {
+		flex: none;
+		margin-inline-start: var(--ui-space-3);
+		color: var(--ui-color-text-muted);
+		pointer-events: none;
+
+		& ~ .ui-input {
+			padding-inline-start: var(--ui-space-2);
+		}
+	}
+
+	&:has(> .ui-input:is([aria-invalid="true"], :user-invalid)) {
+		border-color: var(--ui-color-danger-text);
+	}
+
+	&:has(> .ui-input:focus-visible) {
+		border-color: var(--ui-color-focus);
+		outline: var(--ui-focus-width) solid var(--ui-color-focus);
+		outline-offset: var(--ui-focus-offset);
+	}
+}
+
+/* A button inside an input, at its end. */
+.ui-input-button {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	align-self: stretch;
+	inline-size: var(--ui-control-height);
+	padding: 0;
+	border: 0;
+	border-radius: var(--ui-radius-m);
+	font: inherit;
+	color: var(--ui-color-text-muted);
+	background: none;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--ui-color-text);
+	}
+
+	&:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
 	}
 }
 
@@ -31,10 +100,10 @@
 }
 
 .ui-input {
-	min-block-size: 2.5em;
-	padding-block: var(--ui-space-2);
+	min-block-size: var(--ui-control-height);
+	padding-block: var(--ui-space-1);
 	padding-inline: var(--ui-space-3);
-	border: 1px solid var(--ui-color-border-strong);
+	border: var(--ui-border-width) solid var(--ui-color-border-strong);
 	border-radius: var(--ui-radius-m);
 	font: inherit;
 	color: var(--ui-color-text);
@@ -56,18 +125,18 @@
 
 	/* A one-line select draws its own chevron, one spacing unit in from the
 	   end edge (the browser's sits on it) in the text colour, and the text
-	   stops short of it. Two gradients make the chevron: a caret of two
-	   triangles. */
+	   stops short of it. One cone, its tip at the bottom: two triangles side by
+	   side left a line of light between them. */
 	&:is(select):not([multiple], [size]) {
 		appearance: none;
 		padding-inline-end: calc(var(--ui-space-3) * 2 + 0.8em);
-		background-image: linear-gradient(45deg, transparent 50%, currentcolor 50%), linear-gradient(135deg, currentcolor 50%, transparent 50%);
+		background-image: conic-gradient(from -45deg at 50% 100%, currentcolor 90deg, transparent 0);
 		background-repeat: no-repeat;
-		background-size: 0.4em 0.4em;
-		background-position: calc(100% - var(--ui-space-3) - 0.4em) 50%, calc(100% - var(--ui-space-3)) 50%;
+		background-size: 0.8em 0.4em;
+		background-position: calc(100% - var(--ui-space-3)) 50%;
 
 		&:dir(rtl) {
-			background-position: var(--ui-space-3) 50%, calc(var(--ui-space-3) + 0.4em) 50%;
+			background-position: var(--ui-space-3) 50%;
 		}
 
 		/* Forced colours drop background images, and with them the chevron:
@@ -106,7 +175,7 @@
 	block-size: 1.5em;
 	margin: 0;
 	padding: 0;
-	border: 1px solid transparent;
+	border: var(--ui-border-width) solid transparent;
 	border-radius: var(--ui-radius-full);
 	background-color: var(--ui-color-border-strong);
 	cursor: pointer;
@@ -170,7 +239,7 @@
 	block-size: 1.75em;
 	margin: 0;
 	padding: 0;
-	border: 1px solid transparent;
+	border: var(--ui-border-width) solid transparent;
 	border-radius: var(--ui-radius-full);
 	font: inherit;
 	color: var(--_track);
@@ -287,24 +356,8 @@
 /* The password reveal: hidden until the ui script has run, so nobody
    meets a button that does nothing; one icon at a time by aria-pressed. */
 .ui-field-reveal {
-	display: inline-grid;
-	place-items: center;
-	align-self: stretch;
-	inline-size: 2.5em;
-	padding: 0;
-	border: 1px solid var(--ui-color-border-strong);
-	border-radius: var(--ui-radius-m);
-	color: var(--ui-color-text);
-	background-color: var(--ui-color-surface-raised);
-	cursor: pointer;
-
 	:root:not([data-ui-ready]) & {
 		display: none;
-	}
-
-	&:disabled {
-		cursor: not-allowed;
-		opacity: 0.55;
 	}
 
 	&[aria-pressed="false"] > .ui-icon:last-child,
@@ -320,8 +373,12 @@
 	margin-block-end: var(--ui-space-4);
 	padding-block: var(--ui-space-3);
 	padding-inline: var(--ui-space-4);
-	border: 1px solid var(--ui-color-border);
+	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-m);
+
+	& > .ui-field:last-child {
+		margin-block-end: 0;
+	}
 }
 
 .ui-group-legend {

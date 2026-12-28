@@ -35,10 +35,10 @@
 	align-items: center;
 	justify-content: center;
 	gap: var(--ui-space-2);
-	min-block-size: 2.5em;
-	padding-block: var(--ui-space-2);
+	min-block-size: var(--ui-control-height);
+	padding-block: var(--ui-space-1);
 	padding-inline: var(--ui-space-4);
-	border: 1px solid transparent;
+	border: var(--ui-border-width) solid transparent;
 	border-radius: var(--ui-radius-m);
 	font: inherit;
 	font-size: var(--ui-text-s);
@@ -85,14 +85,14 @@
 	}
 
 	&[data-size="s"] {
-		min-block-size: 2em;
-		padding-block: var(--ui-space-1);
+		min-block-size: var(--ui-control-height-s);
+		padding-block: 0;
 		padding-inline: var(--ui-space-3);
 		font-size: var(--ui-text-xs);
 	}
 
 	&[data-size="l"] {
-		min-block-size: 3em;
+		min-block-size: var(--ui-control-height-l);
 		padding-inline: var(--ui-space-5);
 		font-size: var(--ui-text-m);
 	}
@@ -164,7 +164,7 @@
 	gap: var(--ui-space-1);
 	padding-block: 0;
 	padding-inline: var(--ui-space-2);
-	border: 1px solid var(--ui-color-border);
+	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-full);
 	font-size: var(--ui-text-xs);
 	font-weight: 600;
@@ -188,7 +188,7 @@
 	gap: var(--ui-space-3);
 	padding-block: var(--ui-space-3);
 	padding-inline: var(--ui-space-4);
-	border: 1px solid currentColor;
+	border: var(--ui-border-width) solid currentColor;
 	border-radius: var(--ui-radius-m);
 	color: var(--_fg);
 	background-color: var(--_bg);
@@ -218,15 +218,21 @@
 	& > :last-child { margin-block-end: 0; }
 }
 
-/* Card (§5.2). */
+/* Card (§5.2). Its corners and its inset are the table's, which stands above
+   or below it: --ui-radius-m and --ui-space-4. */
 .ui-card {
-	border: 1px solid var(--ui-color-border);
-	border-radius: var(--ui-radius-l);
+	border: var(--ui-border-width) solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
 	background-color: var(--ui-color-surface-raised);
 	box-shadow: var(--ui-shadow-1);
 }
 
 .ui-card-body {
+	/* A section's parts stand apart as a page's do (.ui-app-main), and closer. */
+	& > :not([hidden], dialog, script, template, div:empty) ~ :not(div:empty, a, button, span) {
+		margin-block-start: var(--ui-space-4);
+	}
+
 	& > :first-child { margin-block-start: 0; }
 	& > :last-child { margin-block-end: 0; }
 }
@@ -234,12 +240,11 @@
 .ui-card-header,
 .ui-card-body,
 .ui-card-footer {
-	padding-block: var(--ui-space-4);
-	padding-inline: var(--ui-space-5);
+	padding: var(--ui-space-4);
 }
 
 .ui-card-header {
-	border-block-end: 1px solid var(--ui-color-border);
+	border-block-end: var(--ui-border-width) solid var(--ui-color-border);
 
 	& > :is(h1, h2, h3, h4, h5, h6) { margin: 0; }
 }
@@ -248,15 +253,15 @@
 	display: flex;
 	justify-content: flex-end;
 	gap: var(--ui-space-2);
-	border-block-start: 1px solid var(--ui-color-border);
+	border-block-start: var(--ui-border-width) solid var(--ui-color-border);
 }
 
 /* Avatar (§5.3). */
 .ui-avatar {
 	display: inline-grid;
 	place-items: center;
-	inline-size: 2.5em;
-	block-size: 2.5em;
+	inline-size: var(--ui-control-height);
+	block-size: var(--ui-control-height);
 	flex: none;
 	border-radius: var(--ui-radius-full);
 	font-size: var(--ui-text-s);
@@ -265,8 +270,8 @@
 	background-color: var(--ui-color-brand-subtle);
 	object-fit: cover;
 
-	&[data-size="s"] { inline-size: 2em; block-size: 2em; font-size: var(--ui-text-xs); }
-	&[data-size="l"] { inline-size: 3.5em; block-size: 3.5em; font-size: var(--ui-text-m); }
+	&[data-size="s"] { inline-size: var(--ui-control-height-s); block-size: var(--ui-control-height-s); font-size: var(--ui-text-xs); }
+	&[data-size="l"] { inline-size: var(--ui-control-height-l); block-size: var(--ui-control-height-l); font-size: var(--ui-text-m); }
 }
 
 /* Spinner (§5.3): stops under reduced motion, whose duration tokens are 0. */
@@ -342,14 +347,14 @@
 	margin-block: var(--ui-space-4);
 	margin-inline: 0;
 	border: 0;
-	border-block-start: 1px solid var(--ui-color-border);
+	border-block-start: var(--ui-border-width) solid var(--ui-color-border);
 
 	&[aria-orientation="vertical"] {
 		align-self: stretch;
 		margin-block: 0;
 		margin-inline: var(--ui-space-2);
 		border-block-start: 0;
-		border-inline-start: 1px solid var(--ui-color-border);
+		border-inline-start: var(--ui-border-width) solid var(--ui-color-border);
 	}
 }
 
@@ -385,7 +390,7 @@
 /* Prose (A18): a long text, its own line breaks kept, in lines short
    enough to read. */
 .ui-prose {
-	max-inline-size: 70ch;
+	max-inline-size: var(--ui-text-width);
 	margin-block-end: var(--ui-space-3);
 
 	&:last-child { margin-block-end: 0; }
@@ -400,7 +405,7 @@
 
 	&:last-child { margin-block-end: 0; }
 
-	> * { max-inline-size: 70ch; }
+	> * { max-inline-size: var(--ui-text-width); }
 
 	> :is(.ui-markdown-table, .ui-markdown-code) { max-inline-size: 100%; }
 
@@ -435,7 +440,7 @@
 	inline-size: fit-content;
 	max-inline-size: 100%; /* in a list or a quote too: fit-content is no less than its longest words */
 	overflow-x: auto;
-	border: 1px solid var(--ui-color-border);
+	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-m);
 
 	& table { border-collapse: collapse; }
@@ -449,7 +454,7 @@
 
 	& thead { background-color: var(--ui-color-surface-raised); }
 
-	& tbody tr { border-block-start: 1px solid var(--ui-color-border); }
+	& tbody tr { border-block-start: var(--ui-border-width) solid var(--ui-color-border); }
 
 	& [data-align="center"] { text-align: center; }
 	& [data-align="end"] { text-align: end; }
@@ -459,7 +464,7 @@
 	padding-block: var(--ui-space-3);
 	padding-inline: var(--ui-space-4);
 	overflow-x: auto;
-	border: 1px solid var(--ui-color-border);
+	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-m);
 	font-family: var(--ui-font-mono);
 	font-size: var(--ui-text-s);
@@ -485,6 +490,13 @@
 .ui-text,
 .ui-date {
 	overflow-wrap: anywhere;
+}
+
+/* A date and its time are digits and signs, which take the direction of what
+   is around them: in a right-to-left page the time went before the date. */
+.ui-date {
+	direction: ltr;
+	unicode-bidi: isolate;
 }
 
 .ui-bool {

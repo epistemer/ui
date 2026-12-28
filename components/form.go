@@ -64,8 +64,8 @@ func (s FormSpec) Cancel(to ui.Link) FormSpec { s.cancel = to; return s }
 
 // InDialog makes the form answer inside the action dialog, when in is
 // true: pass InActionDialog(r). A refused submit's answer (422) then takes
-// the form's place there. Cancel isn't shown: the dialog has its own close
-// button. Under DialogOrPage a form needs none of it: InDialog(false) there is
+// the form's place there, and its Cancel closes the dialog: the address given
+// to Cancel is for the page. Under DialogOrPage a form needs none of it: InDialog(false) there is
 // for a form that leaves the dialog for its page.
 func (s FormSpec) InDialog(in bool) FormSpec { s.dialog = &in; return s }
 
@@ -145,6 +145,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		submit: submitButton(ctx, it),
 		item:   it,
 		before: s.before,
+		dialog: dialog,
 	}
 	if len(bytes.TrimSpace(fields.Bytes())) > 0 {
 		d.body = templ.Raw(fields.String())
@@ -166,6 +167,7 @@ type formData struct {
 	submit elements.ButtonSpec
 	item   actions.Item
 	cancel ui.Link
+	dialog bool // Cancel closes the action dialog
 }
 
 // submitButton is an action's button inside its own form: solid, in the

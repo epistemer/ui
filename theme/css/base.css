@@ -6,6 +6,18 @@
 	text-size-adjust: 100%;
 }
 
+/* A link that no component draws, such as one in a table's foot: the
+   browser's own blue is unreadable on a dark surface, and its purple says that
+   a link was visited, which nobody asked. */
+:where(a[href]) {
+	color: var(--ui-color-brand-text);
+}
+
+::placeholder {
+	color: var(--ui-color-text-muted);
+	opacity: 1;
+}
+
 :focus-visible {
 	outline: var(--ui-focus-width) solid var(--ui-color-focus);
 	outline-offset: var(--ui-focus-offset);

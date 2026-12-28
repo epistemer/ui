@@ -1,16 +1,20 @@
 package components
 
-import "github.com/epistemer/ui"
+import (
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/icons"
+)
 
 templ palette(p PaletteSpec) {
 	@ui.Scope(paletteID) {
 		<ui-palette { p.rootAttrs(ctx)... }>
 			<search>
-				<form class="ui-palette-form" method="get" action={ templ.URL(p.search.URL()) }>
+				<form class="ui-palette-form ui-input-box" method="get" action={ templ.URL(p.search.URL()) }>
 					<label class="ui-visually-hidden" for={ paletteID.Part(ctx, "input") }>{ paletteLabel.T(ctx) }</label>
+					@icons.Search()
 					<span class="ui-palette-chip" id={ paletteID.Part(ctx, "chip") } hidden></span>
 					<input
-						class="ui-input ui-palette-input"
+						class="ui-input"
 						type="search"
 						name="q"
 						id={ paletteID.Part(ctx, "input") }

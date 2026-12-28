@@ -38,7 +38,7 @@ templ field(f FieldSpec, wrapper templ.Attributes) {
 				} else if f.c.Kind() == forms.KindMultiline {
 					<textarea { f.controlAttrs(ctx)... }>{ f.textareaValue() }</textarea>
 				} else if f.c.Kind() == forms.KindPassword {
-					<div class="ui-field-row">
+					<div class="ui-input-box">
 						<input { f.controlAttrs(ctx)... }/>
 						@reveal(fieldID.Get(ctx))
 					</div>
@@ -72,7 +72,7 @@ templ fieldError(f FieldSpec) {
 // reveal switches a password between hidden and shown, through the ui
 // script; CSS hides it until the script has run.
 templ reveal(input string) {
-	<button type="button" class="ui-field-reveal" aria-controls={ input } aria-pressed="false" aria-label={ showPassword.T(ctx) } data-ui-reveal>
+	<button type="button" class="ui-input-button ui-field-reveal" aria-controls={ input } aria-pressed="false" aria-label={ showPassword.T(ctx) } data-ui-reveal>
 		@icons.Eye()
 		@icons.EyeOff()
 	</button>
@@ -136,7 +136,8 @@ templ remoteField(f FieldSpec, wrapper templ.Attributes, chosen string) {
 			<ui-combobox { f.comboboxAttrs(ctx)... }>
 				<input { f.controlAttrs(ctx)... }/>
 				<span class="ui-combobox-chosen" id={ fieldID.Part(ctx, "chosen") }>{ chosen }</span>
-				<button type="button" class="ui-combobox-clear" tabindex="-1" aria-label={ comboboxClear.T(ctx, f.labelText(ctx)) } hidden>×</button>
+				<button type="button" class="ui-input-button ui-combobox-clear" tabindex="-1" aria-label={ comboboxClear.T(ctx, f.labelText(ctx)) } hidden>×</button>
+				<span class="ui-combobox-chevron" aria-hidden="true"></span>
 				<div class="ui-combobox-popup" popover="manual">
 					<ul class="ui-combobox-options" role="listbox" id={ fieldID.Part(ctx, "options") } aria-label={ f.labelText(ctx) }></ul>
 					<p class="ui-combobox-status"></p>

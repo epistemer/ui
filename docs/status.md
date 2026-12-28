@@ -3,6 +3,42 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: how a page looks when its parts stand together (A32)
+
+- **Landed on a branch:** the space between a page's parts, one height for controls, icons
+  inside their inputs, one corner and inset for cards and tables, a search that says
+  where it looks, heads that show they sort, no menu of one link, and the small faults that
+  the changelog lists. No exported name is new or changed, and no app declares anything.
+- **The faults, how they got in:**
+  - *Parts edge to edge.* Each component leaves the space around itself to the page, as it
+    should, and the shell never set one. The stories show a component alone. The toy
+    shop's list has two tables that touched, and it was only ever read as HTML.
+  - *A button of 35 px beside an input of 40.* ADR 0004 gave a button's `2.5em` as the
+    example of a length to write. Its text is smaller, so the same number is another height.
+    The CSS check refused `rem` outside a media query and let `em` through, so `em` is what
+    every height was written in.
+  - *Icons beside their inputs.* The list's search, the password and the remote select were
+    three rows of an icon or a button and an input, and only the palette drew one box around
+    both, after an app reported it. That fix wasn't carried to the other three.
+  - *A card's text and a table's at different edges, a border's `1px` written 34 times beside
+    `--ui-border-width`:* each file chose its own number, and no test compared two.
+  - *The heads to sort by, one a line above a phone's cards (A30, not released):* the rule
+    that takes the table apart had a class in its `:is()`, which gave its weight to every
+    element in it, so the rules that lay the rows out lost. `TestCardsRowsAreFlex`.
+- **Why nothing caught them:** every test read HTML or one CSS rule, and each was as
+  somebody meant it. The page only goes wrong once a browser has laid the rules out.
+- **What catches them now:** `TestLooks` ([ADR 0024](adr/0024-space-and-measuring.md))
+  measures a page with every pair of parts in a browser: it finds over 60 kinds of fault in
+  the CSS before this change, at each of three widths and both directions, and none after. The CSS check
+  refuses a height in the font's size, with a list of the 13 marks that may have one and why, a
+  literal border width, and a token that doesn't exist.
+- **Measured in a browser** by hand on 2026-12-27, before and after, since CI's minutes are
+  out until January: the first run of `TestLooks` there is still to come.
+- **Decided by Claude:** 24 px and 16; an enum without a tone as text; Cancel in a dialog's
+  form closes the dialog, whether the page's form has one or not.
+- **Next:** the inputs that lose what was typed (A33), then a look by the other model
+  family over both, then a release.
+
 ## 2026-12-27: v0.14.0
 
 - **To tag once this is on main:** `v0.14.0`, with A28 to A31. The second looks at all four

@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,20 +39,63 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	return w
 }
 
-func TestScriptBudget(t *testing.T) {
-	const budget = 36 * 1024 // neozp D12 (R2), 2026-11-30
+func scriptNames(t *testing.T) []string {
+	t.Helper()
 	files, err := fs.Glob(assetFS, "js/*.js")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no script modules: %v", err)
 	}
 	sort.Strings(files)
-	var raw bytes.Buffer
-	for _, f := range files {
-		b, err := assetFS.ReadFile(f)
+	for i, f := range files {
+		files[i] = path.Base(f)
+	}
+	return files
+}
+
+// A served script is its source without the lines that are only a comment, on
+// the same line numbers. A line inside a template string is no comment, and
+// none starts like one.
+func TestServedScriptsLoseOnlyComments(t *testing.T) {
+	bundle, err := defaultBundle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range scriptNames(t) {
+		src, err := assetFS.ReadFile("js/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		raw.Write(b)
+		from, to := strings.Split(string(src), "\n"), strings.Split(string(bundle.Files[name]), "\n")
+		if len(from) != len(to) {
+			t.Errorf("%s: %d lines served of %d", name, len(to), len(from))
+			continue
+		}
+		quotes := 0
+		for i, l := range from {
+			comment := strings.HasPrefix(strings.TrimSpace(l), "//")
+			if want := map[bool]string{false: l}[comment]; to[i] != want {
+				t.Errorf("%s:%d: %q, want %q", name, i+1, to[i], want)
+			}
+			if comment && quotes%2 != 0 {
+				t.Errorf("%s:%d: a template string's line is taken for a comment", name, i+1)
+			}
+			if !comment {
+				quotes += strings.Count(l, "`")
+			}
+		}
+	}
+}
+
+func TestScriptBudget(t *testing.T) {
+	const budget = 36 * 1024 // neozp D12 (R2), 2026-11-30
+	bundle, err := defaultBundle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := scriptNames(t)
+	var raw bytes.Buffer // what is served: without comments
+	for _, f := range files {
+		raw.Write(bundle.Files[f])
 	}
 	var gz bytes.Buffer
 	w, err := gzip.NewWriterLevel(&gz, gzip.BestCompression)
@@ -129,13 +173,13 @@ func TestHandler(t *testing.T) {
 
 	// An admin changes the brand: the hash changes, the old URL still
 	// answers, with the new theme and no caching.
-	c.brand = "#aaee11"
+	c.brand = "#b4f601"
 	_, h2 := th.runtime.current()
 	if h2 == h1 {
 		t.Fatal("hash unchanged after a change")
 	}
 	w = get(t, th, "/ui/theme/"+h1+".css")
-	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-cache" || !strings.Contains(w.Body.String(), "--ui-color-brand: #aaee11;") {
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-cache" || !strings.Contains(w.Body.String(), "--ui-color-brand: #b4f601;") {
 		t.Errorf("stale theme URL: %d %q\n%s", w.Code, w.Header().Get("Cache-Control"), w.Body.String())
 	}
 

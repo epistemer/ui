@@ -1,7 +1,7 @@
 <ui-table class="ui-table" data-ui-own="q sort page size size.was export.as customer_id status placed_at.from placed_at.to product_ids" data-ui-selected="%d selected" id="orders">
   <p class="ui-table-status ui-visually-hidden" id="orders-status" role="status"></p>
   <form action="/shop/orders" class="ui-table-tools" hx-get="/shop/orders" hx-push-url="true" hx-select="#orders" hx-swap="outerHTML" hx-sync="#orders:replace" hx-target="#orders" id="orders-state" method="get" novalidate="">
-    <div class="ui-table-search">
+    <div class="ui-table-search ui-input-box">
       <label class="ui-visually-hidden" for="orders-q">
         Search
       </label>
@@ -9,7 +9,7 @@
         <path d="m21 21-4.34-4.34"></path>
         <circle cx="11" cy="11" r="8"></circle>
       </svg>
-      <input autocomplete="off" class="ui-input" id="orders-q" name="q" type="search" value="">
+      <input autocomplete="off" class="ui-input" id="orders-q" name="q" placeholder="Search in Email, Customer" type="search" value="">
     </div>
     <button class="ui-button" data-tone="neutral" data-variant="outline" id="orders-search" type="submit">
       Search
@@ -31,12 +31,13 @@
           <label class="ui-field-label" for="field--t-1">
             Customer
           </label>
-          <ui-combobox class="ui-combobox" data-ui-search="/shop/customers/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Customer&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/customers/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-1-combobox">
+          <ui-combobox class="ui-combobox ui-input-box" data-ui-search="/shop/customers/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Customer&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/customers/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-1-combobox">
             <input aria-describedby="field--t-1-chosen" class="ui-input" dir="auto" id="field--t-1" inputmode="numeric" name="customer_id" type="text">
             <span class="ui-combobox-chosen" id="field--t-1-chosen"></span>
-            <button aria-label="Clear Customer" class="ui-combobox-clear" hidden="" tabindex="-1" type="button">
+            <button aria-label="Clear Customer" class="ui-input-button ui-combobox-clear" hidden="" tabindex="-1" type="button">
               ×
             </button>
+            <span aria-hidden="true" class="ui-combobox-chevron"></span>
             <div class="ui-combobox-popup" popover="manual">
               <ul aria-label="Customer" class="ui-combobox-options" id="field--t-1-options" role="listbox"></ul>
               <p class="ui-combobox-status"></p>
@@ -109,12 +110,13 @@
           <label class="ui-field-label" for="field--t-6">
             Product
           </label>
-          <ui-combobox class="ui-combobox" data-ui-search="/shop/products/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Product&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/products/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-6-combobox">
+          <ui-combobox class="ui-combobox ui-input-box" data-ui-search="/shop/products/search" data-ui-texts="{&#34;clear&#34;:&#34;Clear Product&#34;,&#34;failed&#34;:&#34;Couldn&#39;t search. Try again.&#34;,&#34;loading&#34;:&#34;Loading more&#34;,&#34;none&#34;:&#34;No matches&#34;,&#34;results&#34;:&#34;Results: %d&#34;}" hx-expect="[data-ui-suggestions]" hx-get="/shop/products/search" hx-params="none" hx-push-url="false" hx-select="[data-ui-suggestions] &gt; li" hx-swap="innerHTML" hx-sync="this:replace" hx-target="find .ui-combobox-options" hx-trigger="ui-search, input delay:250ms from:find input[role=combobox]" id="field--t-6-combobox">
             <input aria-describedby="field--t-6-chosen" class="ui-input" dir="auto" id="field--t-6" inputmode="numeric" name="product_ids" type="text">
             <span class="ui-combobox-chosen" id="field--t-6-chosen"></span>
-            <button aria-label="Clear Product" class="ui-combobox-clear" hidden="" tabindex="-1" type="button">
+            <button aria-label="Clear Product" class="ui-input-button ui-combobox-clear" hidden="" tabindex="-1" type="button">
               ×
             </button>
+            <span aria-hidden="true" class="ui-combobox-chevron"></span>
             <div class="ui-combobox-popup" popover="manual">
               <ul aria-label="Product" class="ui-combobox-options" id="field--t-6-options" role="listbox"></ul>
               <p class="ui-combobox-status"></p>

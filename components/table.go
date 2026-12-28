@@ -17,11 +17,13 @@ import (
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/internal/tablehook"
 	"github.com/epistemer/ui/tables"
 )
 
 var (
 	tableSearch    = i18n.Key("ui.components.table.search", "Search")
+	tableSearchIn  = i18n.Key("ui.components.table.search_in", "Search in %s")
 	tableApply     = i18n.Key("ui.components.table.apply", "Apply")
 	tableClear     = i18n.Key("ui.components.table.clear", "Clear filters")
 	tableRemove    = i18n.Key("ui.components.table.remove", "Remove filter")
@@ -216,6 +218,7 @@ type tableData struct {
 	rows       []rowData
 	foot       []footCell
 	search     tables.Search
+	searchIn   []i18n.Ter // the labels of the columns it looks in
 	filters    []forms.Control
 	chips      []tables.Chip
 	clear      templ.SafeURL
@@ -243,6 +246,7 @@ type rowData struct {
 	cells            []cellData
 	actions          []actions.Item
 	checked          bool
+	linked           bool // a cell links where the one action goes
 }
 
 type cellData struct {
@@ -273,14 +277,19 @@ func (tv *TableView[R]) data(v tables.View[R]) tableData {
 		emptyLink: v.EmptyLink, export: v.Export, exportItem: v.ExportItem, status: v.Status,
 	}
 	d.filters = v.Filters
+	if d.search.Name != "" {
+		d.searchIn = tablehook.SearchLabels(tv.t)
+	}
 	if d.emptyText == nil {
 		d.emptyText = tableEmpty
 	}
 	for _, r := range v.Rows {
 		d.rows = append(d.rows, tv.row(r))
 		d.selectable = d.selectable || r.Selectable
-		d.hasActions = d.hasActions || r.Actions != nil
 	}
+	// A column of actions that every row shows already, by a link in a cell,
+	// would be a column of nothing.
+	d.hasActions = slices.ContainsFunc(d.rows, func(r rowData) bool { return len(r.actions) > 0 && !r.linked })
 	d.foot = tv.foot(v.Foot)
 	return d
 }
@@ -318,9 +327,24 @@ func (tv *TableView[R]) row(r tables.Row[R]) rowData {
 		if c.Label {
 			cd.labelID = r.LabelID
 		}
+		if a := onlyLink(r.Actions); a != nil && c.Link == a.URL && cd.custom == nil {
+			rd.linked = true
+		}
 		rd.cells = append(rd.cells, cd)
 	}
 	return rd
+}
+
+// onlyLink is a row's one action when it is a plain link, which needs no menu
+// to open it, and nil otherwise.
+func onlyLink(items []actions.Item) *actions.Item {
+	if len(items) != 1 {
+		return nil
+	}
+	if it := items[0]; it.Kind == actions.Navigate && it.Reason == nil {
+		return &it
+	}
+	return nil
 }
 
 // swapAttrs are a state control's htmx attributes (§4.1): they target the
@@ -357,6 +381,21 @@ func (d tableData) filtersLabel(ctx context.Context) string {
 	return tableFilters.T(ctx)
 }
 
+// searchHint says what the search looks in, "Search in Number, Customer", or
+// nothing for columns with no label.
+func (d tableData) searchHint(ctx context.Context) string {
+	var in []string
+	for _, l := range d.searchIn {
+		if s := strings.TrimSpace(l.T(ctx)); s != "" {
+			in = append(in, s)
+		}
+	}
+	if len(in) == 0 {
+		return ""
+	}
+	return tableSearchIn.T(ctx, strings.Join(in, ", "))
+}
+
 func headAttrs(h tables.Head) templ.Attributes {
 	a := templ.Attributes{"scope": "col", "data-kind": kindName(h.Kind)}
 	switch {
@@ -364,6 +403,8 @@ func headAttrs(h tables.Head) templ.Attributes {
 		a["aria-sort"] = "descending"
 	case h.Sorted:
 		a["aria-sort"] = "ascending"
+	case h.Sortable:
+		a["aria-sort"] = "none"
 	}
 	return a
 }
