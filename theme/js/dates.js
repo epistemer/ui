@@ -49,7 +49,10 @@ const monthOf = (word, months) => {
 // right. months are the page's names of them, which a text may have instead.
 export function readDate(text, months = []) {
 	const s = latin(text.normalize("NFKC")).replace(/\p{Cf}/gu, "").trim();
-	const n = s.match(/\d+/g) ?? [], word = bare((s.match(/\p{L}[\p{L}\p{M}]*/u) ?? [""])[0]);
+	// Beside the month's name a word of one or two letters says nothing: 27th, de.
+	const n = s.match(/\d+/g) ?? [], words = (s.match(/\p{L}[\p{L}\p{M}]*/gu) ?? []).map(bare);
+	const long = words.filter((w) => w.length > 2), word = long[0] ?? words[0];
+	if (long.length > 1) return null;
 	const num = n.map(Number), whole = (i) => n[i]?.length === 4;
 	if (word) {
 		const m = monthOf(word, months);
@@ -73,6 +76,12 @@ export function wrongDate(input) {
 	if (!t) return "badInput";
 	const min = input.getAttribute("min"), max = input.getAttribute("max"), v = writeDate(t);
 	return min && v < min ? "rangeUnderflow" : max && v > max ? "rangeOverflow" : "";
+}
+
+// tidyDate writes a date that was typed as a page writes it.
+export function tidyDate(input) {
+	const t = input.hasAttribute?.("data-ui-date") && readDate(input.value, monthsOf(input));
+	if (t) input.value = writeDate(t);
 }
 
 // The page's language, or the browser's where Intl has none of that name.

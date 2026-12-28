@@ -197,6 +197,21 @@ async function pickerAct() {
 	await gone("the dialog closes for a form that is sent again");
 	want(location.pathname === "/orders/new" && document.title === title, `the page became ${document.title} at ${location.pathname}`);
 
+	// A file goes along with the save.
+	box.querySelector(".ui-combobox-clear")?.click();
+	d = await opened();
+	const papers = d.querySelector('[name="papers"]');
+	papers.files = holding(new File(["words"], "words.txt", { type: "text/plain" })).files;
+	for (const type of ["input", "change"]) papers.dispatchEvent(new Event(type, { bubbles: true }));
+	want(d.querySelectorAll(".ui-upload-chosen > li").length === 1, "the add form doesn't list its file");
+	type(name(), "With a paper");
+	save();
+	await until(() => !document.querySelector("dialog.ui-picker-dialog") || d.querySelector(".ui-field-error"), "an answer to a save with a file");
+	want(!d.isConnected, `a file from the add form: ${d.querySelector(".ui-field-error")?.textContent}`);
+	d.querySelector("a[data-ui-back]")?.click();
+	want(holds() === "7 Bear Works (7)", `the picker holds ${holds()} after a save with a file`);
+	box.querySelector(".ui-combobox-clear")?.click();
+
 	// Saved: chosen, and the order is as it was.
 	d = await opened();
 	type(name(), "Bear Works");

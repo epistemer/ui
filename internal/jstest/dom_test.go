@@ -101,7 +101,8 @@ document.activeElement = document.body;
 document.documentElement = new Element("html");
 document.createElement = (t) => (t === "input" ? new HTMLInputElement() : new HTMLElement(t));
 document.addEventListener = (type, f, o) => heard.push({ type, f, capture: o === true || Boolean(o?.capture) });
-globalThis.addEventListener = () => {};
+// The window's own events are heard as "window:" and their name.
+globalThis.addEventListener = (type, f) => heard.push({ type: "window:" + type, f, capture: false });
 function fire(el, e) {
 	e.target ??= el;
 	const run = (f) => { if (!e.stopped) f(e); };

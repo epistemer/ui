@@ -176,7 +176,9 @@ func (makerNames) LabelOf(_ context.Context, id string) (string, bool, error) {
 
 func makerForm() (*forms.Form, *forms.Field[string]) {
 	f := forms.New()
-	return f, f.Text("name").Label(say("Name")).Required()
+	name := f.Text("name").Label(say("Name")).Required()
+	f.Files("papers").Label(say("Papers"))
+	return f, name
 }
 
 // makers are the pages of an order and of the maker it is for. The add page
@@ -215,6 +217,9 @@ func makers(th *theme.Theme, serve func(string, func(http.ResponseWriter, *http.
 		case strings.HasPrefix(name.Value(), "Prove") && err != nil:
 			kept = r.PostForm
 			return leave("/confirm")
+		case name.Value() == "With a paper" && (r.MultipartForm == nil || len(r.MultipartForm.File["papers"]) != 1):
+			name.Fail(errPaper)
+			return add(w, r, http.StatusUnprocessableEntity, f)
 		case name.Value() == "Prove taken":
 			name.Fail(errTaken)
 			return add(w, r, http.StatusUnprocessableEntity, f)
@@ -269,6 +274,7 @@ func makers(th *theme.Theme, serve func(string, func(http.ResponseWriter, *http.
 
 var (
 	sendCode = actions.New(say("Send a code"))
+	errPaper = errors.Key("looks.paper", "The paper didn't come along")
 	errTaken = errors.Key("looks.taken", "That name is taken")
 	errCode  = errors.Key("looks.code", "That code is wrong")
 )

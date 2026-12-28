@@ -2,7 +2,7 @@
 // changed without a word (ADR 0025). The server's words come with the field,
 // in its data-ui-texts.
 
-import { wrongDate } from "./dates.js";
+import { tidyDate, wrongDate } from "./dates.js";
 import { fmt, say, textsOf } from "./listbox.js";
 
 const fieldOf = (el) => el.closest?.(".ui-field");
@@ -45,12 +45,22 @@ const wrongs = [
 	["customError", "same"],
 ];
 
+// The server reads a text without the spaces around it, and a pattern is of
+// what it reads.
+function fitsTrimmed(control) {
+	try {
+		return new RegExp(`^(?:${control.pattern})$`, "u").test(control.value.trim());
+	} catch {
+		return false;
+	}
+}
+
 // wrongWith is what the server would say of a control's value, or "".
 export function wrongWith(control) {
 	const v = control.validity;
 	const t = textsOf(control);
 	const date = wrongDate(control);
-	for (const [state, key] of wrongs) if (v?.[state] || state === date) return t[key] ?? "";
+	for (const [state, key] of wrongs) if ((v?.[state] && !(state === "patternMismatch" && fitsTrimmed(control))) || state === date) return t[key] ?? "";
 	return "";
 }
 
@@ -127,7 +137,8 @@ const changed = (c) => {
 };
 document.addEventListener("input", (e) => {
 	const c = e.target;
-	if (!changed(c)) return;
+	// A row that was added (repeat.js) tells the conditions, and nobody typed.
+	if (e.detail === "ui-added" || !changed(c)) return;
 	typed.add(c);
 	note(c, "cut", "");
 	room(c);
@@ -146,7 +157,8 @@ document.addEventListener("focusout", (e) => {
 	if (pressed) left = e.target;
 	else leave(e.target);
 });
-document.addEventListener("pointerdown", () => (pressed = true), true);
+// Another button than the first opens a menu, and may never be let go here.
+document.addEventListener("pointerdown", (e) => (pressed = !e.button), true);
 
 // A press anywhere on a date that the browser serves opens its calendar, and not
 // on the small icon alone. One on a date that has the focus is for a part of it,
@@ -210,6 +222,8 @@ document.addEventListener(
 	"submit",
 	(e) => {
 		if (!(e.target instanceof HTMLFormElement)) return;
+		// Enter sends a form from inside a date, which no browser has to say was changed.
+		[...e.target.elements].forEach(tidyDate);
 		const bad = [...e.target.elements].filter((c) => (c.validity?.badInput || wrongDate(c) === "badInput") && !c.matches(":disabled"));
 		if (!bad.length) return;
 		e.preventDefault();
@@ -251,4 +265,18 @@ for (const type of ["input", "ui-restore"]) {
 document.addEventListener("keydown", (e) => {
 	if (e.key === "Enter" && e.target.matches?.("[data-ui-choices-search]")) e.preventDefault();
 });
-document.addEventListener("reset", (e) => setTimeout(() => e.target.querySelectorAll?.(".ui-choices").forEach(narrow), 0));
+const narrowAll = (root) => root.querySelectorAll?.(".ui-choices").forEach(narrow);
+window.addEventListener("pageshow", () => narrowAll(document));
+document.addEventListener("reset", (e) => {
+	setTimeout(() => {
+		if (e.defaultPrevented) return;
+		narrowAll(e.target);
+		// What this script said was of values that are gone. The server's words are
+		// of the ones that the form was sent with, and those are back.
+		for (const c of e.target.elements ?? []) {
+			typed.delete(c);
+			for (const kind of ["cut", "left"]) note(c, kind, "");
+			if (fieldOf(c)?.querySelector(`:scope > [id="${c.id}-check"]:not(.ui-upload-check)`)) quiet(c);
+		}
+	}, 0);
+});

@@ -3,6 +3,34 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-28: v0.15.0, after a look at A32 to A36
+
+- **To tag once this is on main:** `v0.15.0`, with A32 to A36. The other model family read
+  all five, and what was true is mended here.
+- **The faults, how they got in:**
+  - *A file that was chosen before the script ran, or that the browser put back with the page, was
+    sent and not listed,* and the next choice dropped it. The script keeps what a field holds
+    since A33, and began to count at the first choice that it heard. Each test starts with an
+    empty field.
+  - *A menu opened with the other mouse button held a field's message back,* since a message waits
+    for a press to end and that one ends in the menu. The rule said "a press" and meant a click.
+  - *An added row's first field counted as typed in,* and could turn red when it was left. The list
+    sends an `input` event for the conditions, from long before A33 took one for typing.
+  - *A reset left the messages of the values that it took away,* and one that the app stopped
+    emptied the script's own list of files.
+  - *A bound with seconds called each whole minute wrong:* the browser counts a minute from `min`.
+    Harmless until A33 said aloud what the browser finds.
+  - *A pattern called a text with a space at its end wrong,* which the server trims first.
+  - *Two parts of a card stuck to each other* where a part's own rule has a margin of 0: the space
+    of A32 stood in a layer below. `TestLooks` had none of those parts in a card.
+  - *A refused form's link to a toggle led to its select,* which nobody sees.
+  - *A date with one word too many was read by its first word,* and `27th Dec 2026` by none.
+- **What catches them now:** a test for each in `internal/jstest`, which failed before; `TestActs`
+  sends a file from a picker's add form, and `TestLooks` has such a card.
+- **Looked at, and not so:** a file in a picker's add form does go along with the save: htmx reads
+  the form's own `enctype`. `TestActs` shows it.
+- **Next:** what can wait is in an issue.
+
 ## 2026-12-27: the navigation's sections stay as they were left (A36)
 
 - **Landed on a branch,** on top of A35: the changelog has the list. epistemer asked for

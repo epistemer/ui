@@ -166,8 +166,9 @@ document.addEventListener("input", (e) => e.target.form && refresh(e.target.form
 document.addEventListener("change", (e) => e.target.form && refresh(e.target.form));
 // reset fires before the values are reset.
 document.addEventListener("reset", (e) => setTimeout(() => refresh(e.target), 0));
-// A page restored from the back-forward cache keeps its values.
-window.addEventListener("pageshow", (e) => e.persisted && refreshAll(document));
+// The browser puts back what was typed, with a page from its cache and with one
+// that it loads again.
+window.addEventListener("pageshow", () => refreshAll(document));
 document.addEventListener("htmx:afterSwap", (e) => refreshAll(e.target));
 if (document.readyState === "loading") {
 	document.addEventListener("DOMContentLoaded", () => refreshAll(document));

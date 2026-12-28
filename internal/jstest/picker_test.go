@@ -82,6 +82,10 @@ func TestAPageThatKnowsNoPicker(t *testing.T) {
 	run := picker(t)
 	run(`arrives(shell, form())`, "swapped")
 	run(`arrives(shell); dialog() + " " + failures.length`, "null 0")
+
+	// A page that only says the name of a class is what it was.
+	run = picker(t)
+	run(`arrives(shell + "ui-auth-body", form()) + " " + shows()`, "swapped true Add Maker 0:1")
 }
 
 // An answer that leaves for a page that asks something first, such as a code: it

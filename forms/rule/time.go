@@ -47,17 +47,18 @@ func (b *timeBound) rule() Rule[time.Time] {
 }
 
 // attr is the bound as an <input> value: a date for a Date field, else a
-// datetime-local value, with seconds only when the bound has them.
+// datetime-local value, whose minute is the first or the last whole one that the
+// bound allows. With seconds, the browser would count its minutes from there, and
+// call each whole one wrong.
 func (b *timeBound) attr() string {
 	u := b.t.In(b.zone())
-	switch {
-	case b.dateOnly:
+	if b.dateOnly {
 		return u.Format(time.DateOnly)
-	case u.Second() != 0 || u.Nanosecond() != 0:
-		return u.Format("2006-01-02T15:04:05")
-	default:
-		return u.Format("2006-01-02T15:04")
 	}
+	if !b.after && (u.Second() != 0 || u.Nanosecond() != 0) {
+		u = u.Add(time.Minute)
+	}
+	return u.Format("2006-01-02T15:04")
 }
 
 func (b *timeBound) check(v time.Time) error {

@@ -315,6 +315,12 @@ func TestTristateElement(t *testing.T) {
 	assert(select.tabIndex === -1, "select tabindex");
 	assert(select.getAttribute("aria-hidden") === "true", "select aria-hidden");
 
+	// A refused form's link leads to the select, which nobody sees.
+	let focused = 0;
+	track.focus = () => focused++;
+	select.dispatchEvent(new Event("focus"));
+	assert(focused === 1, "the select's focus goes to the track");
+
 	// Track select events.
 	const events = [];
 	select.addEventListener("input", () => events.push("input:" + select.value));

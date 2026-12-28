@@ -52,7 +52,8 @@ func TestTimeAttrs(t *testing.T) {
 	}{
 		{"NotBefore", rule.NotBefore(time.Date(2026, 11, 21, 12, 30, 0, 0, time.UTC)), "min", "2026-11-21T12:30"},
 		{"NotAfter", rule.NotAfter(time.Date(2026, 11, 21, 12, 30, 0, 0, time.UTC)), "max", "2026-11-21T12:30"},
-		{"seconds kept", rule.NotBefore(time.Date(2026, 11, 21, 12, 30, 15, 0, time.UTC)), "min", "2026-11-21T12:30:15"},
+		{"the first whole minute", rule.NotBefore(time.Date(2026, 11, 21, 12, 30, 15, 0, time.UTC)), "min", "2026-11-21T12:31"},
+		{"the last whole minute", rule.NotAfter(time.Date(2026, 11, 21, 12, 30, 15, 0, time.UTC)), "max", "2026-11-21T12:30"},
 		{"in UTC", rule.NotBefore(time.Date(2026, 11, 22, 1, 0, 0, 0, plus3)), "min", "2026-11-21T22:00"},
 		{"date only", hook.DateOnly(rule.NotAfter(time.Date(2026, 11, 21, 12, 30, 0, 0, time.UTC))).(rule.Rule[time.Time]), "max", "2026-11-21"},
 	} {

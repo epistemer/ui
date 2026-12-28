@@ -6,6 +6,8 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.15.0] - 2026-12-28
+
 ### Changed
 
 How a page looks, with nothing to declare and no exported name new or changed
@@ -22,7 +24,7 @@ CSS wins over ui's. Tests that compare HTML see the new markup below.
 - **What belongs to an input is inside it**: the icon of a table's search, a password's
   eye, a remote select's cross and a chevron that it lacked, the palette's search icon.
   The markup is one `ui-input-box` around the input, and `ui-field-row` is only a
-  checkbox's.
+  checkbox's. The class `ui-palette-input` is gone, and `ui-input-button` is new.
 - **A table's search says where it looks**, "Search in Number, Customer", from its columns'
   labels (`ui.components.table.search_in`), and fills its row.
 - **A column that sorts shows it** before anybody presses it, and has `aria-sort="none"`.
@@ -46,11 +48,16 @@ name new or changed (amendment A33, [ADR 0025](docs/adr/0025-what-is-typed-stays
   The names and values that are sent are the same.
 - **A refused form opens with what is wrong**: how many fields, a link to each with its
   error, and the focus. An error of a hidden field, or of one that the page left out,
-  is said there too: such a form came back without a word.
+  is said there too: such a form came back without a word
+  (`ui.components.form.errors`).
 - **A field that is left says what the server would**, in the server's words and language,
   where the browser can tell: a rule's `min`, `max`, length, pattern, email or URL, and
   `Required` once something was typed and taken out. They are in the control's
-  `data-ui-texts`. A change takes a message and its red away until the next check.
+  `data-ui-texts`, so the HTML of a form that nobody refused has their words: a test that
+  asks whether a page says one looks for it in a `ui-field-error`. A change takes a
+  message and its red away until the next check. More new texts:
+  `ui.inputs.field.characters_left` and `.pasted_cut`, `ui.inputs.choices.search` and
+  `.chosen`, and `ui.inputs.list.add_short`.
 - A remote select opens on a click, with its first choices, also when one is chosen.
 - A list's Add and Remove are quiet, a plus and a cross; a row's fields stand side by side;
   a list of single values has no box around each. The classes `ui-list-add`,
@@ -140,6 +147,9 @@ The navigation's sections stay as they were left, with no exported name new or c
   that led nowhere.
 - The drawer of a narrow screen gave the focus to nothing when its first link was in a closed
   section. It goes to the section's name.
+- A date and time with a bound that has seconds, `NotBefore(time.Now())`, called each whole
+  minute wrong. Its `min` is the first whole minute, and its `max` the last.
+- A refused form's link to a toggle that may be left unset leads to it.
 
 ## [v0.14.0] - 2026-12-27
 
