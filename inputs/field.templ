@@ -42,6 +42,17 @@ templ field(f FieldSpec, wrapper templ.Attributes) {
 						<input { f.controlAttrs(ctx)... }/>
 						@reveal(fieldID.Get(ctx))
 					</div>
+				} else if f.inputType() == "date" {
+					<ui-calendar class="ui-input-box" data-ui-texts={ calendarTexts(ctx) }>
+						<input { f.controlAttrs(ctx)... }/>
+						<button type="button" class="ui-input-button ui-calendar-open" tabindex="-1" aria-label={ calendarOpen.T(ctx) } hidden>
+							@icons.Calendar()
+						</button>
+						<template>
+							@icons.ChevronStart()
+							@icons.ChevronEnd()
+						</template>
+					</ui-calendar>
 				} else {
 					<input { f.controlAttrs(ctx)... }/>
 				}

@@ -750,7 +750,13 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   form lost. The page itself, its route and its permission don't change, and without the
   permission there is no plus. `Choose` does nothing for a request that no picker made,
   so the handler has one path. Give it the picker's own `Labeler`. Never build a second
-  add form or a dialog for it by hand.
+  add form or a dialog for it by hand. A page of `layout.Auth` that the save leads to
+  with `HX-Redirect`, such as one that asks for a code, stands in the dialog too (A35);
+  an app that keeps the request and sends it again after the code copies `HX-Request` and
+  `HX-Target` from the request that brought the code.
+- **A date field needs nothing** (A35, unreleased): it has a calendar in the page's
+  language and shows, takes and sends `2006-01-02`. In a browser test type that, and
+  not the browser's order. Never write a date picker or a format hint.
 - **A remote source** (`ui/remote`, A11 §3, v0.7.0) is the
   usual way: one per record type, built in the app's constructor from
   models' generated `List<Type>` and column set. It is the `Labeler` and

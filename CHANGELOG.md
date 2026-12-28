@@ -90,6 +90,23 @@ width it has, with nothing to declare (amendment A34,
   letter of the name there on the theme's colour. A page with a `<link rel="icon">` of its
   own keeps it.
 
+A date in the page's language, and a code asked for in the picker's dialog, with no exported
+name new or changed (amendment A35, [ADR 0027](docs/adr/0027-a-calendar.md)):
+
+- **A date has a calendar of ui's own**, in the page's language, with its week. It opens with a
+  press on the field, follows what is typed, and goes a month or a year on with the
+  keyboard or with its selects. The field shows a date as a page writes it, 2026-12-27, and
+  sends the same. It reads 27/12/2026 and 27 Dec 2026 too, and digits of any script; a date
+  that could be two, such as 3/4/2026, is refused with a word on how to write it. On a phone
+  the browser's own calendar stays, and so it does for a date with a time. New texts:
+  `ui.inputs.calendar.*`. The markup around a date input is `<ui-calendar>`.
+- **A page that asks who is there stands in the picker's dialog**, and the save goes on after it:
+  the record is chosen, and nothing typed is lost. It has to be a page of `layout.Auth`. An app
+  that keeps the request meanwhile passes on `HX-Target`, with `HX-Request`, when it sends it
+  again.
+- On a phone the search in the bar is its icon until it is pressed, and then has the whole bar.
+  Its placeholder and its results had the width of a few letters.
+
 ### Fixed
 
 - **A second choice of files replaced the first ones**, and leaving the browser's dialog

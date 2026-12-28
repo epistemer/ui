@@ -11,6 +11,7 @@ import "./combobox.js";
 import "./picker.js";
 import "./palette.js";
 import "./repeat.js";
+import "./calendar.js";
 import "./forms.js"; // before upload.js: a choice quiets the old error, then the check may find one
 import "./upload.js";
 import "./tristate.js";

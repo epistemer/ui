@@ -125,7 +125,7 @@ func TestFieldsCarryTheServersWords(t *testing.T) {
 		"seats": {"error": "Error:", "invalid": "must be a number of seats", "min": "must be between 2 and 9", "max": "must be between 2 and 9"},
 		"email": {"error": "Error:", "required": "is where the toy's news goes", "type": "must be an email address"},
 		"code":  {"error": "Error:", "pattern": "is not in the expected format"},
-		"from":  {"error": "Error:", "invalid": "is not valid", "min": dayError(t, day)},
+		"from":  {"error": "Error:", "invalid": "is not a date that can be read. Write it as yyyy-mm-dd.", "min": dayError(t, day)},
 		"note":  nil,
 		"agree": nil,
 	} {
@@ -135,6 +135,9 @@ func TestFieldsCarryTheServersWords(t *testing.T) {
 				t.Errorf("%s carries texts: %s", name, got)
 			}
 			continue
+		}
+		if _, input, ok := strings.Cut(got, "<input"); ok {
+			got = input // a date's calendar has words of its own
 		}
 		if s := texts(t, got); !maps.Equal(s, want) {
 			t.Errorf("%s: %v, want %v", name, s, want)

@@ -10,21 +10,28 @@ import (
 	"image/draw"
 	"image/png"
 	"io"
+	"iter"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/epistemer/errors"
+	"github.com/epistemer/i18n"
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/files"
+	"github.com/epistemer/ui/forms/rule"
 	"github.com/epistemer/ui/layout"
 	"github.com/epistemer/ui/theme"
 )
@@ -61,10 +68,11 @@ func TestActs(t *testing.T) {
 		w.Header().Set("Content-Type", "image/png")
 		png.Encode(w, m)
 	})
+	said := new(flash)
 	serve := func(pattern string, h func(w http.ResponseWriter, r *http.Request) error) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Security-Policy", "default-src 'self'")
-			if err := h(w, r.WithContext(actions.Gate.With(r.Context(), actions.AllowAll))); err != nil {
+			if err := h(w, r.WithContext(components.Flash.With(actions.Gate.With(r.Context(), actions.AllowAll), said))); err != nil {
 				t.Errorf("%s: %v", pattern, err)
 			}
 		})
@@ -72,6 +80,7 @@ func TestActs(t *testing.T) {
 	serve("GET /{$}", func(w http.ResponseWriter, r *http.Request) error {
 		return actsPage(th).Render(r.Context(), w)
 	})
+	serve("GET /dates", func(w http.ResponseWriter, r *http.Request) error { return datesPage(th).Render(r.Context(), w) })
 	makers(th, serve)
 	result, at := make(chan string, 1), new(atomic.Value)
 	mux.HandleFunc("POST /result", func(_ http.ResponseWriter, r *http.Request) {
@@ -84,7 +93,7 @@ func TestActs(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new"} {
+	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates"} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 			defer cancel()
@@ -115,6 +124,15 @@ func TestActs(t *testing.T) {
 			}
 		})
 	}
+}
+
+// datesPage has a date that takes any day, and one from the fourth of May on.
+func datesPage(th *theme.Theme) templ.Component {
+	f := forms.New()
+	f.Date("made").Label(say("Made on"))
+	f.Date("sold").Label(say("Sold from")).Required().Is(rule.NotBefore(time.Date(2026, 5, 4, 0, 0, 0, 0, time.UTC)))
+	f.Text("note").Label(say("Note"))
+	return document(th, "Dates", components.Form(save.To(route("/toys")), f))
 }
 
 // makerNames names the makers that an order may be for: the seventh, and not
@@ -149,24 +167,104 @@ func makers(th *theme.Theme, serve func(string, func(http.ResponseWriter, *http.
 		f, _ := makerForm()
 		return add(w, r, http.StatusOK, f)
 	})
-	serve("POST /makers", func(w http.ResponseWriter, r *http.Request) error {
+	var kept url.Values
+	create := func(w http.ResponseWriter, r *http.Request) error {
 		f, name := makerForm()
 		if !f.Submit(r.Context(), r) {
 			return add(w, r, http.StatusUnprocessableEntity, f)
 		}
-		if name.Value() == "Prove it" {
-			w.Header().Set("HX-Redirect", "/confirm")
+		leave := func(to string) error {
+			w.Header().Set("HX-Redirect", to)
 			w.WriteHeader(http.StatusNoContent)
 			return nil
+		}
+		switch _, err := r.Cookie("proved"); {
+		case name.Value() == "Elsewhere":
+			return leave("/makers/8")
+		case strings.HasPrefix(name.Value(), "Prove") && err != nil:
+			kept = r.PostForm
+			return leave("/confirm")
+		case name.Value() == "Prove taken":
+			name.Fail(errTaken)
+			return add(w, r, http.StatusUnprocessableEntity, f)
 		}
 		id := int64(7)
 		if name.Value() == "Waiting" {
 			id = 8
 		}
 		return components.Reply(w, r).Success(say("Saved")).Choose(id, makerNames{}).Go(ui.URL(fmt.Sprintf("/makers/%d", id)))
+	}
+	serve("POST /makers", create)
+	// The page that asks who is there before a save goes on, as an app's own does:
+	// it knows nothing of pickers, and passes on whom the answer is for.
+	confirm := func(w http.ResponseWriter, r *http.Request, status int, code string) error {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(status)
+		f := forms.New()
+		c := f.Text("code").Label(say("Code")).Required()
+		if code != "" {
+			c.Fail(errCode)
+		}
+		body := templ.Join(components.ActionButtons(actions.Resolve(r.Context(), sendCode.To(route("/confirm/send")))),
+			components.Form(save.To(route("/confirm")), f), elements.Link(ui.URL("/makers"), say("Not now")))
+		return bare(th, "Confirm it's you", body).Render(r.Context(), w)
+	}
+	serve("GET /confirm", func(w http.ResponseWriter, r *http.Request) error { return confirm(w, r, http.StatusOK, "") })
+	serve("POST /confirm/send", func(w http.ResponseWriter, r *http.Request) error {
+		return components.Reply(w, r).Success(say("The code is on its way")).Go(ui.URL("/confirm"))
+	})
+	serve("POST /confirm", func(w http.ResponseWriter, r *http.Request) error {
+		if code := r.FormValue("code"); code != "42" {
+			return confirm(w, r, http.StatusUnprocessableEntity, code)
+		}
+		http.SetCookie(w, &http.Cookie{Name: "proved", Value: "1", Path: "/"})
+		if kept.Get("name") == "Prove again" { // one with a file, which nothing keeps
+			w.Header().Set("HX-Redirect", "/orders/new")
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+		again := httptest.NewRequestWithContext(r.Context(), http.MethodPost, "/makers", strings.NewReader(kept.Encode()))
+		again.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		for _, h := range []string{"HX-Request", "HX-Target"} {
+			again.Header.Set(h, r.Header.Get(h))
+		}
+		again.AddCookie(&http.Cookie{Name: "proved", Value: "1"})
+		return create(w, again)
 	})
 	serve("GET /makers/{id}", func(w http.ResponseWriter, r *http.Request) error {
 		return document(th, "Maker "+r.PathValue("id"), templ.Raw("")).Render(r.Context(), w)
+	})
+}
+
+var (
+	sendCode = actions.New(say("Send a code"))
+	errTaken = errors.Key("looks.taken", "That name is taken")
+	errCode  = errors.Key("looks.code", "That code is wrong")
+)
+
+// flash carries messages to the next page, for one person.
+type flash struct{ texts []i18n.Ter }
+
+func (f *flash) Add(_ context.Context, _ string, msg i18n.Ter, _ ...any) {
+	f.texts = append(f.texts, msg)
+}
+
+func (f *flash) Messages(context.Context) iter.Seq2[string, i18n.Ter] {
+	texts := f.texts
+	f.texts = nil
+	return func(yield func(string, i18n.Ter) bool) {
+		for _, t := range texts {
+			if !yield("success", t) {
+				return
+			}
+		}
+	}
+}
+
+// bare is a page with no app around it.
+func bare(th *theme.Theme, title string, body templ.Component) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		return layout.Document(say(title)).Head(th.Head()).Render(templ.WithChildren(ctx, card(say(title), body)), w)
 	})
 }
 

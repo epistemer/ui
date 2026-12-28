@@ -2,6 +2,7 @@
 // changed without a word (ADR 0025). The server's words come with the field,
 // in its data-ui-texts.
 
+import { wrongDate } from "./dates.js";
 import { fmt, say, textsOf } from "./listbox.js";
 
 const fieldOf = (el) => el.closest?.(".ui-field");
@@ -48,7 +49,8 @@ const wrongs = [
 export function wrongWith(control) {
 	const v = control.validity;
 	const t = textsOf(control);
-	for (const [state, key] of wrongs) if (v?.[state]) return t[key] ?? "";
+	const date = wrongDate(control);
+	for (const [state, key] of wrongs) if (v?.[state] || state === date) return t[key] ?? "";
 	return "";
 }
 
@@ -146,8 +148,9 @@ document.addEventListener("focusout", (e) => {
 });
 document.addEventListener("pointerdown", () => (pressed = true), true);
 
-// A press anywhere on a date opens its calendar, and not on the small icon
-// alone. One on a date that has the focus is for a part of it, to type over.
+// A press anywhere on a date that the browser serves opens its calendar, and not
+// on the small icon alone. One on a date that has the focus is for a part of it,
+// to type over.
 let entered = null;
 document.addEventListener("pointerdown", (e) => (entered = e.target === document.activeElement ? null : e.target), true);
 document.addEventListener("click", (e) => {
@@ -207,7 +210,7 @@ document.addEventListener(
 	"submit",
 	(e) => {
 		if (!(e.target instanceof HTMLFormElement)) return;
-		const bad = [...e.target.elements].filter((c) => c.validity?.badInput && !c.matches(":disabled"));
+		const bad = [...e.target.elements].filter((c) => (c.validity?.badInput || wrongDate(c) === "badInput") && !c.matches(":disabled"));
 		if (!bad.length) return;
 		e.preventDefault();
 		e.stopImmediatePropagation();

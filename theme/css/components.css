@@ -998,6 +998,92 @@ button.ui-pagination-end {
 	}
 }
 
+/* A date's calendar: seven columns of one size, so that no month moves it. */
+.ui-calendar-popup {
+	margin: 0;
+	padding: var(--ui-space-2);
+	border: var(--ui-border-width) solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
+	color: inherit;
+	background-color: var(--ui-color-surface-raised);
+	box-shadow: var(--ui-shadow-2);
+}
+
+@supports (position-area: block-end) {
+	:root:not([data-ui-no-anchor]) .ui-calendar-popup {
+		inset: auto;
+		margin-block-start: var(--ui-space-1);
+		position-area: block-end span-inline-end;
+		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+	}
+}
+
+/* The button only opens it for a pointer: Down does for the keyboard. */
+.ui-calendar-open > .ui-icon {
+	margin: 0;
+}
+
+.ui-calendar-head {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-1);
+
+	& > .ui-input {
+		flex: 1 1 auto;
+		inline-size: auto;
+	}
+}
+
+.ui-calendar-days {
+	inline-size: 100%;
+	margin-block: var(--ui-space-2);
+	border-collapse: collapse;
+	font-size: var(--ui-text-s);
+	text-align: center;
+
+	& th {
+		padding: var(--ui-space-1);
+		font-weight: 400;
+		color: var(--ui-color-text-muted);
+	}
+
+	& td {
+		inline-size: var(--ui-control-height);
+		block-size: var(--ui-control-height);
+		padding: 0;
+		border-radius: var(--ui-radius-m);
+		cursor: pointer;
+
+		&:hover {
+			background-color: var(--ui-color-brand-subtle);
+		}
+
+		&[data-ui-other] {
+			color: var(--ui-color-text-muted);
+		}
+
+		&[aria-current="date"] {
+			font-weight: 600;
+			text-decoration: underline;
+		}
+
+		&[aria-selected="true"] {
+			color: var(--ui-color-on-brand);
+			background-color: var(--ui-color-brand);
+		}
+
+		&[aria-disabled="true"] {
+			cursor: not-allowed;
+			opacity: 0.55;
+		}
+	}
+}
+
+.ui-calendar-foot {
+	display: flex;
+	justify-content: space-between;
+}
+
 .ui-combobox-options {
 	margin: 0;
 	padding: 0;
@@ -1037,6 +1123,20 @@ button.ui-pagination-end {
 	display: block;
 	flex: 1;
 	min-inline-size: 0;
+}
+
+/* On a phone the brand and the menus leave it a few letters' room: closed it is
+   its icon, and with the focus in it, it has the whole bar. */
+@media (width < 40rem) {
+	.ui-palette:not(:focus-within) .ui-input::placeholder {
+		color: transparent;
+	}
+
+	.ui-app-bar .ui-palette:focus-within {
+		position: absolute;
+		inset-inline: var(--ui-space-4);
+		z-index: 1;
+	}
 }
 
 /* The bar is the form, and an input's box (.ui-input-box): the search icon,

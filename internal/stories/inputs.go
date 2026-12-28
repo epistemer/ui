@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -200,6 +201,15 @@ func signInErrors() *forms.Form {
 	f := newSignIn()
 	f.Bind(forms.FromValues(url.Values{"email": {"shop@example.com"}, "password": {"short"}}))
 	f.Validate(context.Background())
+	return f
+}
+
+// datesForm shows a date that is needed, from a day on, and one that isn't.
+func datesForm() *forms.Form {
+	first := time.Date(2026, 5, 4, 0, 0, 0, 0, time.UTC)
+	f := forms.New()
+	f.Date("from").Label(i18n.Static("Sold from")).Required().Is(rule.NotBefore(first)).Set(first)
+	f.Date("until").Label(i18n.Static("Sold until"))
 	return f
 }
 

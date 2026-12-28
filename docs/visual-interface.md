@@ -759,7 +759,7 @@ Every field but a hidden one renders, in this order:
   `value`, `checked`, `multiple`, `data-ui-when-off`.
 - Classes: `ui-field`, `ui-field-row`, `ui-field-label`,
   `ui-field-required`, `ui-field-help`, `ui-field-error`,
-  `ui-field-reveal`, `ui-field-wide`, `ui-picker`, `ui-list-none`, `ui-upload-zone`, `ui-upload-picture`, `ui-upload-name` *(A34)*, `ui-input`, `ui-input-box`, `ui-input-button` *(A32)*, `ui-switch` *(A9)*, `ui-tristate` *(A9)*,
+  `ui-field-reveal`, `ui-field-wide`, `ui-picker`, `ui-list-none`, `ui-upload-zone`, `ui-upload-picture`, `ui-upload-name` *(A34)*, `ui-calendar-open`, `ui-calendar-popup`, `ui-calendar-head`, `ui-calendar-days`, `ui-calendar-foot` *(A35)*, `ui-input`, `ui-input-box`, `ui-input-button` *(A32)*, `ui-switch` *(A9)*, `ui-tristate` *(A9)*,
   `ui-tristate-track` *(A9)*, `ui-tristate-knob` *(A9)*,
   `ui-tristate-state` *(A9)*, `ui-tristate-marks` *(A9)*, `ui-group`,
   `ui-group-legend`.

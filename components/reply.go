@@ -125,13 +125,20 @@ func (a *ReplySpec) Choose[K forms.Integer | ~string](id K, names listing.Labele
 	return a
 }
 
-// pickerBodyID begins the id of what a picker's add form answers into
+// These begin the ids of what a picker's add form answers into, and of what a
+// page in between does, such as one that asks for a code before the save goes on
 // (theme/js/picker.js).
-const pickerBodyID = "ui-picker-body-"
+const (
+	pickerBodyID = "ui-picker-body-"
+	pickerStepID = "ui-picker-step-"
+)
 
-// inPicker reports whether r comes from a form that a picker's plus opened.
-func inPicker(r *http.Request) bool {
-	return htmx(r) && strings.HasPrefix(r.Header.Get("HX-Target"), pickerBodyID)
+// inPicker reports whether the answer goes to a form that a picker's plus
+// opened. On a page in between, only a save that names its record is the
+// picker's: any other answer is that page's own.
+func (a *ReplySpec) inPicker() bool {
+	target := a.r.Header.Get("HX-Target")
+	return htmx(a.r) && (strings.HasPrefix(target, pickerBodyID) || a.names != nil && strings.HasPrefix(target, pickerStepID))
 }
 
 // local is l's address if it is this site's: one leading slash, no
@@ -187,7 +194,7 @@ func (a *ReplySpec) Else(l ui.Link) error {
 	events := map[string]any{}
 	status := http.StatusOK
 	var body bytes.Buffer
-	picked := inPicker(a.r) && a.change != failChange
+	picked := a.inPicker() && a.change != failChange
 	change := a.change
 	if picked {
 		change = noChange // what it changes is on another page
@@ -196,11 +203,13 @@ func (a *ReplySpec) Else(l ui.Link) error {
 			if err != nil {
 				return err
 			}
+			chosen := map[string]string{} // saved, whether or not it can be chosen
 			if ok {
-				events["ui-choose"] = map[string]string{"id": a.chosen, "name": name}
+				chosen["id"], chosen["name"] = a.chosen, name
 			} else if err := ToastSwap(Toast(replyNotYet).Tone(elements.Info)).Render(ctx, &body); err != nil {
 				return err
 			}
+			events["ui-choose"] = chosen
 		}
 	}
 	switch change {
@@ -257,7 +266,7 @@ func (a *ReplySpec) Go(l ui.Link) error {
 	if !ok {
 		return ErrNotLocal
 	}
-	if inPicker(a.r) {
+	if a.inPicker() {
 		return a.Else(l)
 	}
 	a.carry()

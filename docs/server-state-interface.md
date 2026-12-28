@@ -634,6 +634,12 @@ func (a *ReplySpec) Go(l ui.Link) error
   that `names` doesn't find isn't chosen, and a toast says that it can't be yet; an error
   of `names` is the answer's. Anywhere else `Choose` does nothing. It panics with a blank
   id or nil `names`. `Fail` and a page answered as 422 are as they were.
+- *(A35)* A page in between, such as one that asks for a code before the save goes on, has
+  `HX-Target` beginning `ui-picker-step-`. There `Else` and `Go` answer in place only
+  with `Choose`; without it they are that page's own and do what they always do. An app
+  that sends a kept request again passes on `HX-Request` and `HX-Target` of the request
+  that brought the code. `ui-choose` has neither `id` nor `name` for a record that was
+  saved and can't be chosen.
 - **`Else` and `Go` refuse any address that isn't local**: it must start
   with one `/`, with no backslash, white space or control character, and
   parse with no scheme or host. Anything else returns `ErrNotLocal`, a
