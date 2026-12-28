@@ -133,7 +133,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		panic(fmt.Sprintf("components: Form submits %q by %s: a form sends GET or POST, so give the change a POST route", it.Label.T(ctx), it.Method))
 	}
 	if it.Method == "POST" && hasFile(s.form) {
-		own["enctype"] = "multipart/form-data"
+		own["data-x"] = "multipart/form-data"
 		if dialog {
 			own["hx-encoding"] = "multipart/form-data"
 		}
