@@ -63,8 +63,24 @@ var (
 
 	uploadKeep         = i18n.Key("ui.inputs.upload.keep", "Keep %s")
 	uploadRemove       = i18n.Key("ui.inputs.upload.remove", "Remove %s")
+	uploadKeepShort    = i18n.Key("ui.inputs.upload.keep_short", "Keep") // beside the file's name
+	uploadRemoveShort  = i18n.Key("ui.inputs.upload.remove_short", "Remove")
+	uploadUndoName     = i18n.Key("ui.inputs.upload.undo_name", "Undo removing %s")
+	uploadZoom         = i18n.Key("ui.elements.image.zoom", "Enlarge %s") // as elements.ImageOf's
+	uploadDownload     = i18n.Key("ui.elements.image.download", "Download")
+	uploadClose        = i18n.Key("ui.components.dialog.close", "Close")
 	uploadUndo         = i18n.Key("ui.inputs.upload.undo", "Undo")
 	uploadChosen       = i18n.Key("ui.inputs.upload.chosen", "%s chosen")
+	comboboxAdd        = i18n.Key("ui.inputs.combobox.add", "Add %s")
+	comboboxElsewhere  = i18n.Key("ui.inputs.combobox.elsewhere", "The next step is on another page. What is saved there can be found here.")
+	comboboxOpenTab    = i18n.Key("ui.inputs.combobox.open_tab", "Open it in a new tab")
+	uploadInvite       = i18n.Key("ui.inputs.upload.invite", "Choose a file, or drop it here")
+	uploadInviteMany   = i18n.Key("ui.inputs.upload.invite_many", "Choose files, or drop them here")
+	uploadUpTo         = i18n.Key("ui.inputs.upload.up_to", "Up to %s")
+	uploadPictures     = i18n.Key("ui.inputs.upload.pictures", "Pictures")
+	uploadVideos       = i18n.Key("ui.inputs.upload.videos", "Videos")
+	uploadSound        = i18n.Key("ui.inputs.upload.sound", "Sound")
+	listNone           = i18n.Key("ui.inputs.list.none", "Nothing added yet")
 	uploadAgain        = i18n.Key("ui.inputs.upload.again", "Choose the files again")
 	uploadTooLarge     = i18n.Key("ui.inputs.upload.too_large", "%s is larger than %s")
 	uploadWrongType    = i18n.Key("ui.inputs.upload.wrong_type", "%s isn't a type this field takes")
@@ -132,12 +148,14 @@ func labelOf(ctx context.Context, l listing.Labeler, id string) (string, bool, e
 	return name, found, nil
 }
 
+// uploadKinds are the words for all files of a kind, "image/*".
+var uploadKinds = map[string]i18n.Ter{"image": uploadPictures, "video": uploadVideos, "audio": uploadSound}
+
 // FieldSpec is a form field being described: a widget for its control.
 type FieldSpec struct {
-	c        forms.Control
-	attrs    templ.Attributes
-	nested   bool // inside a group: the group's fieldset hides and disables it
-	previews bool
+	c      forms.Control
+	attrs  templ.Attributes
+	nested bool // inside a group: the group's fieldset hides and disables it
 }
 
 // Field starts a widget for c. Its kind picks the element:
@@ -154,14 +172,13 @@ type FieldSpec struct {
 //   - <input type="hidden"> for a hidden field.
 func Field(c forms.Control) FieldSpec { return FieldSpec{c: c} }
 
-// Previews shows thumbnails of chosen images (KindUpload, KindUploads,
-// KindFile, KindFiles), marking the field data-ui-previews; the app's CSP
-// must allow img-src blob: (R17). On any other kind it panics.
+// Previews does nothing more than a file or upload field does by itself since
+// amendment A34: a chosen picture shows before it is sent, and an app's CSP has
+// nothing to allow for it. On any other kind it panics.
 func (f FieldSpec) Previews() FieldSpec {
 	if !f.isUpload() {
 		panic(fmt.Sprintf("inputs: Previews on %q (%s): only file and upload fields show previews", f.c.Path(), f.c.Kind()))
 	}
-	f.previews = true
 	return f
 }
 
@@ -276,6 +293,31 @@ func (f FieldSpec) hiddenWrapper() bool {
 	return !f.c.Active() && (!f.nested || own)
 }
 
+// wide reports whether a kind takes a form's whole row. Only a short, single
+// input stands beside another: what holds several, or grows with what is in it,
+// has the width. Every kind says which it is, so that a new one can't be
+// added without choosing.
+func wide(k forms.Kind) bool {
+	switch k {
+	case forms.KindText, forms.KindPassword, forms.KindNumber, forms.KindDate, forms.KindDateTime,
+		forms.KindCheckbox, forms.KindToggle, forms.KindSelect, forms.KindRemote:
+		return false
+	case forms.KindMultiline, forms.KindMultiSelect, forms.KindGroup, forms.KindList,
+		forms.KindFile, forms.KindFiles, forms.KindUpload, forms.KindUploads:
+		return true
+	case forms.KindHidden:
+		return false // it has no place on the page
+	}
+	panic(fmt.Sprintf("inputs: kind %d (%s) doesn't say whether it takes a form's whole row", k, k))
+}
+
+func (f FieldSpec) fieldClass() string {
+	if wide(f.c.Kind()) {
+		return "ui-field ui-field-wide"
+	}
+	return "ui-field"
+}
+
 func (f FieldSpec) wrapperAttrs(class string) (templ.Attributes, error) {
 	a := templ.Attributes{}
 	if class != "" {
@@ -359,6 +401,9 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 	}
 	if f.c.Help() != nil {
 		described = append(described, fieldID.Part(ctx, "help"))
+	}
+	if f.isUpload() && f.takes(ctx) != "" {
+		described = append(described, fieldID.Part(ctx, "takes"))
 	}
 	if f.c.Lost() {
 		described = append(described, fieldID.Part(ctx, "lost"))
@@ -547,6 +592,16 @@ func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 	return a
 }
 
+// addHref is the page that Add names, or "" for none and for one that the
+// gate refuses.
+func (f FieldSpec) addHref(ctx context.Context) string {
+	link := formhook.AddLink(f.c)
+	if link == nil || !actions.Allowed(ctx, link) {
+		return ""
+	}
+	return string(links.Href(link))
+}
+
 type storedFile struct {
 	file files.Stored
 	kept bool
@@ -566,22 +621,34 @@ func (f FieldSpec) storedFiles(ctx context.Context) []storedFile {
 }
 
 func (f FieldSpec) uploadTexts(ctx context.Context) string {
-	size := ""
-	for k, v := range f.c.Attrs() {
-		if k == "data-ui-max-size" {
-			if n, err := strconv.ParseInt(v, 10, 64); err == nil {
-				size = formatFileSize(n)
-			}
-		}
-	}
+	size := f.maxFileSize()
 	return marshalTexts(map[string]string{
 		"remove":       uploadRemove.T(ctx),
+		"removeShort":  uploadRemoveShort.T(ctx),
 		"undo":         uploadUndo.T(ctx),
+		"undoName":     uploadUndoName.T(ctx),
+		"zoom":         uploadZoom.T(ctx),
+		"download":     uploadDownload.T(ctx),
+		"close":        uploadClose.T(ctx),
 		"chosen":       uploadChosen.T(ctx),
 		"tooLarge":     fmt.Sprintf(uploadTooLarge.T(ctx), "%s", size),
 		"wrongType":    uploadWrongType.T(ctx),
 		"bodyTooLarge": uploadBodyTooLarge.T(ctx),
 	})
+}
+
+// maxFileSize is the largest file that the field's rules let through, or "".
+func (f FieldSpec) maxFileSize() string {
+	n, err := strconv.ParseInt(f.fileAttr("data-ui-max-size"), 10, 64)
+	if err != nil {
+		return ""
+	}
+	return formatFileSize(n)
+}
+
+// zoomTexts are the words of a saved picture's dialog, as elements.ImageOf's.
+func zoomTexts(ctx context.Context) string {
+	return marshalTexts(map[string]string{"download": uploadDownload.T(ctx), "close": uploadClose.T(ctx)})
 }
 
 func formatFileSize(b int64) string {
@@ -690,7 +757,7 @@ func (f FieldSpec) Render(ctx context.Context, w io.Writer) error {
 			return f.fieldsetAttrs(ctx, wrapper)
 		}).Render(ctx, w)
 	case forms.KindMultiSelect:
-		wrapper, err := f.wrapperAttrs("ui-field ui-choices")
+		wrapper, err := f.wrapperAttrs(f.fieldClass() + " ui-choices")
 		if err != nil {
 			return err
 		}
@@ -726,23 +793,20 @@ func (f FieldSpec) Render(ctx context.Context, w io.Writer) error {
 				chosen = id
 			}
 		}
-		wrapper, err := f.wrapperAttrs("ui-field")
+		wrapper, err := f.wrapperAttrs(f.fieldClass())
 		if err != nil {
 			return err
 		}
-		return remoteField(f, wrapper, chosen).Render(ctx, w)
+		return remoteField(f, wrapper, chosen, f.addHref(ctx)).Render(ctx, w)
 	case forms.KindFile, forms.KindFiles, forms.KindUpload, forms.KindUploads:
-		wrapper, err := f.wrapperAttrs("ui-field ui-upload")
+		wrapper, err := f.wrapperAttrs(f.fieldClass() + " ui-upload")
 		if err != nil {
 			return err
 		}
 		wrapper["data-ui-texts"] = f.uploadTexts(ctx)
-		if f.previews {
-			wrapper["data-ui-previews"] = ""
-		}
 		return uploadField(f, wrapper, f.storedFiles(ctx)).Render(ctx, w)
 	}
-	wrapper, err := f.wrapperAttrs("ui-field")
+	wrapper, err := f.wrapperAttrs(f.fieldClass())
 	if err != nil {
 		return err
 	}

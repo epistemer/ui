@@ -8,6 +8,7 @@ import "./layout.js";
 import "./actions.js";
 import "./table.js";
 import "./combobox.js";
+import "./picker.js";
 import "./palette.js";
 import "./repeat.js";
 import "./forms.js"; // before upload.js: a choice quiets the old error, then the check may find one
@@ -17,6 +18,7 @@ import "./secret.js";
 import "./extras.js";
 import "./left.js";
 import "./counts.js";
+import "./tabicon.js";
 import "./failed.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no

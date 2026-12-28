@@ -58,6 +58,38 @@ name new or changed (amendment A33, [ADR 0025](docs/adr/0025-what-is-typed-stays
   `data-ui-clear` are the hooks.
 - A textarea starts with three lines and grows with its text, to half the window.
 
+Adding a record from its own picker, which takes two new names, and a form that uses the
+width it has, with nothing to declare (amendment A34,
+[ADR 0026](docs/adr/0026-pairs-and-pictures.md)):
+
+- **A record that isn't there yet is added from its picker**: `Field.Add(link)` puts a plus
+  beside a remote select. It opens the form of the page at `link` in a dialog, and
+  `Reply(w, r).Choose(id, names)`, in the handler that saves it, has the new record
+  chosen. Nothing typed in the form around it is lost. The page stays as it was for whoever
+  opens it by its address, and who may not open it sees no plus.
+- **A form's short fields stand in twos** where the form is 688 px wide or more, their labels
+  and inputs level. Text, password, number, date, checkbox, toggle and select are short.
+  A text area, several choices, a group, a list and files have the row, and a group
+  pairs up the short fields in it. Declare fields that belong together one after the other.
+- **A chosen picture is seen before it is sent**, and a saved one (a `files.Stored` with
+  `Href` and `Image`) is as large, up to 160 px tall; a click opens either as large as the
+  window. It needs nothing from the app's CSP: `img-src blob:` can go, and
+  `FieldSpec.Previews` does nothing more than a field does by itself.
+- **A saved file's name is there once**, with "Remove" beside it. It was there three times.
+  New texts: `ui.inputs.upload.keep_short`, `.remove_short`, `.undo_name`, `.invite`,
+  `.invite_many`, `.up_to`, `.pictures`, `.videos` and `.sound`, `ui.inputs.combobox.add`,
+  `.elsewhere` and `.open_tab`, and `ui.components.reply.not_yet`. The classes
+  `ui-upload-picture` and `ui-upload-name` are new, and `ui-upload-thumb` and
+  `data-ui-previews` are gone.
+- **A file field says what it takes**: that a file can be dropped there, the kinds and the
+  largest size, from the rules that it has. The class `ui-upload-zone` is new.
+- **A date's calendar opens with the first press on it.** Typing a date is as it was.
+- **A list with no row says so**, "Nothing added yet" (`ui.inputs.list.none`), where a legend
+  stood over a gap.
+- **The browser's tab has an icon**: the picture that the page shows as its brand, or the first
+  letter of the name there on the theme's colour. A page with a `<link rel="icon">` of its
+  own keeps it.
+
 ### Fixed
 
 - **A second choice of files replaced the first ones**, and leaving the browser's dialog

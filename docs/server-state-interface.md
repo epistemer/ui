@@ -596,6 +596,7 @@ func (a *ReplySpec) Replace(id string, c templ.Component) *ReplySpec
 func (a *ReplySpec) Remove(id string) *ReplySpec
 func (a *ReplySpec) Refresh(tableID string) *ReplySpec
 func (a *ReplySpec) Fail(err error) *ReplySpec // [T4]
+func (a *ReplySpec) Choose[K forms.Integer | ~string](id K, names listing.Labeler) *ReplySpec // [A34]
 func (a *ReplySpec) Else(l ui.Link) error
 func (a *ReplySpec) Go(l ui.Link) error
 ```
@@ -625,6 +626,14 @@ func (a *ReplySpec) Go(l ui.Link) error
   and `ui-table-refresh` (`{"id": "<table>"}`) go in
   `HX-Trigger-After-Settle`: before the swap, the dialog would close and
   reopen (finding 4). `Fail` sends no `ui-action-done`.
+- *(A34)* **`Choose(id, names)` is no change: it says which record was saved**, for the
+  picker whose plus opened this page's form (forms' `Field.Add`). In such a request,
+  known by `HX-Target` beginning `ui-picker-body-`, `Else` and `Go` both answer in place
+  (`HX-Reswap: none`), with `ui-action-done` and `ui-choose`
+  (`{"id": "<id>", "name": "<label>"}`) after settling. A toast goes with it. An id
+  that `names` doesn't find isn't chosen, and a toast says that it can't be yet; an error
+  of `names` is the answer's. Anywhere else `Choose` does nothing. It panics with a blank
+  id or nil `names`. `Fail` and a page answered as 422 are as they were.
 - **`Else` and `Go` refuse any address that isn't local**: it must start
   with one `/`, with no backslash, white space or control character, and
   parse with no scheme or host. Anything else returns `ErrNotLocal`, a

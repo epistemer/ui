@@ -46,18 +46,28 @@
       </label>
       <input class="ui-input" data-ui-texts="{&#34;error&#34;:&#34;Error:&#34;,&#34;required&#34;:&#34;is required&#34;}" dir="auto" id="field--t-3" name="address.street" required="" type="text">
     </div>
-    <div class="ui-field">
+    <div class="ui-field ui-field-wide">
       <label class="ui-field-label" for="field--t-4">
         Note for the courier
       </label>
       <textarea class="ui-input" dir="auto" id="field--t-4" name="address.note" placeholder="Ring twice"></textarea>
     </div>
   </fieldset>
-  <div class="ui-field ui-upload" data-ui-texts="{&#34;bodyTooLarge&#34;:&#34;These files are too large to send together. Send fewer at a time.&#34;,&#34;chosen&#34;:&#34;%s chosen&#34;,&#34;remove&#34;:&#34;Remove %s&#34;,&#34;tooLarge&#34;:&#34;%s is larger than &#34;,&#34;undo&#34;:&#34;Undo&#34;,&#34;wrongType&#34;:&#34;%s isn&#39;t a type this field takes&#34;}">
+  <div class="ui-field ui-field-wide ui-upload" data-ui-texts="{&#34;bodyTooLarge&#34;:&#34;These files are too large to send together. Send fewer at a time.&#34;,&#34;chosen&#34;:&#34;%s chosen&#34;,&#34;close&#34;:&#34;Close&#34;,&#34;download&#34;:&#34;Download&#34;,&#34;remove&#34;:&#34;Remove %s&#34;,&#34;removeShort&#34;:&#34;Remove&#34;,&#34;tooLarge&#34;:&#34;%s is larger than &#34;,&#34;undo&#34;:&#34;Undo&#34;,&#34;undoName&#34;:&#34;Undo removing %s&#34;,&#34;wrongType&#34;:&#34;%s isn&#39;t a type this field takes&#34;,&#34;zoom&#34;:&#34;Enlarge %s&#34;}">
     <label class="ui-field-label" for="field--t-5">
       Photos of the toy
     </label>
-    <input class="ui-input ui-upload-input" id="field--t-5" multiple="" name="photos" type="file">
+    <div class="ui-upload-zone">
+      <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M12 13v8"></path>
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+        <path d="m8 17 4-4 4 4"></path>
+      </svg>
+      <span aria-hidden="true">
+        Choose files, or drop them here
+      </span>
+      <input class="ui-input ui-upload-input" id="field--t-5" multiple="" name="photos" type="file">
+    </div>
     <ul class="ui-upload-chosen"></ul>
     <progress class="ui-upload-progress" hidden="" max="100"></progress>
     <p class="ui-visually-hidden" role="status"></p>

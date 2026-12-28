@@ -3,6 +3,39 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-27: forms in twos, pictures, and adding from a picker (A34)
+
+- **Landed on a branch,** on top of A33: the changelog has the list. epistemer said which
+  inputs have a row of their own, and locked the two new names, `Field.Add` and
+  `Reply.Choose`, before they were built.
+- **The faults, how they got in:**
+  - *No preview of a chosen picture:* there was one, `Previews()`, and it was opt-in since it
+    needed `blob:` in an app's CSP. No app opted in, and nothing told one that it could. The
+    decision (R17) weighed two ways to use an `<img>`, and never asked whether an address
+    is needed at all.
+  - *A saved file's name three times over:* the checkbox's label, the link and the script's
+    button each needed the name for a screen reader, and each was written to be read alone.
+  - *One column on any screen:* the form's layout was "as it comes", which nobody decided.
+  - *No icon in the tab:* `Head` was written for what ui itself loads.
+- **Why nothing caught them:** the tests ask whether a page is right, and it was. They had no
+  way to see that a page is poor: half empty, or a choice between two photographs by
+  their file names.
+- **What catches them now:** `TestEveryKindSaysWhetherItTakesTheRow` goes over all kinds, so a
+  new one can't be added without choosing. `TestLooks` measures each form: what shares a
+  row, what has it, that labels and inputs are level. `TestActs` is new: a page from a
+  server of its own, under a CSP that allows only that server, on which CI's browser chooses,
+  pastes and enlarges pictures, and adds a record from its picker.
+- **Found by them in this very change:** a checkbox stood 2 px above the middle of the input
+  beside it. Saving in the picker's dialog left the page: `hx-post` was set after htmx had
+  looked at the form. The tests with the fake DOM passed, since the fake htmx in them read
+  the attribute whenever it was asked. And `TestActs` itself said "ok" with choosing taken out:
+  the page had been left, and the one it went to reported. Now only the page under test does.
+- **Decided by Claude:** the width from which a form has two columns; 160 px; an odd short
+  field leaves its half empty; the icon comes from the brand.
+- **Not in it:** a calendar of ui's own, in the page's language: the browser's follows the
+  browser's. It is the next piece.
+- **Next:** a look by the other model family over A32, A33 and A34, then a release.
+
 ## 2026-12-27: what is typed in a form stays (A33)
 
 - **Landed on a branch:** the changelog has the list. No exported name is new or changed,

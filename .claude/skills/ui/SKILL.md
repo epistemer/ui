@@ -738,6 +738,19 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   pick the id is the app's `Check`. Rendering needs an `actions.Gate`
   (a refused search link leaves a text input of the id). Cache lookups
   per request with `inputs.WithLabelCache(ctx)`.
+- **Add a record from its picker** (A34, unreleased): when a page that adds
+  one exists, say so on the picker, and say in the handler that saves which record it was:
+  ```go
+  f.Number[int64]("customer_id").Remote(adminroutes.CustomerSearch(), h.customers).Add(adminroutes.CustomerNew())
+
+  return components.Reply(w, r).Success(saved).Choose(id, h.customers).Go(adminroutes.Customer(id))
+  ```
+  The plus opens that page's own title and form in a dialog; wrong values show there
+  (422 with the page, as always), and the saved record is chosen with nothing else in the
+  form lost. The page itself, its route and its permission don't change, and without the
+  permission there is no plus. `Choose` does nothing for a request that no picker made,
+  so the handler has one path. Give it the picker's own `Labeler`. Never build a second
+  add form or a dialog for it by hand.
 - **A remote source** (`ui/remote`, A11 §3, v0.7.0) is the
   usual way: one per record type, built in the app's constructor from
   models' generated `List<Type>` and column set. It is the `Labeler` and
@@ -779,8 +792,10 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   file (an added one empties `Kept`, the last posted wins). The handler
   deletes stored files not in `Kept` and stores `Added`. Not in a list
   (panics). `rule.Files`, `MinFiles`, `MaxFiles`. `Control.Lost()` drives
-  "Choose the files again" after a failed save. `FieldSpec.Previews()`
-  needs `img-src blob:`.
+  "Choose the files again" after a failed save. A picture shows by
+  itself, chosen or saved, and a click enlarges it: give each saved one its
+  `Href`, and `Image: true`. `FieldSpec.Previews()` does nothing more, and
+  the CSP needs no `blob:`.
 - **An oversized body**: `var tooBig *http.MaxBytesError; if
   errors.As(f.Err(), &tooBig) { return f.Err() }` so handlers answers 413 and the script keeps the
   person's files; give the route `//h:body 20MiB` (handlers v0.3.0).

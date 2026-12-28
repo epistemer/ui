@@ -159,3 +159,17 @@ const tickBox = (i) => { const c = field.querySelectorAll(".ui-choice > input")[
 	run(`look("zebra")`, "|No matches. 1 of 3 chosen")
 	run(`box.value = ""; field.dispatchEvent(new Event("ui-restore")); state()`, "Bear, Caf\u00e9 set, Train|1 of 3 chosen")
 }
+
+// Only the small icon opened a date's calendar.
+func TestAPressOnADateOpensIt(t *testing.T) {
+	run := page(t, "../../theme/js/forms.js", formPage+`
+input.type = "date"; let opened = 0; input.showPicker = () => { opened++; };
+const press = (el) => { person(el, "pointerdown"); el.focus(); person(el, "click"); return String(opened); };
+`)
+	run(`press(input)`, "1")
+	run(`press(input)`, "1") // it has the focus: a part of it, to type over
+	run(`press(field); press(input)`, "2")
+	run(`press(field); input.readOnly = true; press(input)`, "2")
+	run(`input.readOnly = false; input.type = "text"; press(field); press(input)`, "2")
+	run(`input.type = "date"; input.showPicker = () => { throw new Error("nobody pressed it"); }; press(field); press(input)`, "2")
+}

@@ -83,6 +83,21 @@ var parts = []part{
 		f.Submit(ctx, r) // refused: it has no name
 		return components.Form(save.To(route("/toys")), f).Cancel(ui.URL("/"))
 	}},
+	{"form in twos", func(ctx context.Context, n int) templ.Component {
+		f := forms.New()
+		f.Text("name").Label(say("Name"))
+		f.Int("price").Label(say("Price")).Help(say("What the shop pays, without the tax and before any discount that Bear Post gives."))
+		f.Text("kind").Label(say("Kind")).Options(size("small"), size("large"))
+		f.Checkbox("fragile").Label(say("Fragile"))
+		f.Text("story").Label(say("Story")).Hint(forms.KindMultiline)
+		f.Date("from").Label(say("Sold from"))
+		f.Files("photos").Label(say("Photos"))
+		f.Group("maker", func(g *forms.Form) [3]any {
+			g.Label(say("Maker"))
+			return [3]any{g.Text("street").Label(say("Street")), g.Text("city").Label(say("City")), g.Bool("abroad").Label(say("Abroad"))}
+		})
+		return components.Form(save.To(route("/toys")), f).Cancel(ui.URL("/"))
+	}},
 	{"buttons", func(ctx context.Context, n int) templ.Component {
 		return components.ActionButtons(actions.Resolve(ctx, open.To(ui.URL("/order")), pay.To(ui.URL("/pay"))))
 	}},

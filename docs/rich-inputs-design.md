@@ -477,9 +477,8 @@ f.Receipt = f.Upload("receipt", stored).Label(…).Required().
   adds `data-ui-dragging` for the highlight.
 - **What was chosen**: the script lists each chosen file's name and size
   in `ui-upload-chosen`, with a Remove button that rebuilds the input's
-  files through `DataTransfer`. Image thumbnails of chosen files need
-  `img-src blob:` in the app's CSP, so they are opt-in:
-  `inputs.Field(c).Previews()` (R17). Stored files' thumbnails use `Href`
+  files through `DataTransfer`. A chosen picture is shown, painted on a
+  canvas (A34; it was opt-in, R17). Stored files' thumbnails use `Href`
   and need nothing. Each chosen file listed is announced in the field's
   status.
 - **A stored file's link is asked of the gate** (principle 3): `inputs`
@@ -819,12 +818,12 @@ draft's default). The rest stand on their defaults until the lock.
 | R9 | Is a posted id checked against the `Labeler`? | **Decided**: no; the app's own check. As drafted: No: the app's own check, which also knows who may pick it | Yes, in `Validate` (R2's alternative) |
 | R10 | `LabelOf` calls in a render | An opt-in per-request memo by `Labeler` and id, `inputs.WithLabelCache(ctx)`; without it, one call per field | A memo every render shares without asking (impossible: a page renders its controls one by one); or a batch method on `Labeler` (a models amendment) |
 | R11 | Several values in one remote select | Not in D8 (models' `listing` has no `IN` either) | A multi-value remote select with chips |
-| R12 | Creating a record from inside the select | Not in D8; an `Open` action beside the field | A "New…" option opening the action dialog, whose reply chooses the new record |
+| R12 | Creating a record from inside the select | **Decided** by epistemer in A34: a plus beside the select, `Field.Add`, whose dialog shows the form of the page that adds one, and `Reply.Choose` in the handler that saves. As drafted: Not in D8; an `Open` action beside the field | A "New…" option opening the action dialog, whose reply chooses the new record |
 | R13 | A table filter on a link column | `tables.Col(c).Filter().Remote(search, labeler)`, `Eq` on a `Text` or `Integer` column | A kind of its own in models' `column` (`Link`, with its target), a models amendment |
 | R14 | Where a file goes | With its form, to the form's handler; ui stores nothing | An upload endpoint per field that stores at once and posts back a key (needs a storage package) |
 | R15 | Keeping and removing stored files | **Decided**: `Upload`/`Uploads` with the stored files. As drafted: `Form.Upload`/`Uploads(name, stored)` with `Upload{Kept, Added}`; kept keys post back, deduplicated, and must be among `stored` | Keep `File`/`Files` and let the app declare a `Texts("x.keep")` field and check the keys itself |
 | R16 | Where a stored file's name and link come from | **Decided**: given to the declaration. As drafted: `StoredFile`, given to the declaration. Reverses §10.3's bullet on current-file URLs | An argument of `inputs.Field`, with the same path-keyed override as R1's alternative |
-| R17 | Thumbnails of chosen files | Opt-in (`Previews()`), since they need `img-src blob:` | Always on, and every app's CSP allows `blob:` images |
+| R17 | Thumbnails of chosen files | **Superseded by A34**: always on, painted on a canvas, which no CSP is asked for. Was: opt-in (`Previews()`), since they need `img-src blob:` | Always on, and every app's CSP allows `blob:` images |
 | R18 | Drag and drop | The native file input is the drop zone; the script only highlights | A script drop handler on a larger zone |
 | R19 | Upload progress | A `<progress>` per upload field with files chosen, fed by `htmx:xhr:progress`, hidden at the answer, never announced; nothing without htmx | None |
 | R20 | Files chosen in a form that fails | A note asking for them again, through `Control.Lost()`. `hx-preserve` is rejected (§4.4) | No note: the browser's empty file input says it |
@@ -842,7 +841,6 @@ draft's default). The rest stand on their defaults until the lock.
 - A storage package, direct-to-storage uploads, image resizing,
   thumbnails made on the server.
 - Multi-value remote selects (with models' `IN`).
-- Creating a record from a select.
 - Reordering list rows; drag to reorder.
 - A command palette for global search: it shares the combobox's keyboard,
   and can reuse `<ui-combobox>`'s module when it comes.

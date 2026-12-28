@@ -1,6 +1,8 @@
 // Uploads (rich-inputs-interface.md §6, rich-inputs-design.md §4.3–§4.5):
-// keep cards, chosen files with remove and optional image previews, size and
+// keep cards, chosen files with remove and a look at each picture, size and
 // type checks before sending, upload progress, and 413 handling.
+
+import { enlarge } from "./zoom.js";
 
 const textsOf = (el) => {
 	try {
@@ -44,6 +46,56 @@ const say = (status, text) => {
 	setTimeout(() => (status.textContent = text), 0);
 };
 
+// worded gives a button a short word to see, and to a screen reader the whole
+// of it: the file's name stands beside the button.
+function worded(b, short, full) {
+	const seen = document.createElement("span");
+	seen.setAttribute("aria-hidden", "true");
+	seen.textContent = short;
+	const heard = document.createElement("span");
+	heard.className = "ui-visually-hidden";
+	heard.textContent = full;
+	b.replaceChildren(seen, heard);
+}
+
+const TALL = 160; // px: as theme/css shows it
+
+// drawn paints a chosen picture on a canvas, no larger than width by height.
+// An <img> would need a blob: address, which an app's CSP refuses unless it was
+// told to allow it. It throws for a file that the browser can't read.
+async function drawn(file, width, height) {
+	const bitmap = await createImageBitmap(file);
+	const scale = Math.min(1, width / bitmap.width, height / bitmap.height);
+	const c = document.createElement("canvas");
+	c.width = Math.max(1, Math.round(bitmap.width * scale));
+	c.height = Math.max(1, Math.round(bitmap.height * scale));
+	c.getContext("2d").drawImage(bitmap, 0, 0, c.width, c.height);
+	bitmap.close();
+	c.setAttribute("role", "img");
+	c.setAttribute("aria-label", file.name);
+	return c;
+}
+
+// look puts a chosen picture before its name; a click shows it large. What the
+// browser can't draw stays a name.
+async function look(li, file, t) {
+	if (!/^image\//i.test(file.type)) return;
+	const px = globalThis.devicePixelRatio || 1;
+	try {
+		const small = await drawn(file, 4 * TALL * px, TALL * px);
+		const b = document.createElement("button");
+		b.type = "button";
+		b.className = "ui-upload-picture";
+		b.setAttribute("aria-label", fmt(t.zoom, file.name));
+		b.append(small);
+		b.addEventListener("click", async () => enlarge(await drawn(file, innerWidth * px, innerHeight * px), file.name, t));
+		li.prepend(b);
+	} catch {
+		// Not a picture after all, or of a kind that this browser doesn't know.
+	}
+}
+
+const fileOf = new WeakMap(); // a chosen file's row: the file
 const keepSync = new WeakMap();
 
 function setUpUpload(field) {
@@ -64,7 +116,8 @@ function setUpUpload(field) {
 		b.dataset.variant = "ghost";
 		const sync = () => {
 			li.toggleAttribute("data-ui-removed", !box.checked);
-			b.textContent = box.checked ? fmt(t.remove, name) : t.undo;
+			if (box.checked) worded(b, t.removeShort, fmt(t.remove, name));
+			else worded(b, t.undo, fmt(t.undoName, name));
 		};
 		keepSync.set(box, sync);
 		box.addEventListener("change", sync);
@@ -77,13 +130,6 @@ function setUpUpload(field) {
 		box.tabIndex = -1;
 		li.append(b);
 		sync();
-	}
-}
-
-function revokePreviews(list) {
-	if (!list || typeof URL === "undefined" || typeof URL.revokeObjectURL !== "function") return;
-	for (const img of list.querySelectorAll('img[src^="blob:"]')) {
-		URL.revokeObjectURL(img.src);
 	}
 }
 
@@ -162,7 +208,7 @@ function chosen(input) {
 			err = document.createElement("p");
 			err.className = "ui-field-error ui-upload-check";
 			err.id = `${input.id}-check`;
-			input.after(err);
+			(input.closest(".ui-upload-zone") ?? input).after(err);
 		}
 		delete err.dataset.uiBodyTooLarge;
 		const cur = tokens();
@@ -173,29 +219,30 @@ function chosen(input) {
 		removeCheckError(field, input, err);
 	}
 	if (!list) return;
-	revokePreviews(list);
-	const previews = field.hasAttribute("data-ui-previews");
+	// One more file redraws the list, and not the pictures that are there.
+	const before = [...list.children];
+	const drawnFor = (f) => before.find((li) => sameFile(f)(fileOf.get(li)))?.querySelector(":scope > .ui-upload-picture");
 	list.replaceChildren(
 		...[...input.files].map((f, i) => {
 			const li = document.createElement("li");
-			if (previews && /^image\//i.test(f.type) && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-				const img = document.createElement("img");
-				img.className = "ui-upload-thumb";
-				img.src = URL.createObjectURL(f);
-				img.alt = "";
-				li.append(img, " ");
-			}
-			li.append(`${f.name} (${size(f.size)}) `);
+			li.className = "ui-upload-file";
+			const name = document.createElement("span");
+			name.className = "ui-upload-name";
+			name.textContent = `${f.name} (${size(f.size)})`;
+			fileOf.set(li, f);
+			const there = drawnFor(f);
+			if (there) li.append(there);
+			else look(li, f, t);
 			const b = document.createElement("button");
 			b.type = "button";
 			b.className = "ui-button";
 			b.dataset.variant = "ghost";
-			b.textContent = fmt(t.remove, f.name);
+			worded(b, t.removeShort, fmt(t.remove, f.name));
 			b.addEventListener("click", () => {
 				put(input, [...input.files].filter((g, j) => j !== i));
 				input.focus();
 			});
-			li.append(b);
+			li.append(name, b);
 			return li;
 		}),
 	);
@@ -222,7 +269,7 @@ function bodyTooLarge(e) {
 			err = document.createElement("p");
 			err.className = "ui-field-error ui-upload-check";
 			err.id = `${input.id}-check`;
-			input.after(err);
+			(input.closest(".ui-upload-zone") ?? input).after(err);
 		}
 		const cur = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
 		if (!cur.includes(err.id)) input.setAttribute("aria-describedby", [...cur, err.id].join(" "));

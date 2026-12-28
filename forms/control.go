@@ -352,4 +352,10 @@ func (c Control) checks() map[string]error {
 func init() {
 	hook.LabelSet = func(c any) bool { return c.(Control).labelSet() }
 	formhook.Checks = func(c any) map[string]error { return c.(Control).checks() }
+	formhook.AddLink = func(c any) interface{ URL() string } {
+		if fd := c.(Control).fd; fd != nil {
+			return fd.add
+		}
+		return nil
+	}
 }

@@ -10,6 +10,66 @@
 	margin-block-end: var(--ui-space-4);
 }
 
+/* A form and a group show their short fields in twos where each has 21em, so a
+   form of about 44 does and a narrow dialog doesn't. It is the form's own width
+   that decides. What needs the width takes the row: everything but a short
+   field does, whatever a page puts there. The least width leaves room for a
+   browser's rounding, which would cost the second column. */
+:is(.ui-form, .ui-group) {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, max(21em, (100% - var(--ui-space-5)) / 2)), 1fr));
+	column-gap: var(--ui-space-4);
+
+	& > * {
+		grid-column: 1 / -1;
+		min-inline-size: 0;
+	}
+
+	/* The label, the help, the input, the error and the two notes each share a
+	   line with the neighbour's, so a long help text moves both inputs. A part that
+	   isn't there leaves no gap. */
+	& > .ui-field:not(.ui-field-wide) {
+		grid-column: auto;
+		grid-row: span 6;
+		grid-template-rows: subgrid;
+		row-gap: 0;
+
+		& > * {
+			grid-row: 3;
+		}
+
+		& > * + * {
+			margin-block-start: var(--ui-space-1);
+		}
+
+		& > .ui-field-label {
+			grid-row: 1;
+		}
+
+		& > .ui-field-help {
+			grid-row: 2;
+		}
+
+		& > .ui-field-error {
+			grid-row: 4;
+		}
+
+		& > [data-ui-note] {
+			grid-row: 5;
+		}
+
+		& > [data-ui-note="cut"] {
+			grid-row: 6;
+		}
+
+		/* Not as tall as the input beside it: in the middle of that. */
+		& > .ui-field-row {
+			align-self: center;
+			margin-block-start: var(--ui-space-1);
+		}
+	}
+}
+
 /* A checkbox and its label, side by side. */
 .ui-field-row {
 	display: flex;
@@ -438,13 +498,14 @@
 .ui-group {
 	margin: 0;
 	margin-block-end: var(--ui-space-4);
-	padding-block: var(--ui-space-3);
+	/* What it holds has a space below it, the last ones too. */
+	padding-block: var(--ui-space-3) 0;
 	padding-inline: var(--ui-space-4);
 	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-m);
 
-	& > .ui-field:last-child {
-		margin-block-end: 0;
+	& > .ui-field-error {
+		margin-block-end: var(--ui-space-3);
 	}
 }
 

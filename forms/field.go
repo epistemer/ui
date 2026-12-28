@@ -45,6 +45,7 @@ type field struct {
 	hinted                   bool // Hint was called: Options keeps the kind
 	set                      bool // Set was called: As would lose the value
 	search                   interface{ URL() string }
+	add                      interface{ URL() string } // Add's page
 	labeler                  listing.Labeler
 	same                     *field // SameAs's other field
 	stored                   []files.Stored
@@ -325,6 +326,29 @@ func (h *Field[T]) Remote(search interface{ URL() string }, l listing.Labeler) *
 		panic(fmt.Sprintf("forms: Remote on field %q: requires a Text, Parsed or integer Number field", fd.name))
 	}
 	fd.kind, fd.search, fd.labeler = KindRemote, search, l
+	return h
+}
+
+// Add puts a plus beside a remote select, which adds a record that isn't there
+// yet: it opens the form of the page at link in a dialog, over the form that is
+// being filled in, and what is saved there is chosen here.
+//
+//	f.Number[int64]("customer_id").Remote(routes.CustomerSearch(), h.customers).
+//		Add(routes.CustomerNew())
+//
+// The page stays as it is, for whoever opens it by its address. Its handler
+// answers a save with components.Reply's Choose. Who may not open the page has no
+// plus, by the gate. Add comes after Remote, and panics on any other
+// field, with a nil link, or after Bind.
+func (h *Field[T]) Add(link interface{ URL() string }) *Field[T] {
+	fd := h.builder("Add")
+	if link == nil {
+		panic(fmt.Sprintf("forms: Add on field %q with a nil link", fd.name))
+	}
+	if fd.kind != KindRemote {
+		panic(fmt.Sprintf("forms: Add on field %q: a record is added to a remote select, so call Remote first", fd.name))
+	}
+	fd.add = link
 	return h
 }
 
