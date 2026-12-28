@@ -10,11 +10,11 @@ import { textsOf } from "./listbox.js";
 
 // The page's title and its first form.
 const wanted = ".ui-app-main .ui-page-title, .ui-app-main .ui-form";
-const isPage = (html) => html.includes("ui-app-main");
+const isPage = (html) => /class="ui-app-main\b/.test(html);
 // A page of its own with no app around it (layout.Auth), such as one that asks
 // for a code: its title, all that it says, and the messages it brings.
 const wantedStep = ".ui-auth-title, .ui-auth-body, .ui-auth > ui-toast";
-const isStep = (html) => html.includes("ui-auth-body");
+const isStep = (html) => /class="ui-auth-body\b/.test(html); // the class, and not a text that says it
 const selected = wanted + ", " + wantedStep;
 
 let count = 0;

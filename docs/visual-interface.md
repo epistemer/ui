@@ -1105,6 +1105,8 @@ func ColorSchemeMenu(current ColorScheme) templ.Component
 - *(A31)* `NavCounts` answers `{"counts": [{"to", "number", "says"}]}` with
   `Cache-Control: no-store`, and leaves out what waits for nothing or has no address.
   `to` is the `href` of the entry. The app counts only what the viewer may see.
+- *(A36)* `Counts` also puts `data-ui-counts-inside` there, the words of the mark on a
+  closed section that holds a number.
 - `App` renders `<div class="ui-app">` holding, in order:
   - a skip link `<a class="ui-app-skip" href="#ui-main">`
     (`ui.layout.app.skip`), visible on focus;
@@ -1139,7 +1141,10 @@ func ColorSchemeMenu(current ColorScheme) templ.Component
   `<div class="ui-nav-section" role="group" aria-labelledby>` with
   `<p class="ui-nav-section-label">` and its children, the items. `NavSection`
   renders its children into a buffer and renders nothing when they wrote
-  only white space *(A9)*.
+  only white space *(A9)*. `Collapsible()` makes it `<details class="ui-nav-section"
+  data-ui-collapsible="…">`, with the label's key, or its text where it has none, and
+  `<summary class="ui-nav-section-label">` with the label and a chevron. With the page
+  shown it is `open` and has `data-ui-current` *(A36)*.
 - **`ColorSchemeMenu(current)`** [V13]: a Menu in the bar labelled
   `ui.layout.scheme.label`, with three items, system, light and dark
   (`ui.layout.scheme.*`), each `role="menuitemradio"` with
@@ -1276,6 +1281,8 @@ their meaning is an amendment.
 - `Head` loads it as a module. It sets itself up on load and works on
   content htmx swaps in, through delegated listeners and custom elements'
   `connectedCallback`; it never needs an init call.
+- *(A36)* Before it, `Head` loads `sections.js`, a classic script that runs at once: the
+  navigation's sections open as they were left before the page is drawn.
 - When it has run it sets `<html data-ui-ready>`, which CSS reads to
   hide controls that need it (the password reveal) and to turn the
   narrow-screen navigation into a drawer.
@@ -1304,7 +1311,8 @@ the back-forward cache, *not spiked*) and `htmx:afterSwap` it shows or hides eac
 | `.ui-choices` | *(A33)* its search box hides the choices that don't hold the text, capitals and accents aside; the count is of all of them |
 | `[data-ui-color-scheme]` | sets `<html data-color-scheme>` and the cookie `ui-color-scheme` (path `/`, a year, `SameSite=Lax`); `system` clears both; keeps `aria-checked` on the scheme items in step (not spiked) |
 | `[data-ui-nav-toggle]` | the app shell's drawer (§8.2): `aria-expanded`, focus, Esc, outside click, choosing an item, `htmx:afterSwap`, and a media query turning wide (not spiked) |
-| `[data-ui-counts]`, `[data-ui-counts-every]` [A31] | on the navigation: reads the address, puts each number on the `a.ui-nav-item` of its `href`, and reads again when the page is used and they are older than so many milliseconds; a page without it makes the tab forget them |
+| `[data-ui-counts]`, `[data-ui-counts-every]` [A31] | on the navigation: reads the address, puts each number on the `a.ui-nav-item` of its `href`, and reads again when the page is used and they are older than so many milliseconds; a page without it makes the tab forget them; a collapsible section that holds a number gets a mark on its name, seen while it is closed *(A36)* |
+| `details[data-ui-collapsible]` *(A36)* | a press on its `<summary>` is kept in the browser's storage (`ui-sections`) under the attribute's value; each section without `data-ui-current` is put as it was kept while the page is read, and on `htmx:afterSwap`, `htmx:afterSettle`, `htmx:historyRestore` and a `pageshow` from the back-forward cache |
 | `.ui-tooltip` | Esc, while a tooltip shows for the focused or hovered trigger, sets `hidden` on its text until the pointer and focus leave, and stops the key, so a dialog or popover around it stays open (not spiked) |
 
 ### 10.3 Confirmation (spiked; the htmx path not run in a browser)
@@ -1404,6 +1412,7 @@ with D7.
 | `ui.layout.app.navigation` | Main |
 | `ui.layout.app.open_navigation` | Open navigation |
 | `ui.layout.app.waiting` *(A31)* | (%d waiting) |
+| `ui.layout.app.waiting_inside` *(A36)* | (something in it waits) |
 | `ui.layout.page.breadcrumb` | Breadcrumb |
 | `ui.layout.scheme.label` | Theme |
 | `ui.layout.scheme.system` | System |

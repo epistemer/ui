@@ -187,9 +187,10 @@ func TestHandler(t *testing.T) {
 	if err := th.Head().Render(context.Background(), &head); err != nil {
 		t.Fatal(err)
 	}
-	// In A11 §2's order: the config, the stylesheets, htmz, ui's script.
+	// In A11 §2's order: the config, the stylesheets, the sections' script, which runs
+	// at once, htmz, ui's script.
 	at := -1
-	for _, want := range []string{`<meta name="htmx-config" content="{&#34;includeIndicatorStyles&#34;:false,`, `href="/ui/` + hash + `/ui.css"`, `href="/ui/theme/` + h2 + `.css"`, `<script src="/ui/` + hash + `/htmz.min.js" defer></script>`, `<script type="module" src="/ui/` + hash + `/ui.js">`} {
+	for _, want := range []string{`<meta name="htmx-config" content="{&#34;includeIndicatorStyles&#34;:false,`, `href="/ui/` + hash + `/ui.css"`, `href="/ui/theme/` + h2 + `.css"`, `<script src="/ui/` + hash + `/sections.js"></script>`, `<script src="/ui/` + hash + `/htmz.min.js" defer></script>`, `<script type="module" src="/ui/` + hash + `/ui.js">`} {
 		i := strings.Index(head.String(), want)
 		if i < 0 {
 			t.Errorf("head lacks %s:\n%s", want, head.String())

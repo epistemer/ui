@@ -159,8 +159,10 @@ func matchesETag(values []string, etag string) bool {
 }
 
 // Head renders ui's htmx config, the stylesheet, the theme stylesheet,
-// htmz and ui's script, in that order (amendment A11 §2). The theme's
-// tokens come after ui's own, in the same layer. htmz is a deferred
+// the script that opens the navigation's sections as they were left (A36), htmz
+// and ui's script, in that order (amendment A11 §2). The theme's
+// tokens come after ui's own, in the same layer. The sections' script runs
+// at once, before the page is drawn. htmz is a deferred
 // classic script and ui.js a module: both run after parsing, in document
 // order, and htmz processes the page on DOMContentLoaded, after both. An
 // app adds or overrides config keys with its own htmx-config meta after
@@ -173,6 +175,7 @@ func (t *Theme) Head() templ.Component {
 			`<meta name="htmx-config" content="`+templ.EscapeString(htmxConfig)+`">`+
 				`<link rel="stylesheet" href="`+templ.EscapeString(base+"ui.css")+`">`+
 				`<link rel="stylesheet" href="`+templ.EscapeString(t.prefix+"/theme/"+hash+".css")+`">`+
+				`<script src="`+templ.EscapeString(base+"sections.js")+`"></script>`+
 				`<script src="`+templ.EscapeString(base+htmzFile)+`" defer></script>`+
 				`<script type="module" src="`+templ.EscapeString(base+"ui.js")+`"></script>`)
 		return err

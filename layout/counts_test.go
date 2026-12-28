@@ -25,7 +25,7 @@ func shell(a AppSpec) templ.Component {
 
 // The navigation names where its counts are read, for a viewer who may open that.
 func TestAppCounts(t *testing.T) {
-	const has = `data-ui-counts="/waiting?of=me" data-ui-counts-every="60000"`
+	const has = `data-ui-counts="/waiting?of=me" data-ui-counts-every="60000" data-ui-counts-inside="(something in it waits)"`
 	counted := shell(App().Counts(ui.URL("/waiting?of=me"), time.Minute))
 	contains(t, render(t, counted), `<nav id="ui-app-nav" class="ui-app-nav" aria-label="Main" `+has+`>`)
 	none := func(what, html string) {

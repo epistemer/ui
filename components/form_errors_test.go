@@ -12,6 +12,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/option"
 
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/rule"
@@ -89,6 +90,19 @@ func TestARefusedFormSaysWhatIsWrong(t *testing.T) {
 		}
 		// What the page left out is said too, with no link: nothing is there.
 		wants(t, got, "Fields to correct: 4", "<li>Parts: add at least 1", "<li>Maker&#39;s email: must be an email address")
+	})
+	// Several choices have their id on the first box: a link to them led nowhere
+	// when there was none to choose.
+	t.Run("with several choices, or none yet", func(t *testing.T) {
+		for _, opts := range [][]option.SelectOption{{kind("wood")}, nil} {
+			f := forms.New()
+			f.Texts("colours").Label(i18n.Static("Colours")).Options(opts...)
+			got := rendered(t, refusing(), Form(save, refused(t, f, url.Values{"colours": {"none of them"}})))
+			links := errorLink.FindAllStringSubmatch(got, -1)
+			if len(links) != 1 || strings.Count(got, ` id="`+links[0][1]+`"`) != 1 {
+				t.Errorf("with %d choices, the links %q lead nowhere in\n%s", len(opts), links, got)
+			}
+		}
 	})
 	t.Run("a hidden field's", func(t *testing.T) {
 		f := forms.New()

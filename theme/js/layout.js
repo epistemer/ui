@@ -11,7 +11,7 @@ const navOf = (toggle) => document.getElementById(toggle.getAttribute("aria-cont
 
 function setDrawer(toggle, open) {
 	toggle.setAttribute("aria-expanded", String(open));
-	if (open) navOf(toggle)?.querySelector("a[href], button:not(:disabled)")?.focus();
+	if (open) navOf(toggle)?.querySelector("a[href], button:not(:disabled), summary")?.focus();
 }
 
 function closeAll() {

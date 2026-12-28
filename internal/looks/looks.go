@@ -45,7 +45,7 @@ type part struct {
 
 var parts = []part{
 	{"section", func(ctx context.Context, n int) templ.Component {
-		return components.Section(say("Delivery"), elements.Paragraph(say("Before noon.")), with(elements.Alert(), "Ring twice."), elements.Paragraph(say("By Bear Post.")))
+		return components.Section(say("Delivery"), elements.Paragraph(say("Before noon.")), components.QR("BP-4711").Label(say("The parcel's code")), with(elements.Alert(), "Ring twice."), elements.Paragraph(say("By Bear Post.")))
 	}},
 	{"rows", func(ctx context.Context, n int) templ.Component {
 		return components.TableOf(stock(n)).Rows(toys(ctx, stock(n)))

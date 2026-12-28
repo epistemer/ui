@@ -81,7 +81,11 @@ func (a AppSpec) countAttrs(ctx context.Context) templ.Attributes {
 	if href == "" || !actions.Allowed(ctx, a.counts) {
 		return nil
 	}
-	return templ.Attributes{"data-ui-counts": string(href), "data-ui-counts-every": strconv.FormatInt(a.every.Milliseconds(), 10)}
+	return templ.Attributes{
+		"data-ui-counts":        string(href),
+		"data-ui-counts-every":  strconv.FormatInt(a.every.Milliseconds(), 10),
+		"data-ui-counts-inside": appInside.T(ctx),
+	}
 }
 
 func (a AppSpec) Render(ctx context.Context, w io.Writer) error {
@@ -148,7 +152,11 @@ type NavSectionSpec struct {
 func NavSection(label i18n.Ter) NavSectionSpec { return NavSectionSpec{label: label} }
 
 // Collapsible makes the section a disclosure (<details>) that is open when
-// one of its items is Current (A11 §6.1).
+// one of its items is Current (A11 §6.1). The script keeps in the browser which
+// ones somebody opened or closed, by the label's key, or by its text where it has
+// none (A36). One that nobody touched is closed, or open with
+//
+//	.Attrs(templ.Attributes{"open": true})
 func (n NavSectionSpec) Collapsible() NavSectionSpec { n.collapsible = true; return n }
 
 // Attrs adds attributes to the group's <div>, merged as elements.Merge
@@ -173,13 +181,17 @@ func (n NavSectionSpec) Render(ctx context.Context, w io.Writer) error {
 		return nil
 	}
 	if n.collapsible {
+		key := n.label.T(ctx)
+		if k, ok := n.label.(i18n.Ker); ok {
+			key = k.K()
+		}
 		open := bytes.Contains(buf.Bytes(), []byte(`aria-current="page"`))
 		// Open with the current item; otherwise a caller may open it by Attrs.
-		own := templ.Attributes{"class": "ui-nav-section", "data-ui-collapsible": ""}
+		own := templ.Attributes{"class": "ui-nav-section", "data-ui-collapsible": key}
 		owned := []string{"role", "aria-labelledby"}
 		if open {
-			own["open"] = true
-			owned = append(owned, "open")
+			own["open"], own["data-ui-current"] = true, ""
+			owned = append(owned, "open", "data-ui-current")
 		}
 		return navDisclosure(elements.Merge(own, owned, n.attrs), n.label, templ.Raw(buf.String())).Render(ctx, w)
 	}

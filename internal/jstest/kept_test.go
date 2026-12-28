@@ -28,6 +28,22 @@ func TestASecondChoiceKeepsTheFirstFiles(t *testing.T) {
 	run(`choose(file("top.png"))`, "front.png side.png top.png|3")
 }
 
+// A file chosen before the script ran, or that the browser put back with the page,
+// was sent and not listed, and the next choice dropped it.
+func TestAFileThatIsThereAlreadyIsListed(t *testing.T) {
+	run := page(t, "../../theme/js/upload.js", uploadPage)
+	run(`input.files = [file("early.png")]; person(document.body, "window:pageshow"); names()`, "early.png|1")
+	run(`person(document.body, "window:pageshow"); names()`, "early.png|1")
+	run(`choose(file("late.png"))`, "early.png late.png|2")
+}
+
+// A reset that the app stopped empties nothing.
+func TestAResetThatIsStoppedKeepsTheFiles(t *testing.T) {
+	run := page(t, "../../theme/js/upload.js", uploadPage)
+	run(`choose(file("front.png"))`, "front.png|1")
+	run(`form.addEventListener("reset", (e) => e.preventDefault()); person(form, "reset"); tick(); choose(file("back.png"))`, "front.png back.png|2")
+}
+
 // The browser's dialog left by Cancel emptied the field.
 func TestALeftFileDialogKeepsTheFiles(t *testing.T) {
 	run := page(t, "../../theme/js/upload.js", uploadPage)
@@ -92,6 +108,38 @@ func TestAMessageWaitsForAPress(t *testing.T) {
 	run(`input.focus(); input.validity = { rangeUnderflow: true }; person(input, "input"); person(form, "pointerdown"); input.blur(); shown()`, "||")
 	run(`person(form, "pointerup"); shown()`, "||") // the click comes next
 	run(`tick(); shown()`, "Error: Must be at least 5|true|n-check")
+}
+
+// A press of another button may end outside the page, and no message came after it.
+func TestAMenuHoldsNoMessageBack(t *testing.T) {
+	run := page(t, "../../theme/js/forms.js", formPage)
+	run(`input.focus(); input.validity = { rangeUnderflow: true }; person(input, "input"); person(form, "pointerdown", { button: 2 }); input.blur(); shown()`, "Error: Must be at least 5|true|n-check")
+}
+
+// The server reads a text without the spaces around it.
+func TestSpacesAroundATextBreakNoPattern(t *testing.T) {
+	run := page(t, "../../theme/js/forms.js", formPage+`
+input.setAttribute("data-ui-texts", '{"error":"Error:","pattern":"Must be two letters"}');
+input.pattern = "[a-z]{2}"; input.validity = { patternMismatch: true };
+const wrong = (v) => { input.value = v; return wrongWith(input); };
+`)
+	run(`wrong(" ab ") + "|" + wrong("a b") + "|" + wrong("abc")`, "|Must be two letters|Must be two letters")
+}
+
+// A row that is added tells the form's conditions, and nobody typed in it.
+func TestAnAddedRowIsNotTyped(t *testing.T) {
+	run := page(t, "../../theme/js/forms.js", formPage)
+	run(`input.validity = { valueMissing: true }; person(input, "input", { detail: "ui-added" }); input.blur(); shown()`, "||")
+	run(`person(input, "input"); input.blur(); shown()`, "Error: Is required|true|n-check")
+	run(`person(input, "input", { detail: "ui-added" }); shown()`, "Error: Is required|true|n-check") // nor does it quiet one
+}
+
+// A reset puts the values back, and what was said of the others stayed.
+func TestAResetTakesTheMessagesDown(t *testing.T) {
+	run := page(t, "../../theme/js/forms.js", formPage)
+	run(`input.validity = { valueMissing: true }; person(input, "input"); input.blur(); shown()`, "Error: Is required|true|n-check")
+	run(`person(form, "reset"); tick(); shown()`, "||")
+	run(`input.blur(); shown()`, "||") // nothing typed since
 }
 
 // The server's error stayed, and red, under a value that had changed.

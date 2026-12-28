@@ -82,6 +82,8 @@ func TestActs(t *testing.T) {
 	})
 	serve("GET /dates", func(w http.ResponseWriter, r *http.Request) error { return datesPage(th).Render(r.Context(), w) })
 	makers(th, serve)
+	mux.HandleFunc("/seen.js", script(`window.seen = new Set(); const look = () => { for (const s of document.querySelectorAll("nav details")) seen.add(s.querySelector("summary").firstChild.data.trim() + (s.open ? " open" : " closed")); requestAnimationFrame(look); }; look();`))
+	menus(t, th, serve)
 	result, at := make(chan string, 1), new(atomic.Value)
 	mux.HandleFunc("POST /result", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -93,7 +95,7 @@ func TestActs(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates"} {
+	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates", "a menu": "/menu"} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 			defer cancel()
@@ -135,6 +137,35 @@ func datesPage(th *theme.Theme) templ.Component {
 	return document(th, "Dates", components.Form(save.To(route("/toys")), f))
 }
 
+// menus are the pages of an app whose navigation has sections. A page comes in two
+// pieces, its navigation well before its end, so what is drawn first can be seen.
+func menus(t *testing.T, th *theme.Theme, serve func(string, func(http.ResponseWriter, *http.Request) error)) {
+	serve("GET /menu", func(w http.ResponseWriter, r *http.Request) error {
+		return document(th, "Menus", templ.Raw(`<iframe src="/menu/orders" width="1200" height="800"></iframe>`)).Render(r.Context(), w)
+	})
+	serve("GET /menu/{at}", func(w http.ResponseWriter, r *http.Request) error {
+		var b bytes.Buffer
+		at := r.PathValue("at")
+		if err := layout.Document(say(at)).Head(templ.Raw(`<script src="/seen.js"></script>`), th.Head()).
+			BodyAttrs(templ.Attributes{"hx-boost": "true"}).Render(templ.WithChildren(r.Context(), menu(at)), &b); err != nil {
+			return err
+		}
+		nav, rest, ok := bytes.Cut(b.Bytes(), []byte("</nav>"))
+		if !ok {
+			t.Errorf("no navigation in %s", at)
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(append(nav, "</nav>"...))
+		w.(http.Flusher).Flush()
+		time.Sleep(300 * time.Millisecond)
+		_, err := w.Write(rest)
+		return err
+	})
+	serve("GET /menu/waiting", func(w http.ResponseWriter, r *http.Request) error {
+		return layout.NavCounts(w, r, layout.NavCount{To: ui.URL("/menu/toys"), Waiting: 3})
+	})
+}
+
 // makerNames names the makers that an order may be for: the seventh, and not
 // the eighth, who waits for somebody to approve it.
 type makerNames struct{}
@@ -145,7 +176,9 @@ func (makerNames) LabelOf(_ context.Context, id string) (string, bool, error) {
 
 func makerForm() (*forms.Form, *forms.Field[string]) {
 	f := forms.New()
-	return f, f.Text("name").Label(say("Name")).Required()
+	name := f.Text("name").Label(say("Name")).Required()
+	f.Files("papers").Label(say("Papers"))
+	return f, name
 }
 
 // makers are the pages of an order and of the maker it is for. The add page
@@ -184,6 +217,9 @@ func makers(th *theme.Theme, serve func(string, func(http.ResponseWriter, *http.
 		case strings.HasPrefix(name.Value(), "Prove") && err != nil:
 			kept = r.PostForm
 			return leave("/confirm")
+		case name.Value() == "With a paper" && (r.MultipartForm == nil || len(r.MultipartForm.File["papers"]) != 1):
+			name.Fail(errPaper)
+			return add(w, r, http.StatusUnprocessableEntity, f)
 		case name.Value() == "Prove taken":
 			name.Fail(errTaken)
 			return add(w, r, http.StatusUnprocessableEntity, f)
@@ -238,6 +274,7 @@ func makers(th *theme.Theme, serve func(string, func(http.ResponseWriter, *http.
 
 var (
 	sendCode = actions.New(say("Send a code"))
+	errPaper = errors.Key("looks.paper", "The paper didn't come along")
 	errTaken = errors.Key("looks.taken", "That name is taken")
 	errCode  = errors.Key("looks.code", "That code is wrong")
 )

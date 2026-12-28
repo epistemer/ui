@@ -3,6 +3,61 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-28: v0.15.0, after a look at A32 to A36
+
+- **To tag once this is on main:** `v0.15.0`, with A32 to A36. The other model family read
+  all five, and what was true is mended here.
+- **The faults, how they got in:**
+  - *A file that was chosen before the script ran, or that the browser put back with the page, was
+    sent and not listed,* and the next choice dropped it. The script keeps what a field holds
+    since A33, and began to count at the first choice that it heard. Each test starts with an
+    empty field.
+  - *A menu opened with the other mouse button held a field's message back,* since a message waits
+    for a press to end and that one ends in the menu. The rule said "a press" and meant a click.
+  - *An added row's first field counted as typed in,* and could turn red when it was left. The list
+    sends an `input` event for the conditions, from long before A33 took one for typing.
+  - *A reset left the messages of the values that it took away,* and one that the app stopped
+    emptied the script's own list of files.
+  - *A bound with seconds called each whole minute wrong:* the browser counts a minute from `min`.
+    Harmless until A33 said aloud what the browser finds.
+  - *A pattern called a text with a space at its end wrong,* which the server trims first.
+  - *Two parts of a card stuck to each other* where a part's own rule has a margin of 0: the space
+    of A32 stood in a layer below. `TestLooks` had none of those parts in a card.
+  - *A refused form's link to a toggle led to its select,* which nobody sees.
+  - *A date with one word too many was read by its first word,* and `27th Dec 2026` by none.
+- **What catches them now:** a test for each in `internal/jstest`, which failed before; `TestActs`
+  sends a file from a picker's add form, and `TestLooks` has such a card.
+- **Looked at, and not so:** a file in a picker's add form does go along with the save: htmx reads
+  the form's own `enctype`. `TestActs` shows it.
+- **Next:** what can wait is in an issue.
+
+## 2026-12-27: the navigation's sections stay as they were left (A36)
+
+- **Landed on a branch,** on top of A35: the changelog has the list. epistemer asked for
+  sections of the side menu that can be closed.
+- **The faults, how they got in:**
+  - *A section forgot what somebody opened:* `Collapsible` came with A11 as the browser's
+    own `<details>`, taken for done because it opens and closes. The question was what one
+    page does, and a navigation is on all of them. The list of decisions (V17) even has "a
+    column of icons, which needs a stored state" as something not taken.
+  - *A closed section hid the numbers in it:* A31 puts them on entries, and was tried with an
+    app that has no collapsible section.
+  - *A drawer with no focus:* it took the first link, and a link in a closed `<details>` can't
+    have it. No test had a drawer with one.
+- **What catches them now:** `TestActs` goes through such an app: a first visit, a press, pages
+  that htmx brings, the way back, a page loaded anew, a closed section with something that
+  waits, right to left, and the drawer. The page comes in two pieces, and each state that a
+  section is drawn in is noted, so one that jumps fails. `TestSectionsStayAsTheyWereLeft` has
+  the rest: no storage, another tab's, one that isn't ours.
+- **Mended on the way,** from A33: a refused form's link to a field with several choices led nowhere
+  when there was no choice yet. The id stands on the first box, and each test had one. An app's
+  test of a page of a new installation found it; `TestARefusedFormSaysWhatIsWrong` has none
+  to choose from too.
+- **Decided by Claude:** the browser's storage and not a cookie; a script that runs before the
+  page; the page's own section can be closed, and is open again with the next page; the mark
+  has no number.
+- **Next:** a look by the other model family over A32 to A36, then a release.
+
 ## 2026-12-27: a calendar of ui's own, and a code asked for in the dialog (A35)
 
 - **Landed on a branch,** on top of A34: the changelog has the list. epistemer asked for the

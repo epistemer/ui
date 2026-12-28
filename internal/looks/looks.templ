@@ -1,6 +1,8 @@
 package looks
 
 import (
+	"time"
+
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/components"
@@ -38,5 +40,34 @@ templ card(title i18n.Ter, body templ.Component) {
 		@layout.AuthBody {
 			@body
 		}
+	}
+}
+
+// menu is a page of an app whose navigation has sections that open and close:
+// one that is closed until somebody opens it, and one that the app opens.
+templ menu(at string) {
+	@layout.App().Counts(ui.URL("/menu/waiting"), time.Hour) {
+		@layout.AppNav {
+			@layout.NavSection(say("Sales")).Collapsible() {
+				@entry("orders", at)
+				@entry("refunds", at)
+			}
+			@layout.NavSection(say("Stock")).Collapsible() {
+				@entry("toys", at)
+			}
+			@layout.NavSection(say("Money")).Collapsible().Attrs(templ.Attributes{"open": true}) {
+				@entry("bills", at)
+			}
+		}
+		@layout.AppMain {
+			@layout.PageHeader(say(at)) {
+			}
+		}
+	}
+}
+
+templ entry(name, at string) {
+	@layout.NavItem(ui.URL("/menu/" + name)).Current(name == at) {
+		{ name }
 	}
 }

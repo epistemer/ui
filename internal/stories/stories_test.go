@@ -30,6 +30,7 @@ func TestStories(t *testing.T) {
 		".ui-zoom":                       true, // the zoom dialog (A11 §6.2)
 		".ui-zoom-image":                 true,
 		".ui-nav-count":                  true, // how much waits (A31)
+		".ui-nav-count[data-inside]":     true, // and that something in a closed section does (A36)
 	}
 	defer func() {
 		themehook.ReverseCheck = false

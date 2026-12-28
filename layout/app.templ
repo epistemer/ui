@@ -63,7 +63,10 @@ templ navSection(n NavSectionSpec, content templ.Component) {
 
 templ navDisclosure(attrs templ.Attributes, label i18n.Ter, content templ.Component) {
 	<details { attrs... }>
-		<summary class="ui-nav-section-label">{ label.T(ctx) }</summary>
+		<summary class="ui-nav-section-label">
+			{ label.T(ctx) }
+			@icons.ChevronDown()
+		</summary>
 		@content
 	</details>
 }

@@ -98,7 +98,19 @@ async function look(li, file, t) {
 const fileOf = new WeakMap(); // a chosen file's row: the file
 const keepSync = new WeakMap();
 
+// found lists the files that an input has and that nobody told of: chosen before
+// the script ran, or put back by the browser with a page that was open before.
+export function found(input, had = held.get(input) ?? []) {
+	const now = [...input.files];
+	if (now.length === had.length && now.every((f, i) => sameFile(f)(had[i]))) return false;
+	held.set(input, now);
+	chosen(input);
+	return true;
+}
+
 function setUpUpload(field) {
+	const input = field.querySelector('input[type="file"]');
+	if (input) found(input);
 	if (field.dataset.uiUp !== undefined) return;
 	field.dataset.uiUp = "";
 	const t = textsOf(field);
@@ -332,6 +344,7 @@ if (typeof document !== "undefined") {
 		const form = e.target;
 		if (!(form instanceof HTMLFormElement)) return;
 		setTimeout(() => {
+			if (e.defaultPrevented) return;
 			for (const el of form.elements) {
 				keepSync.get(el)?.();
 				if (held.delete(el)) chosen(el);
@@ -423,4 +436,5 @@ if (typeof document !== "undefined") {
 	};
 	setUp(document);
 	document.addEventListener("htmx:afterSwap", (e) => setUp(e.target));
+	window.addEventListener("pageshow", () => setUp(document));
 }

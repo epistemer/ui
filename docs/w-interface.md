@@ -399,7 +399,7 @@ func LocaleMenu(set ui.Link) LocaleMenuSpec
 var AppLocale, AuthLocale = ui.NewSlot(), ui.NewSlot()
 
 // Collapsible makes a section a disclosure (<details>) that is open when
-// one of its items is Current.
+// one of its items is Current. The browser keeps how it was left (A36).
 func (n NavSectionSpec) Collapsible() NavSectionSpec
 
 // Disabled shows the tab without a link (aria-disabled), with why as its

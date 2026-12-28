@@ -44,24 +44,38 @@ function forget() {
 	} catch {} // off
 }
 
+function badge(...inside) {
+	const out = document.createElement("span");
+	out.className = "ui-nav-count";
+	out.append(" ", ...inside); // the space parts it from the entry's name
+	return out;
+}
+
+function said(text) {
+	const out = document.createElement("span");
+	out.className = "ui-visually-hidden";
+	out.textContent = text;
+	return out;
+}
+
 function draw() {
 	const at = nav();
 	if (!at) return;
 	const counts = kept(at.dataset.uiCounts)?.counts ?? [];
+	for (const old of at.querySelectorAll(".ui-nav-count")) old.remove();
 	for (const item of at.querySelectorAll("a.ui-nav-item")) {
-		for (const old of item.querySelectorAll(".ui-nav-count")) old.remove();
 		const c = counts.find((c) => c?.to === item.getAttribute("href"));
 		if (!c) continue;
-		const badge = document.createElement("span");
-		badge.className = "ui-nav-count";
 		const seen = document.createElement("span");
 		seen.setAttribute("aria-hidden", "true");
 		seen.textContent = c.number;
-		const said = document.createElement("span");
-		said.className = "ui-visually-hidden";
-		said.textContent = c.says;
-		badge.append(" ", seen, said); // the space parts it from the entry's name
-		item.append(badge);
+		item.append(badge(seen, said(c.says)));
+	}
+	// A section says that something in it waits. CSS shows it while it is closed.
+	for (const name of at.querySelectorAll("details:has(.ui-nav-count) > summary")) {
+		const some = badge(said(at.dataset.uiCountsInside));
+		some.dataset.inside = "";
+		name.append(some);
 	}
 }
 

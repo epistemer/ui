@@ -120,6 +120,17 @@
 	}
 }
 
+.ui-card > .ui-card-body {
+	/* A section's parts stand apart as a page's do (.ui-app-main), and closer. It
+	   stands here, after the parts' own rules: a list of facts takes its margin off. */
+	& > :not([hidden], dialog, script, template, div:empty) ~ :not(div:empty, a, button, span) {
+		margin-block-start: var(--ui-space-4);
+	}
+
+	& > :first-child { margin-block-start: 0; }
+	& > :last-child { margin-block-end: 0; }
+}
+
 .ui-nav-item {
 	display: flex;
 	align-items: center;
@@ -394,9 +405,54 @@
 }
 
 /* A collapsible navigation section (A11 §6.1). */
+details.ui-nav-section {
+	display: block;
+
+	/* Not a gap: a browser may keep what a <details> hides in a box of its own. */
+	& > .ui-nav-item {
+		margin-block-start: var(--ui-space-1);
+	}
+}
+
 details.ui-nav-section > summary.ui-nav-section-label {
+	display: flex; /* and so without the browser's own triangle */
+	align-items: center;
+	gap: var(--ui-space-2);
+	padding-block: var(--ui-space-2);
+	border-radius: var(--ui-radius-s);
 	cursor: pointer;
-	list-style-position: inside;
+
+	&:hover {
+		background-color: var(--ui-color-brand-subtle);
+	}
+
+	& > .ui-icon {
+		order: 1;
+		margin-inline-start: auto;
+		transition: rotate var(--ui-duration-s) var(--ui-ease);
+	}
+
+	/* Closed, it points to where a line goes on. */
+	:not([open]) > & > .ui-icon {
+		rotate: -90deg;
+
+		&:dir(rtl) {
+			rotate: 90deg;
+		}
+	}
+}
+
+/* Something in a closed section waits: its numbers can't be seen. */
+.ui-nav-count[data-inside] {
+	margin-inline-start: 0;
+	inline-size: var(--ui-space-2);
+	block-size: var(--ui-space-2);
+	padding: 0;
+	background-color: var(--ui-color-brand-text);
+
+	[open] > summary > & {
+		display: none;
+	}
 }
 
 /* The locale menu (A11 §6.1). */

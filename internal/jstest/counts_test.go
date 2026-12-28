@@ -32,12 +32,12 @@ const say = (answer) => {
 };
 globalThis.addEventListener = (n, f) => (heard["window:" + n] ??= []).push(f);
 const span = () => ({ children: [], setAttribute(k, v) { this[k] = v; }, append(...c) { this.children.push(...c); } });
-const entry = (href) => ({ href, has: [], getAttribute() { return this.href; }, append(c, more) { if (more) throw new Error("text that stays"); this.has.push(c); c.remove = () => { this.has = this.has.filter((x) => x !== c); }; },
-	querySelectorAll() { return [...this.has]; } });
+const entry = (href) => ({ href, has: [], getAttribute() { return this.href; }, append(c, more) { if (more) throw new Error("text that stays"); this.has.push(c); c.remove = () => { this.has = this.has.filter((x) => x !== c); }; } });
+const within = (what) => (what.startsWith("details") ? [] : what === ".ui-nav-count" ? items.flatMap((i) => i.has) : items);
 const fire = (n, e = {}) => { for (const f of heard[n] ?? []) f(e); };
 function open(from, every, ...hrefs) {
 	heard = {}; items = hrefs.map(entry);
-	const nav = from && { dataset: { uiCounts: from, uiCountsEvery: String(every) }, querySelectorAll: () => items };
+	const nav = from && { dataset: { uiCounts: from, uiCountsEvery: String(every) }, querySelectorAll: within };
 	globalThis.document = {
 		readyState: "complete", hidden: false, documentElement: { lang: at ?? "en" },
 		addEventListener: (n, f) => (heard[n] ??= []).push(f),
@@ -50,7 +50,7 @@ const shown = () => items.map((i) => i.href + "=" + i.has.map((b) => b.children.
 // answer of one with later.
 const visit = (from, every, ...hrefs) => {
 	items = hrefs.map(entry);
-	const nav = from && { dataset: { uiCounts: from, uiCountsEvery: String(every) }, querySelectorAll: () => items };
+	const nav = from && { dataset: { uiCounts: from, uiCountsEvery: String(every) }, querySelectorAll: within };
 	document.querySelector = () => nav || null;
 	fire("htmx:afterSettle", { detail: { boosted: true } });
 };

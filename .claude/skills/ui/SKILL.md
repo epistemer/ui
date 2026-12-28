@@ -30,7 +30,7 @@ and remote sources take models' generated columns and `List<Type>`. Load
 requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.14.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.15.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
 
 ## An app writes no HTML
 
@@ -738,7 +738,7 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   pick the id is the app's `Check`. Rendering needs an `actions.Gate`
   (a refused search link leaves a text input of the id). Cache lookups
   per request with `inputs.WithLabelCache(ctx)`.
-- **Add a record from its picker** (A34, unreleased): when a page that adds
+- **Add a record from its picker** (A34, v0.15.0): when a page that adds
   one exists, say so on the picker, and say in the handler that saves which record it was:
   ```go
   f.Number[int64]("customer_id").Remote(adminroutes.CustomerSearch(), h.customers).Add(adminroutes.CustomerNew())
@@ -754,7 +754,7 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   with `HX-Redirect`, such as one that asks for a code, stands in the dialog too (A35);
   an app that keeps the request and sends it again after the code copies `HX-Request` and
   `HX-Target` from the request that brought the code.
-- **A date field needs nothing** (A35, unreleased): it has a calendar in the page's
+- **A date field needs nothing** (A35, v0.15.0): it has a calendar in the page's
   language and shows, takes and sends `2006-01-02`. In a browser test type that, and
   not the browser's order. Never write a date picker or a format hint.
 - **A remote source** (`ui/remote`, A11 §3, v0.7.0) is the
@@ -881,7 +881,10 @@ p := palette.New(handlers.NewTable(adminroutes.Routes), guard, tr, palette.Endpo
 - `layout`: `LocaleMenu(setRoute)` in `AppLocale` or `AuthLocale`, a POST
   form (`locale`, `back`). The app's route sets i18n's cookie and 303s to
   `back`, or to the Referer without script, after checking it is local; a
-  GET never changes a locale (neozp D9). `NavSection(…).Collapsible()`.
+  GET never changes a locale (neozp D9). `NavSection(label).Collapsible()` opens and
+  closes; the browser keeps how it was left, by the label's key (A36, v0.15.0), and the
+  one with the page shown is open. Give it a label with a key, and for a menu that is all
+  open at first `.Attrs(templ.Attributes{"open": true})`.
   `App().Counts(waiting, time.Minute)` (A31) puts how much waits on
   the navigation's entries: its route answers `NavCounts(w, r, NavCount{To: theEntrysLink,
   Waiting: n}, …)`, only of what the viewer may see. Read again only when the page

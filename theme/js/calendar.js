@@ -4,7 +4,7 @@
 // the script, and where a finger is the pointer, the browser's own date input
 // does it all.
 
-import { day, langOf, monthsOf, parts, plus, plusMonths, readDate, real, says, writeDate } from "./dates.js";
+import { day, langOf, monthsOf, parts, plus, plusMonths, readDate, real, says, tidyDate, writeDate } from "./dates.js";
 import { anchors, textsOf } from "./listbox.js";
 
 // The week's first day, 0 for Sunday: the region's, or Monday where the browser
@@ -66,7 +66,7 @@ class UICalendar extends HTMLElement {
 		this.#button.hidden = false;
 
 		// Before anybody hears of a change: the text as a page writes it.
-		this.addEventListener("change", (e) => e.target === input && this.#tidy(), true);
+		this.addEventListener("change", (e) => e.target === input && tidyDate(input), true);
 		input.addEventListener("click", () => this.#show());
 		input.addEventListener("input", () => this.#open && this.#follow());
 		this.addEventListener("keydown", (e) => this.#key(e));
@@ -97,11 +97,6 @@ class UICalendar extends HTMLElement {
 
 	#read() {
 		return readDate(this.#input.value, monthsOf(this));
-	}
-
-	#tidy() {
-		const t = this.#read();
-		if (t) this.#input.value = writeDate(t);
 	}
 
 	#limit(name) {
