@@ -96,8 +96,8 @@ func TestARefusedFormSaysWhatIsWrong(t *testing.T) {
 	t.Run("with several choices, or none yet", func(t *testing.T) {
 		for _, opts := range [][]option.SelectOption{{kind("wood")}, nil} {
 			f := forms.New()
-			f.Texts("colours").Label(i18n.Static("Colours")).Options(opts...).Is(rule.MinItems[string](1))
-			got := rendered(t, refusing(), Form(save, refused(t, f, nil)))
+			f.Texts("colours").Label(i18n.Static("Colours")).Options(opts...)
+			got := rendered(t, refusing(), Form(save, refused(t, f, url.Values{"colours": {"none of them"}})))
 			links := errorLink.FindAllStringSubmatch(got, -1)
 			if len(links) != 1 || strings.Count(got, ` id="`+links[0][1]+`"`) != 1 {
 				t.Errorf("with %d choices, the links %q lead nowhere in\n%s", len(opts), links, got)
