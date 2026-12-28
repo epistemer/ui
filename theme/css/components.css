@@ -353,6 +353,20 @@
 	margin-block-end: var(--ui-space-4);
 }
 
+/* What is wrong with a refused form. It takes the focus so that its reader
+   starts there, and the edge it has already shows it. */
+.ui-form > .ui-alert {
+	&:focus-visible {
+		outline: var(--ui-focus-width) solid var(--ui-color-focus);
+		outline-offset: var(--ui-focus-offset);
+	}
+
+	& ul {
+		margin: 0;
+		padding-inline-start: var(--ui-space-4);
+	}
+}
+
 /* Actions (server-state-interface.md §4.2, §4.3). */
 .ui-action-buttons {
 	display: flex;
@@ -1105,8 +1119,10 @@ button.ui-pagination-end {
 	border: 0;
 }
 
-.ui-list-remove {
-	justify-self: start;
+/* Remove, at its row's end. */
+.ui-list-item > .ui-group > [data-ui-remove] {
+	flex: none;
+	padding-inline: var(--ui-space-2);
 }
 
 .ui-list-items {
@@ -1118,14 +1134,58 @@ button.ui-pagination-end {
 }
 
 .ui-list-item > .ui-group {
+	display: flex;
+	align-items: start;
+	gap: var(--ui-space-2);
+	min-inline-size: 0;
 	margin-block-end: 0;
 	padding: var(--ui-space-3);
 	border: var(--ui-border-width) solid var(--ui-color-border);
 	border-radius: var(--ui-radius-m);
 }
 
-.ui-list-add {
-	margin-block-start: var(--ui-space-3);
+/* A row's short fields stand side by side; what needs the width has it. */
+.ui-list-fields {
+	flex: 1;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+	gap: var(--ui-space-3);
+	min-inline-size: 0;
+
+	& > .ui-field {
+		align-content: start;
+		margin-block-end: 0;
+	}
+
+	& > :is(fieldset, .ui-upload, :has(> textarea)) {
+		grid-column: 1 / -1;
+		margin-block-end: 0;
+	}
+}
+
+/* A list of values, one field to a row: the list's own label names them, so
+   the box, "Item 1" and the field's label are for a screen reader. */
+.ui-list-plain {
+	gap: var(--ui-space-2);
+
+	& > .ui-list-item > .ui-group {
+		padding: 0;
+		border: 0;
+	}
+
+	& :is(.ui-group-legend, .ui-field-label) {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+.ui-list > ui-repeat > :is([data-ui-add], [data-ui-clear]) {
+	margin-block-start: var(--ui-space-2);
+	vertical-align: middle;
 }
 
 .ui-upload {
@@ -1175,6 +1235,11 @@ button.ui-pagination-end {
 	padding: var(--ui-space-5);
 	border: var(--ui-focus-width) dashed var(--ui-color-border-strong);
 	border-radius: var(--ui-radius-m);
+
+	/* This border is the layer's own, over the one that marks an error. */
+	&[aria-invalid="true"] {
+		border-color: var(--ui-color-danger-text);
+	}
 
 	/* As an outline button, which the browser's own isn't. */
 	&::file-selector-button {

@@ -438,6 +438,11 @@ page no wrapper for one (ADR 0024). Parts that touch are a fault in ui: file it.
 kind, groups and lists included: label, help above the control, the error led by an icon and
 a hidden "Error:", conditions as `data-ui-when` (the script hides and
 disables), password reveal. `inputs.Field(c).Attrs(…)` reaches the control.
+What is typed stays (ADR 0025), with nothing to declare: several choices (`Texts` with
+`Options`) are checkboxes, with a search above a dozen; files chosen again are added; a
+rule from the catalogue is also checked as its field is left, in the server's own words,
+`.Err(…)`'s too; a refused `components.Form` opens with a link to each error. So
+prefer a catalogue rule to `rule.New`, and don't write a list of errors on a page.
 
 **Components.** `components.Dialog(title)` (slots `DialogTrigger`,
 `DialogBody`, `DialogActions`; `components.DialogClose(ctx, value)` on a

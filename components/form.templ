@@ -4,7 +4,6 @@ import (
 	"github.com/epistemer/errors"
 
 	"github.com/epistemer/ui/elements"
-	"github.com/epistemer/ui/inputs"
 )
 
 templ formTmpl(d formData) {
@@ -13,21 +12,30 @@ templ formTmpl(d formData) {
 			<!-- Enter in a field presses a form's first submit button: this one refuses it. -->
 			<button type="submit" disabled hidden></button>
 		}
-		if d.err != nil {
-			@elements.Alert().Tone(elements.Danger) {
-				{ errors.T(ctx, d.err) }
+		if d.err != nil || len(d.wrong) > 0 {
+			@elements.Alert().Tone(elements.Danger).Title(d.errorTitle(ctx)).Attrs(d.errorAttrs(ctx)) {
+				if d.err != nil {
+					<p>{ errors.T(ctx, d.err) }</p>
+				}
+				if len(d.wrong) > 0 {
+					<ul>
+						for _, e := range d.wrong {
+							<li>
+								if e.ID != "" {
+									<a href={ templ.SafeURL("#" + e.ID) }>{ e.Label }</a>: { errors.T(ctx, e.Err) }
+								} else {
+									{ e.Label }: { errors.T(ctx, e.Err) }
+								}
+							</li>
+						}
+					</ul>
+				}
 			}
 		}
 		for _, part := range d.before {
 			@part
 		}
-		if d.body != nil {
-			@d.body
-		} else {
-			for c := range d.fields {
-				@inputs.Field(c)
-			}
-		}
+		@d.body
 		<div class="ui-form-actions">
 			@d.submit {
 				@itemContent(d.item)

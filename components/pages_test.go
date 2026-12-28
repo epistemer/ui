@@ -112,8 +112,7 @@ func TestForm(t *testing.T) {
 			t.Fatal("an empty required field submitted")
 		}
 		got := rendered(t, refusing(), Form(saveToy.To(post), f))
-		wants(t, got, `aria-invalid="true"`) // the field says it, and nothing above does
-		lacks(t, got, "ui-alert")
+		wants(t, got, `aria-invalid="true"`)
 		f.Fail(errors.Key("test.taken", "another toy has this name", errors.Conflict))
 		wants(t, rendered(t, refusing(), Form(saveToy.To(post), f)), "ui-alert", "another toy has this name", `aria-invalid="true"`)
 	})

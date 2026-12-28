@@ -12,6 +12,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/option"
 
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
@@ -324,5 +325,32 @@ func sameForm(bound bool) *forms.Form {
 		f.Bind(forms.FromValues(url.Values{"password": {"bricks-and-co"}, "again": {"bricks&co"}, "tags[0].tag": {"plush"}, "tags[1].tag": {"wood"}}))
 		f.Validate(context.Background())
 	}
+	return f
+}
+
+var (
+	redChoice   = choice{"red", i18n.Key("ui.story.colour.red", "Red")}
+	greenChoice = choice{"green", i18n.Key("ui.story.colour.green", "Green")}
+	blueChoice  = choice{"blue", i18n.Key("ui.story.colour.blue", "Blue")}
+)
+
+// person is a customer as a choice: a person's name is in no catalogue.
+type person struct{ toyRecord }
+
+func (p person) Value() string                    { return p.id }
+func (p person) Label() i18n.TKer                 { return p }
+func (p person) T(context.Context, ...any) string { return p.name }
+func (p person) K() string                        { return "ui.story.person" }
+
+// choicesForm shows several choices: few, then many, with their search.
+func choicesForm() *forms.Form {
+	f := forms.New()
+	f.Texts("colours").Label(i18n.Static("Colours")).Help(i18n.Static("In which the toy is sold.")).
+		Options(redChoice, greenChoice, blueChoice).Set([]string{"red", "blue"})
+	var all []option.SelectOption
+	for _, c := range toyCustomers {
+		all = append(all, person{c})
+	}
+	f.Texts("customers").Label(i18n.Static("Customers")).Required().Options(all...).Set([]string{"3", "7", "20"})
 	return f
 }

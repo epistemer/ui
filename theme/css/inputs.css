@@ -3,7 +3,10 @@
    ARIA: required, aria-invalid, disabled, hidden. */
 .ui-field {
 	display: grid;
+	/* As wide as its place, and never as wide as a browser's own input. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--ui-space-1);
+	min-inline-size: 0;
 	margin-block-end: var(--ui-space-4);
 }
 
@@ -119,8 +122,25 @@
 		border-color: var(--ui-color-focus);
 	}
 
+	/* Three lines at first, then as tall as its text, to half the window. */
 	&:is(textarea) {
 		resize: vertical;
+		field-sizing: content;
+		inline-size: 100%;
+		min-block-size: calc(3lh + 2 * var(--ui-space-1) + 2 * var(--ui-border-width));
+		max-block-size: 50dvh;
+	}
+
+	/* No small arrows: a click that misses the box by a little changed the
+	   number. The arrow keys still do. */
+	&[type="number"] {
+		appearance: textfield;
+
+		&::-webkit-inner-spin-button,
+		&::-webkit-outer-spin-button {
+			appearance: none;
+			margin: 0;
+		}
 	}
 
 	/* A one-line select draws its own chevron, one spacing unit in from the
@@ -353,6 +373,53 @@
 	color: var(--ui-color-danger-text);
 }
 
+/* Several choices (forms' Texts with Options): a fieldset with a checkbox for
+   each, in as many columns as fit. A long list scrolls under its search box. */
+.ui-choices {
+	min-inline-size: 0;
+	margin-inline: 0;
+	padding: 0;
+	border: 0;
+}
+
+.ui-choices-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+	gap: var(--ui-space-1) var(--ui-space-4);
+
+	.ui-choices-count + & {
+		max-block-size: var(--ui-popup-height);
+		padding: var(--ui-space-2);
+		border: var(--ui-border-width) solid var(--ui-color-border);
+		border-radius: var(--ui-radius-m);
+		overflow-y: auto;
+	}
+}
+
+.ui-choice {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-2);
+	min-block-size: var(--ui-control-height-s);
+	overflow-wrap: anywhere;
+
+	/* The choice's own display wins over the browser's for hidden. */
+	&[hidden] {
+		display: none;
+	}
+
+	& > .ui-input {
+		flex: none;
+	}
+}
+
+/* Hidden until the ui script has run: without it the box finds nothing. */
+.ui-choices-search {
+	:root:not([data-ui-ready]) & {
+		display: none;
+	}
+}
+
 /* The password reveal: hidden until the ui script has run, so nobody
    meets a button that does nothing; one icon at a time by aria-pressed. */
 .ui-field-reveal {
@@ -386,7 +453,12 @@
 	font-weight: 600;
 }
 
-/* A list's Clear all (A11 §6.3). */
-.ui-list-clear {
-	align-self: flex-start;
+/* The legend of a fieldset without a box is a field's label: at the edge, as
+   far from what it names. A legend is outside its fieldset's grid, so no gap
+   reaches it. */
+:is(.ui-choices, .ui-list) > legend {
+	margin-block-end: var(--ui-space-1);
+	padding-inline: 0;
+	font-size: var(--ui-text-s);
 }
+

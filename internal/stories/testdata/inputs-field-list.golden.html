@@ -13,26 +13,34 @@
             <legend class="ui-group-legend">
               Item 1
             </legend>
-            <div class="ui-field">
-              <label class="ui-field-label" for="field--t-2">
-                SKU
-                <span aria-hidden="true" class="ui-field-required">
-                  *
-                </span>
-              </label>
-              <input class="ui-input" dir="auto" id="field--t-2" name="lines[0].sku" required="" type="text">
+            <div class="ui-list-fields">
+              <div class="ui-field">
+                <label class="ui-field-label" for="field--t-2">
+                  SKU
+                  <span aria-hidden="true" class="ui-field-required">
+                    *
+                  </span>
+                </label>
+                <input class="ui-input" data-ui-texts="{&#34;error&#34;:&#34;Error:&#34;,&#34;required&#34;:&#34;is required&#34;}" dir="auto" id="field--t-2" name="lines[0].sku" required="" type="text">
+              </div>
+              <div class="ui-field">
+                <label class="ui-field-label" for="field--t-3">
+                  Quantity
+                  <span aria-hidden="true" class="ui-field-required">
+                    *
+                  </span>
+                </label>
+                <input class="ui-input" data-ui-texts="{&#34;error&#34;:&#34;Error:&#34;,&#34;invalid&#34;:&#34;is not valid&#34;,&#34;min&#34;:&#34;must be at least 1&#34;,&#34;required&#34;:&#34;is required&#34;}" id="field--t-3" min="1" name="lines[0].qty" required="" type="number">
+              </div>
             </div>
-            <div class="ui-field">
-              <label class="ui-field-label" for="field--t-3">
-                Quantity
-                <span aria-hidden="true" class="ui-field-required">
-                  *
-                </span>
-              </label>
-              <input class="ui-input" id="field--t-3" min="1" name="lines[0].qty" required="" type="number">
-            </div>
-            <button class="ui-button ui-list-remove" data-ui-remove="" hidden="" type="button">
-              Remove item 1
+            <button class="ui-button" data-tone="neutral" data-ui-remove="" data-variant="ghost" hidden="" type="button">
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+              <span class="ui-visually-hidden" data-ui-remove-name="">
+                Remove item 1
+              </span>
             </button>
           </fieldset>
         </li>
@@ -43,32 +51,49 @@
             <legend class="ui-group-legend">
               Item 1
             </legend>
-            <div class="ui-field">
-              <label class="ui-field-label" for="field--t-4">
-                SKU
-                <span aria-hidden="true" class="ui-field-required">
-                  *
-                </span>
-              </label>
-              <input class="ui-input" dir="auto" id="field--t-4" name="lines[__i__].sku" required="" type="text">
+            <div class="ui-list-fields">
+              <div class="ui-field">
+                <label class="ui-field-label" for="field--t-4">
+                  SKU
+                  <span aria-hidden="true" class="ui-field-required">
+                    *
+                  </span>
+                </label>
+                <input class="ui-input" data-ui-texts="{&#34;error&#34;:&#34;Error:&#34;,&#34;required&#34;:&#34;is required&#34;}" dir="auto" id="field--t-4" name="lines[__i__].sku" required="" type="text">
+              </div>
+              <div class="ui-field">
+                <label class="ui-field-label" for="field--t-5">
+                  Quantity
+                  <span aria-hidden="true" class="ui-field-required">
+                    *
+                  </span>
+                </label>
+                <input class="ui-input" data-ui-texts="{&#34;error&#34;:&#34;Error:&#34;,&#34;invalid&#34;:&#34;is not valid&#34;,&#34;min&#34;:&#34;must be at least 1&#34;,&#34;required&#34;:&#34;is required&#34;}" id="field--t-5" min="1" name="lines[__i__].qty" required="" type="number">
+              </div>
             </div>
-            <div class="ui-field">
-              <label class="ui-field-label" for="field--t-5">
-                Quantity
-                <span aria-hidden="true" class="ui-field-required">
-                  *
-                </span>
-              </label>
-              <input class="ui-input" id="field--t-5" min="1" name="lines[__i__].qty" required="" type="number">
-            </div>
-            <button class="ui-button ui-list-remove" data-ui-remove="" hidden="" type="button">
-              Remove item 1
+            <button class="ui-button" data-tone="neutral" data-ui-remove="" data-variant="ghost" hidden="" type="button">
+              <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+              <span class="ui-visually-hidden" data-ui-remove-name="">
+                Remove item 1
+              </span>
             </button>
           </fieldset>
         </li>
       </template>
-      <button class="ui-button ui-list-add" data-ui-add="" hidden="" type="button">
-        Add to Order lines
+      <button class="ui-button" data-ui-add="" data-variant="ghost" hidden="" type="button">
+        <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M5 12h14"></path>
+          <path d="M12 5v14"></path>
+        </svg>
+        <span aria-hidden="true">
+          Add
+        </span>
+        <span class="ui-visually-hidden">
+          Add to Order lines
+        </span>
       </button>
       <p class="ui-visually-hidden" role="status"></p>
     </ui-repeat>

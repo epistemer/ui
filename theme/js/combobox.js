@@ -165,6 +165,7 @@ if (typeof HTMLElement !== "undefined") {
 			input.addEventListener("change", this);
 			input.addEventListener("keydown", this);
 			input.addEventListener("focusout", this);
+			input.addEventListener("click", this);
 			this.addEventListener("htmx:configRequest", this);
 			this.addEventListener("htmx:beforeSwap", this);
 			this.addEventListener("htmx:afterSwap", this);
@@ -338,6 +339,12 @@ if (typeof HTMLElement !== "undefined") {
 				case "change":
 					e.stopPropagation();
 					break;
+				case "click":
+					// A select's place opens on a click; typing narrows it.
+					if (this.#open || this.#pending || this.#input.readOnly) break;
+					if (this.#options().length) this.#show();
+					else this.#search();
+					break;
 				case "focusout":
 					// A window losing focus keeps the input focused: nothing ends.
 					if (this.contains(e.relatedTarget) || document.activeElement === this.#input) return;
@@ -360,7 +367,8 @@ if (typeof HTMLElement !== "undefined") {
 					const url = new URL(e.detail.path, location.href);
 					url.searchParams.delete("q");
 					e.detail.path = url.pathname + url.search;
-					if (e.detail.parameters) e.detail.parameters.q = this.#input.value;
+					// What is chosen is no search: the first choices come.
+					if (e.detail.parameters) e.detail.parameters.q = this.#dirty ? this.#input.value : "";
 					break;
 				}
 				case "htmx:beforeSwap": {

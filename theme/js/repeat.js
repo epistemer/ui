@@ -149,6 +149,7 @@ if (typeof HTMLElement !== "undefined") {
 			const i = items.indexOf(li);
 			if (i < 0) return;
 			li.remove();
+			this.dispatchEvent(new Event("change", { bubbles: true }));
 			this.#renumber();
 			this.#sync();
 			const rest = this.#items();
@@ -172,11 +173,8 @@ if (typeof HTMLElement !== "undefined") {
 			this.#items().forEach((li, i) => {
 				const legend = li.querySelector(":scope > fieldset > legend");
 				if (legend) legend.textContent = fmt(this.#t.item, i + 1);
-				const rm = li.querySelector(":scope > fieldset > [data-ui-remove]");
-				if (rm) {
-					if (rm.firstChild?.nodeType === Node.TEXT_NODE) rm.firstChild.textContent = fmt(this.#t.remove, i + 1);
-					else rm.prepend(fmt(this.#t.remove, i + 1));
-				}
+				const name = li.querySelector(":scope > fieldset > [data-ui-remove] > [data-ui-remove-name]");
+				if (name) name.textContent = fmt(this.#t.remove, i + 1);
 			});
 		}
 
@@ -186,12 +184,13 @@ if (typeof HTMLElement !== "undefined") {
 			const min = Number(this.dataset.uiMin) || 0;
 			const max = Number(this.dataset.uiMax) || Infinity; // absent or 0: no maximum
 			const set = (b, off, reason) => {
-				let why = b.querySelector(":scope > .ui-visually-hidden");
+				let why = b.querySelector(":scope > [data-ui-why]");
 				if (off) {
 					b.setAttribute("aria-disabled", "true");
 					if (!why) {
 						why = document.createElement("span");
 						why.className = "ui-visually-hidden";
+						why.dataset.uiWhy = "";
 						b.append(why);
 					}
 					why.textContent = ` (${reason})`;

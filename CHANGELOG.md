@@ -38,8 +38,39 @@ CSS wins over ui's. Tests that compare HTML see the new markup below.
 - A file input's button looks like a button.
 - The script is served without the lines that are only a comment, a third of it.
 
+What is typed or chosen in a form stays, again with nothing to declare and no exported
+name new or changed (amendment A33, [ADR 0025](docs/adr/0025-what-is-typed-stays.md)):
+
+- **Several choices are checkboxes**, in columns, and not a `<select multiple>`, where a
+  plain click forgets the others. Above 12 they have a search box and "3 of 26 chosen".
+  The names and values that are sent are the same.
+- **A refused form opens with what is wrong**: how many fields, a link to each with its
+  error, and the focus. An error of a hidden field, or of one that the page left out,
+  is said there too: such a form came back without a word.
+- **A field that is left says what the server would**, in the server's words and language,
+  where the browser can tell: a rule's `min`, `max`, length, pattern, email or URL, and
+  `Required` once something was typed and taken out. They are in the control's
+  `data-ui-texts`. A change takes a message and its red away until the next check.
+- A remote select opens on a click, with its first choices, also when one is chosen.
+- A list's Add and Remove are quiet, a plus and a cross; a row's fields stand side by side;
+  a list of single values has no box around each. The classes `ui-list-add`,
+  `ui-list-remove` and `ui-list-clear` are gone: `data-ui-add`, `data-ui-remove` and
+  `data-ui-clear` are the hooks.
+- A textarea starts with three lines and grows with its text, to half the window.
+
 ### Fixed
 
+- **A second choice of files replaced the first ones**, and leaving the browser's dialog
+  by Cancel emptied the field. They add up now, and a pasted picture is taken too.
+- **The wheel over a focused number changed it.** It scrolls the page. The two small arrows,
+  which a click could hit by mistake, are gone; the arrow keys work.
+- **A number that takes decimals refused them** in the browser's eyes: `step="any"`.
+- **A number or a date that the browser can't read was sent as nothing.** The submit waits
+  and says so.
+- **Text pasted over a field's longest length was cut without a word.** It says how much
+  was left out, and near the end how much still fits.
+- An upload field with an error has its red edge like the others.
+- After a form's reset, the names of the files that had been chosen stayed on the page.
 - A range filter wraps in a narrow dialog instead of scrolling it sideways.
 - The dialogs' backdrop turned a dark page white.
 - A date and its time stay in order in a right-to-left page.

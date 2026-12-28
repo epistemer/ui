@@ -56,7 +56,7 @@ class UITable extends HTMLElement {
 				else if (c.type === "checkbox" || c.type === "radio") c.checked = c.defaultChecked;
 				else if (c.type !== "hidden") c.value = c.defaultValue;
 			}
-			for (const el of dialog.querySelectorAll("ui-combobox, ui-tristate")) el.dispatchEvent(new Event("ui-restore"));
+			for (const el of dialog.querySelectorAll("ui-combobox, ui-tristate, .ui-choices")) el.dispatchEvent(new Event("ui-restore"));
 		}).observe(dialog, { attributes: true, attributeFilter: ["open"] });
 		// Focus goes to its first error once htmx has settled (settled()):
 		// htmx refocuses, by id, what had focus before the swap.

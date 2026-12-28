@@ -15,10 +15,15 @@ import (
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/inputs"
+	"github.com/epistemer/ui/internal/errlist"
 	"github.com/epistemer/ui/internal/links"
 )
 
-var formCancel = i18n.Key("ui.components.form.cancel", "Cancel")
+var (
+	formCancel = i18n.Key("ui.components.form.cancel", "Cancel")
+	formErrors = i18n.Key("ui.components.form.errors", "Fields to correct: %d")
+)
 
 // FormSpec is a declared form as a page shows it (amendment A17,
 // pages-interface.md §2).
@@ -38,7 +43,9 @@ type FormSpec struct {
 //		Cancel(adminroutes.Suppliers())
 //
 // It writes the <form>, f's error, a field for each control and a row with
-// the submit button. The button is the action: its label and icon, Danger's
+// the submit button. A refused form opens with what is wrong with it: how many
+// fields, and a link to each, with the focus there, since the first error may
+// be far down the page. The button is the action: its label and icon, Danger's
 // tone, Confirm's question, and the reason of an Unless. As for a button,
 // the form isn't there when the gate refuses the address, or with
 // If(false).
@@ -131,26 +138,34 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 			own["hx-encoding"] = "multipart/form-data"
 		}
 	}
+	// The fields first: what they show as wrong stands above them.
 	var fields bytes.Buffer
-	if err := children.Render(ctx, &fields); err != nil {
+	fctx, wrong := errlist.With(ctx)
+	if err := children.Render(fctx, &fields); err != nil {
 		return err
 	}
+	if len(bytes.TrimSpace(fields.Bytes())) == 0 {
+		fields.Reset()
+		for c := range s.form.Controls() {
+			if err := inputs.Field(c).Render(fctx, &fields); err != nil {
+				return err
+			}
+		}
+	}
+	wrong.Entries = append(wrong.Entries, unseen(ctx, s.form.Controls(), wrong.Entries)...)
 	owned := formOwned
 	if dialog && it.Method == "POST" {
 		owned = append(slices.Clone(owned), "hx-target", "hx-swap", "hx-disinherit", "data-hx-target", "data-hx-swap", "data-hx-disinherit")
 	}
 	d := formData{
 		attrs:  elements.Merge(own, owned, s.attrs),
-		err:    s.form.Control().Err(), // the form's own: a field shows its error itself
+		err:    s.form.Control().Err(),
+		wrong:  wrong.Entries,
+		body:   templ.Raw(fields.String()),
 		submit: submitButton(ctx, it),
 		item:   it,
 		before: s.before,
 		dialog: dialog,
-	}
-	if len(bytes.TrimSpace(fields.Bytes())) > 0 {
-		d.body = templ.Raw(fields.String())
-	} else {
-		d.fields = s.form.Controls()
 	}
 	if !dialog && links.Href(s.cancel) != "" && actions.Allowed(ctx, s.cancel) {
 		d.cancel = s.cancel
@@ -161,13 +176,53 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 type formData struct {
 	attrs  templ.Attributes
 	before []templ.Component
-	err    error
-	body   templ.Component // the children, in place of fields
-	fields iter.Seq[forms.Control]
+	err    error           // the form's own
+	wrong  []errlist.Entry // the fields'
+	body   templ.Component // the fields, or the children in their place
 	submit elements.ButtonSpec
 	item   actions.Item
 	cancel ui.Link
 	dialog bool // Cancel closes the action dialog
+}
+
+// unseen are the errors that no field shows: a hidden field's, or one of a
+// field that the page left out. A form refused for one of them would
+// otherwise come back without a word.
+func unseen(ctx context.Context, controls iter.Seq[forms.Control], seen []errlist.Entry) []errlist.Entry {
+	var out []errlist.Entry
+	for c := range controls {
+		if !c.Active() {
+			continue
+		}
+		if err := c.Err(); err != nil && !slices.ContainsFunc(seen, func(e errlist.Entry) bool { return e.Path == c.Path() }) {
+			e := errlist.Entry{Path: c.Path(), Err: err}
+			if l := c.Label(); l != nil {
+				e.Label = l.T(ctx)
+			}
+			out = append(out, e)
+		}
+		out = append(out, unseen(ctx, c.Children(), seen)...)
+	}
+	return out
+}
+
+// errorAttrs are those of the message above a refused form: the focus goes to
+// it when the page loads, and when htmx or the dialog puts the form in place,
+// so its reader starts there and Tab goes on from it.
+func (d formData) errorAttrs(ctx context.Context) templ.Attributes {
+	a := templ.Attributes{"tabindex": "-1", "autofocus": true}
+	if len(d.wrong) > 0 {
+		a["role"], a["aria-label"] = "group", formErrors.T(ctx, len(d.wrong))
+	}
+	return a
+}
+
+// errorTitle is nil when only the form itself has an error.
+func (d formData) errorTitle(ctx context.Context) i18n.Ter {
+	if len(d.wrong) == 0 {
+		return nil
+	}
+	return i18n.Static(formErrors.T(ctx, len(d.wrong)))
 }
 
 // submitButton is an action's button inside its own form: solid, in the

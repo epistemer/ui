@@ -10,6 +10,7 @@ import "./table.js";
 import "./combobox.js";
 import "./palette.js";
 import "./repeat.js";
+import "./forms.js"; // before upload.js: a choice quiets the old error, then the check may find one
 import "./upload.js";
 import "./tristate.js";
 import "./secret.js";
@@ -91,7 +92,8 @@ function formEnv(form) {
 	const controls = (name) => [...form.elements].filter((el) => el.name === name && submits(el));
 	return {
 		kind(name) {
-			return controls(name).some((el) => el.type === "checkbox") ? "checkbox" : "text";
+			// A box among several choices has a value of its own, as text has.
+			return controls(name).some((el) => el.type === "checkbox" && !el.closest(".ui-choices")) ? "checkbox" : "text";
 		},
 		values(name) {
 			const out = [];

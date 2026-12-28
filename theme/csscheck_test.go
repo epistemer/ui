@@ -205,6 +205,7 @@ var fontHeights = map[string]string{
 	".ui-tristate-knob & > .ui-icon":  "the mark on that knob",
 	".ui-table-sort-off & > .ui-icon": "the sort mark beside a head's text",
 	".ui-combobox-chevron":            "the chevron beside a box's text",
+	".ui-input &:is(textarea)":        "three lines of what is written in it",
 }
 
 // fontHeight is the key of d in fontHeights: its selectors without at-rules.
