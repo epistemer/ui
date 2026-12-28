@@ -21,6 +21,10 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   waits, right to left, and the drawer. The page comes in two pieces, and each state that a
   section is drawn in is noted, so one that jumps fails. `TestSectionsStayAsTheyWereLeft` has
   the rest: no storage, another tab's, one that isn't ours.
+- **Mended on the way,** from A33: a refused form's link to a field with several choices led nowhere
+  when there was no choice yet. The id stands on the first box, and each test had one. An app's
+  test of a page of a new installation found it; `TestARefusedFormSaysWhatIsWrong` has none
+  to choose from too.
 - **Decided by Claude:** the browser's storage and not a cookie; a script that runs before the
   page; the page's own section can be closed, and is open again with the next page; the mark
   has no number.

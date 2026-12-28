@@ -136,6 +136,8 @@ The navigation's sections stay as they were left, with no exported name new or c
 - The dialogs' backdrop turned a dark page white.
 - A date and its time stay in order in a right-to-left page.
 - A select's chevron has no line of light through it.
+- An error of a field with several choices, when there was nothing to choose from yet, had a link
+  that led nowhere.
 - The drawer of a narrow screen gave the focus to nothing when its first link was in a closed
   section. It goes to the section's name.
 

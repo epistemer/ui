@@ -137,7 +137,14 @@ templ choicesField(f FieldSpec, attrs func(context.Context) templ.Attributes) {
 				</div>
 				<p class="ui-field-help ui-choices-count" role="status">{ choicesCount(ctx, opts) }</p>
 			}
-			<div class="ui-choices-list">
+			// With no choice there is no box for a refused form's link to lead to.
+			<div
+				class="ui-choices-list"
+				if len(opts) == 0 {
+					id={ fieldID.Get(ctx) }
+					tabindex="-1"
+				}
+			>
 				for i, o := range opts {
 					<label class="ui-choice">
 						<input
