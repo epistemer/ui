@@ -55,7 +55,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     looked a line up in it without asking which of the two it found. The first mend refused such a
     menu, for the pages of the app's own menu alone: the second look found that it left all others
     out, and shut the editor where a menu like that was kept already. The editor gives the section
-    another key now.
+    another key now. That key may be longer, and the third look found that it took a menu of nearly
+    60,000 bytes past what can be read, so the editor was shut again. What is read and what may grow
+    were one number; the first is 64,000 now, which 500 longer keys fit in.
   - *A session that ended took the editor off the page,* with all that was arranged: the answer was
     a sign-in page, and htmx put its empty part in the editor's place. ui's own pickers ask for
     `hx-expect`; the editor didn't.

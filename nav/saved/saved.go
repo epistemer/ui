@@ -44,7 +44,7 @@ func (m Menu) IsZero() bool { return len(m.Lines) == 0 && len(m.Out) == 0 }
 // What a menu holds at most. Every page draws it, and a section is drawn as often
 // as there are others around it, so one without an end would stop the app.
 const (
-	mostText  = 60_000 // bytes, which a cfgx setting has room for
+	mostText  = 64_000 // bytes, which a cfgx setting has room for; the editor stops at 60,000
 	mostLines = 500
 	deepest   = 16 // sections inside each other
 )
@@ -63,7 +63,7 @@ func (m Menu) MarshalText() ([]byte, error) {
 // UnmarshalText reads what MarshalText wrote, and refuses a text that isn't a
 // menu: a line that is neither a page nor a section, a page that holds lines, one
 // that is there twice, a name of nothing but spaces, or more than a menu holds: 500
-// lines, 16 sections inside each other and 60,000 bytes. A page or an icon that the app doesn't have is no
+// lines, 16 sections inside each other and 64,000 bytes. A page or an icon that the app doesn't have is no
 // error, since a release may take one away: the menu is drawn without it.
 func (m *Menu) UnmarshalText(b []byte) error {
 	var got text

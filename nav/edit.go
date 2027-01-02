@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"iter"
 	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -152,22 +153,19 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 		return n.keep(w, r, editor{was: r.FormValue("was")}, true)
 	}
 	e := editor{was: r.FormValue("was"), open: r.FormValue("open"), find: strings.TrimSpace(r.FormValue("find")), focus: r.FormValue("do")}
-	// An app may start with an empty menu, whose text is "": the field is there.
-	err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu")))
-	if err != nil || !r.PostForm.Has("menu") {
+	var ok bool
+	if e.menu, ok = n.sent(r); !ok {
 		return errMenu
 	}
-	e.menu.Lines = n.apart(e.menu.Lines)
+	was := size(e.menu)
 	// again is the page with what was pressed, or as it was sent where the menu has no
-	// room for that: one that can't be read again would stop each press after it.
+	// room for that: one that can't be read again would stop each press after it. A menu
+	// that is over the editor's size already may be one still, as long as it doesn't grow.
 	var typed *forms.Form
 	again := func() error {
-		if !fits(e.menu) {
-			e.menu, e.open, e.names, e.err = saved.Menu{}, r.FormValue("open"), typed, errRoom
-			if err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil {
-				return err
-			}
-			e.menu.Lines = n.apart(e.menu.Lines)
+		if size(e.menu) > max(mostText, was) {
+			e.menu, _ = n.sent(r)
+			e.open, e.names, e.err = r.FormValue("open"), typed, errRoom
 		}
 		return n.edit(w, r, e)
 	}
@@ -186,8 +184,11 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 				e.err, e.focus = ErrNoName, "name"
 			}
 		})
-		if e.err == nil && fits(e.menu) {
+		if e.err == nil && size(e.menu) <= mostText {
 			return n.keep(w, r, e, false)
+		}
+		if e.err == nil {
+			e.err = errRoom
 		}
 	case "up":
 		move(&e.menu, id, -1)
@@ -212,7 +213,7 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 			e.focus = "find"
 		}
 	case "section":
-		id := e.section()
+		id := n.section(e.menu)
 		e.menu.Lines = append(e.menu.Lines, saved.Line{Section: id})
 		opened(id)
 		e.focus = "name"
@@ -234,14 +235,14 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 // editor knows a line by its key alone, so the two would be one to it, and the page could be
 // nowhere. A release can bring a page with the key of a section that an older one declared.
 func (n *Nav) apart(lines []saved.Line) []saved.Line {
-	e := editor{menu: saved.Menu{Lines: lines}}
+	taken := saved.Menu{Lines: lines}
 	var copied func([]saved.Line) []saved.Line
 	copied = func(lines []saved.Line) []saved.Line {
 		out := slices.Clone(lines)
 		for i, l := range out {
 			if _, is := n.table.ByKey(l.Section); is {
-				out[i].Section = e.section()
-				e.menu.Lines = append(slices.Clip(e.menu.Lines), saved.Line{Section: out[i].Section}) // taken now
+				out[i].Section = n.section(taken)
+				taken.Lines = append(slices.Clip(taken.Lines), saved.Line{Section: out[i].Section})
 			}
 			out[i].Lines = copied(l.Lines)
 		}
@@ -250,17 +251,36 @@ func (n *Nav) apart(lines []saved.Line) []saved.Line {
 	return copied(lines)
 }
 
-// fits reports whether a menu is one that can be read again.
-func fits(m saved.Menu) bool {
+// mostText is how large the editor lets a menu grow, in bytes. What a Menu reads is 4,000
+// more, since apart may give each of 500 sections a key that is 6 longer.
+const mostText = 60_000
+
+// size is a menu's in bytes, and more than any menu has for one that can't be read again.
+func size(m saved.Menu) int {
 	text, err := m.MarshalText()
-	return err == nil && new(saved.Menu).UnmarshalText(text) == nil
+	if err != nil || new(saved.Menu).UnmarshalText(text) != nil {
+		return math.MaxInt
+	}
+	return len(text)
+}
+
+// sent is the menu that the editor's page sent, and false for a text that is none.
+func (n *Nav) sent(r *http.Request) (m saved.Menu, ok bool) {
+	// An app may start with an empty menu, whose text is "": the field is there.
+	if err := m.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil || !r.PostForm.Has("menu") {
+		return m, false
+	}
+	m.Lines = n.apart(m.Lines)
+	return m, size(m) < math.MaxInt
 }
 
 // section is an id for one more section of an admin's own.
-func (e *editor) section() string {
+func (n *Nav) section(m saved.Menu) string {
 	for i := 1; ; i++ {
 		id := "own-" + strconv.Itoa(i)
-		if _, _, taken := find(&e.menu.Lines, id); !taken {
+		_, _, taken := find(&m.Lines, id)
+		_, page := n.table.ByKey(id)
+		if _, ours := n.declared[id]; !taken && !page && !ours {
 			return id
 		}
 	}

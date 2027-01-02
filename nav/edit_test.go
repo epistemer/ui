@@ -585,6 +585,13 @@ func TestASaveThatFails(t *testing.T) {
 	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusSeeOther || s.Settings.Menu.IsZero() {
 		t.Errorf("again: %d", w.Code)
 	}
+	// So with the menu that the app starts with: the admin's stays until it is written.
+	s.Settings.Err = errors.New("no disk")
+	form = s.edit().form()
+	form.Set("do", "reset")
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusInternalServerError || s.Settings.Menu.IsZero() {
+		t.Errorf("back to the first menu: %d", w.Code)
+	}
 }
 
 // What is sent can't leave everybody without a menu, whoever sends it.
@@ -703,6 +710,82 @@ func TestTheEditorHoldsAMenuThatItCanRead(t *testing.T) {
 		if a.code != http.StatusOK {
 			t.Errorf("after %s the next press is %d", name, a.code)
 		}
+	}
+}
+
+// fullMenu has 60,000 bytes, which is all that the editor lets a menu have, and sections with the
+// keys of pages, which the editor gives longer ones.
+func fullMenu(t *testing.T) saved.Menu {
+	t.Helper()
+	m := saved.Menu{Lines: []saved.Line{
+		{Section: "home", Names: map[string]string{"en": "A"}},
+		{Section: "own-1", Names: map[string]string{"en": "B"}, Lines: []saved.Line{{Page: "orders.list"}}},
+	}}
+	text, err := m.MarshalText()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Lines[1].Names["en"] += strings.Repeat("b", 60_000-len(text))
+	if text, err = m.MarshalText(); err != nil || len(text) != 60_000 {
+		t.Fatalf("%d bytes, %v", len(text), err)
+	}
+	return m
+}
+
+// A full menu that a release makes longer, by a page with a section's key, can still be arranged:
+// it takes nothing more, and what is taken out makes room.
+func TestAFullMenuAndANewPage(t *testing.T) {
+	s := open(t)
+	s.Settings.Menu = fullMenu(t)
+	a := s.edit()
+	held := a.form().Get("menu")
+	if len(held) <= 60_000 {
+		t.Fatalf("the menu has %d bytes in the editor, so this tests nothing", len(held))
+	}
+	a.press("down:own-2") // no longer than it was
+	if a.code != http.StatusOK || a.form().Get("menu") == held || strings.Contains(a.page, "no room") {
+		t.Fatalf("a move in a full menu: %d", a.code)
+	}
+	a.press("section")
+	if a.code != http.StatusUnprocessableEntity || !strings.Contains(a.page, "no room") {
+		t.Errorf("one more section in a full menu: %d", a.code)
+	}
+	a.press("save")
+	if a.code != http.StatusUnprocessableEntity || !strings.Contains(a.page, "no room") || s.Settings.Menu.Lines[0].Section != "home" {
+		t.Errorf("a save of more than 60,000 bytes: %d", a.code)
+	}
+	a.press("open:own-2")
+	a.press("out:own-2")
+	a.press("save")
+	if a.code != http.StatusSeeOther || len(s.Settings.Menu.Lines) != 1 {
+		t.Errorf("after one is taken out: %d, %d lines", a.code, len(s.Settings.Menu.Lines))
+	}
+}
+
+// A menu that is sent by hand is refused when the editor couldn't hold it: JSON writes each < in
+// six bytes, and what is sent needn't.
+func TestAMenuThatGrowsAsItIsRead(t *testing.T) {
+	s := open(t)
+	form := s.edit().form()
+	form.Set("menu", `{"lines":[{"section":"own-1","names":{"en":"`+strings.Repeat("<", 20_000)+`"}}]}`)
+	form.Set("do", "section")
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusBadRequest {
+		t.Errorf("%d", w.Code)
+	}
+}
+
+// A new section's key is nobody else's, nor is a page's label a section's.
+func TestASectionsOwnKey(t *testing.T) {
+	db, cfg := database(t), &toys.Settings{}
+	n := nav.New(db, handlers.NewTable(toys.Routes), []nav.Entry{nav.Section(adminsKey)}, cfg,
+		func(context.Context) string { return "mona" }, nav.Endpoints{Bookmark: toys.MenuBookmark(), Visit: toys.MenuVisit()})
+	if got := n.Section(saved.Menu{Lines: []saved.Line{{Section: "own-2"}}}); got != "own-3" {
+		t.Errorf("the next section is %s, want own-3", got)
+	}
+	s := open(t)
+	s.Settings.Menu = saved.Menu{Lines: []saved.Line{{Section: "orders.list", Lines: []saved.Line{{Page: "home"}}}}}
+	if got := drawn(s.get("/shop/")); !strings.HasPrefix(got, "[orders.list]") {
+		t.Errorf("a section with a page's key has its label:\n%s", got)
 	}
 }
 

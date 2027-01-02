@@ -39,7 +39,7 @@ func TestText(t *testing.T) {
 		"too deep":                deep(17),
 		"too deep, and empty":     strings.Replace(deep(17), `"lines":[{"page":"home"}]`, `"icon":"sun"`, 1),
 		"too many lines":          many(501),
-		"too long":                `{"lines":[{"section":"a","names":{"en":"` + strings.Repeat("x", 60_000) + `"}}]}`,
+		"too long":                `{"lines":[{"section":"a","names":{"en":"` + strings.Repeat("x", 64_000) + `"}}]}`,
 		"twice":                   `{"lines":[{"page":"a"},{"section":"b","lines":[{"page":"a"}]}]}`,
 	} {
 		kept := m
