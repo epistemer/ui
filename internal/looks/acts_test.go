@@ -213,6 +213,10 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 		return document(th, "New maker", components.Form(bound("Add", "/sent/maker"), note())).Render(r.Context(), w)
 	})
 	slow("POST /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
+		if r.FormValue("note") == "Break" {
+			http.Error(w, "broken", http.StatusInternalServerError)
+			return nil
+		}
 		return components.Reply(w, r).Success(say("Added")).Choose(7, makerNames{}).Go(ui.URL("/sent/after"))
 	})
 	slow("POST /sent/ship", func(w http.ResponseWriter, r *http.Request) error {
