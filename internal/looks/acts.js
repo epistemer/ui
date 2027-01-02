@@ -541,6 +541,14 @@ async function waitAct() {
 		want(signs() === sign, `${what} shows ${signs()}, want ${sign}`);
 	};
 	const gone = (what) => until(() => !signs(), `${what}: its sign goes`);
+	// reaches waits until the server has been asked n times for of.
+	const reaches = async (of, n) => {
+		for (let i = 0; i < 200; i++) {
+			if ((await count(of)) >= n) return;
+			await pause(20);
+		}
+		throw new Error(`${of}: ${await count(of)} requests, want ${n}; the page is ${frame.contentWindow.location}, shows ${signs() || "nothing"}, and says ${find("#ui-toasts")?.textContent}`);
+	};
 	await on("/wait/page");
 
 	// A page that htmx brings, and back from it.
@@ -595,15 +603,16 @@ async function waitAct() {
 	want([...seen].join() === "", `a table that loads shows ${[...seen]}`);
 
 	// An export's answer is a file, and the page stays.
+	await pause(100); // settled, as above
 	await shows("an export", "Export", () => find(".ui-table-export .ui-button").click());
-	while (!(await count("GET /wait/file"))) await pause(20);
+	await reaches("POST /wait/export", 1);
+	await reaches("GET /wait/file", 1);
 	await pause(500);
 	want(!signs(), `the page shows ${signs()} for an export's file`);
 
 	// An action that leads to another page waits until that one is there.
 	await shows("an action that leads on", "Leave", () => find('[formaction="/wait/leave"]').click());
-	const pages = await count("GET /wait/after");
-	while ((await count("GET /wait/after")) === pages) await pause(20);
+	await reaches("GET /wait/after", 2);
 	await pause(200);
 	want(signs() === "Leave", `while the next page is on its way: ${signs() || "nothing"}, want Leave`);
 	await on("/wait/after");
