@@ -13,7 +13,7 @@ globalThis.navigation = { addEventListener: (type, f) => (left[type] = f) };
 globalThis.addEventListener = (type, f) => (left[type] = f);
 const form = el("form", { method: "post", action: "/toys" }), action = el("button", {}), file = el("button", {});
 document.body.append(form, action, el("div", { class: "ui-table-export" }, file));
-const press = (more = {}) => { const e = new Event("submit", { bubbles: true, ...more }); form.dispatchEvent(e); return e.defaultPrevented ? "no" : "sent"; };
+const press = (more = {}) => { const e = new Event("submit", { bubbles: true, ...more }); form.dispatchEvent(e); left.submit(e); return e.defaultPrevented ? "no" : "sent"; };
 const post = (more) => { const was = press(more); tick(); return was; };
 let told = 0;
 document.addEventListener("htmx:beforeRequest", () => told++);
@@ -25,7 +25,8 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 	for name, tc := range map[string]struct{ run, want string }{
 		"a form":                          {`post() + " " + post()`, "sent no"},
 		"a form, at once":                 {`press() + " " + press()`, "sent no"},
-		"a form for this tab":             {`form.setAttribute("target", "_SELF"); post({ submitter: el("button", { formtarget: "" }) }) + " " + post()`, "sent no"},
+		"a form for this tab":             {`form.setAttribute("target", "_SELF"); post() + " " + post()`, "sent no"},
+		"a button for this tab":           {`form.setAttribute("target", "_blank"); const submitter = el("button", { formtarget: "" }); post({ submitter }) + " " + post({ submitter })`, "sent no"},
 		"a form, when the page stayed":    {`post(); clock = 10_001; post()`, "sent"},
 		"a form, and the person stops":    {`post(); left.navigateerror(); tick(); post()`, "sent"},
 		"a form after a file came":        {`globalThis.clearTimeout = () => (later.length = 0); post(); left.navigateerror(); left.navigate(); tick(); post()`, "no"},
@@ -34,6 +35,8 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 		"a button with a method":          {`form.setAttribute("method", "get"); const submitter = el("button", { formmethod: "post" }); post({ submitter }) + " " + post({ submitter })`, "sent no"},
 		"a form for another tab":          {`form.setAttribute("target", "_blank"); post() + " " + post()`, "sent sent"},
 		"a form that an app's script has": {`document.addEventListener("submit", (e) => { if (!globalThis.proved) e.preventDefault(); }); const first = post(); globalThis.proved = true; first + " " + post()`, "no sent"},
+		"and that it sends at once":       {`let sent = ""; document.addEventListener("submit", (e) => { if (e.again) return; e.preventDefault(); sent = press({ again: true }); }); post() + " " + sent`, "no sent"},
+		"and that another listener has":   {`const ui = left.submit; left.submit = (e) => { ui(e); if (!globalThis.proved) e.preventDefault(); }; const first = post(); globalThis.proved = true; first + " " + post()`, "no sent"},
 		"an action":                       {`answer(action, ""); ask(action)`, "sent"},
 		"an action that leads on":         {`answer(action, "HX-Redirect"); ask(action) + " " + told`, "no 0"},
 		"an action that loads the page":   {`answer(action, "HX-Refresh", false, "true"); ask(action)`, "no"},

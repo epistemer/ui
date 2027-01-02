@@ -11,16 +11,16 @@ const most = 10_000; // ms
 const hold = (el) => held.set(el, performance.now() + most);
 const waits = (el) => performance.now() < held.get(el); // never, for one that isn't held
 
-// The last to hear it, so that whoever takes the submit has: htmx, or a question
-// asked first. The attributes are read, since a control named "method" hides a
+// On the window, the last to hear it, so that whoever takes the submit has: htmx, a
+// question asked first, or an app's own script, which may send the form again at once. The attributes are read, since a control named "method" hides a
 // form's property.
-document.addEventListener("submit", (e) => {
+window.addEventListener("submit", (e) => {
 	const form = e.target;
 	const of = (name) => (e.submitter?.getAttribute("form" + name) ?? form.getAttribute(name))?.toLowerCase();
 	if (e.defaultPrevented || of("method") !== "post" || (of("target") || "_self") !== "_self") return;
 	if (waits(form)) return e.preventDefault();
-	// At once: a browser may have the next press ready before any timer. An app's own
-	// script may take this one yet, and then it isn't held.
+	// At once: a browser may have the next press ready before any timer. Another listener
+	// of the window may take this one yet, and then it isn't held.
 	hold(form);
 	setTimeout(() => e.defaultPrevented && held.delete(form), 0);
 });

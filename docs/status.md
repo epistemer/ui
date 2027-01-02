@@ -35,12 +35,16 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     The unit test ran the timers after each press, so it never had two in a row.
   - *An `HX-Refresh: false` held the button,* though htmx doesn't load the page for it. The test
     gave the header a value that no server sends.
+  Its second look found that the mend of the quick presses went too far: an app's own script that takes a
+  submit, and sends the form again at once, lost it, since ui heard the submit first and let go a task
+  later. ui listens on the window now, after every listener of the page. The tests had such a
+  script, and not one that is that quick.
 - **One more, found by the test of A40 in Chrome:** after a file was downloaded, an action that
   leads on wasn't held. For the browser the file's page is still to come, so the next page that it loads
   first fails the old one (`navigateerror`), which reads like somebody pressing Stop. Each
   test began on a page where nothing had been downloaded. What is held is let go a task later now, and
   not when another page is why.
-- **The script's budget:** 36,649 of 36,864 bytes.
+- **The script's budget:** 36,652 of 36,864 bytes.
 - **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
 
 ## 2027-01-02: a menu that admins arrange (A38)

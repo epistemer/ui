@@ -164,7 +164,7 @@ func TestForm(t *testing.T) {
 		at := templ.Attributes{"hx-post": "/elsewhere", "hx-target": "#other", "hx-delete": "/toys/1",
 			"data-hx-post": "/elsewhere", "data-hx-target": "#other", "data-hx-swap": "none"}
 		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(at)), "/elsewhere", "/toys/1")
-		at["hx-sync"], at["data-hx-sync"], at["data-hx-disinherit"] = "#other", "#other", "#other"
+		at["hx-sync"], at["data-hx-sync"], at["hx-disinherit"], at["data-hx-disinherit"] = "#other", "#other", "#other", "#other"
 		got = rendered(t, refusing(), Form(saveToy.To(post), nameForm()).InDialog(true).Attrs(at))
 		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
 		lacks(t, got, "/elsewhere", "#other", "data-hx-")
