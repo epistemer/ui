@@ -198,7 +198,7 @@ async function arrange() {
 	await until(() => !frame.contentWindow.stays, "the page after a save");
 	await on("/shop/menu");
 	want(entries("Every day") === "Orders", `the new section holds ${entries("Every day")}`);
-	want([...doc().querySelectorAll(".ui-toast")].some((t) => t.textContent.includes("was saved")), "nothing says that it was saved");
+	await until(() => doc().querySelector("#ui-toasts").textContent.includes("The side menu was saved"), "the page says that it was saved");
 }
 
 if (location.pathname === "/acts")
