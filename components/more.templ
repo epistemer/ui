@@ -42,7 +42,7 @@ templ rowForm(id string, action templ.SafeURL) {
 
 templ rowFormButtons(id string) {
 	<span class="ui-row-form-buttons" data-ui-row-form={ id }>
-		@elements.Button().Submit().Size(elements.Small).Busy().Attrs(templ.Attributes{"form": id, "id": id + "-save"}) {
+		@elements.Button().Submit().Size(elements.Small).Attrs(templ.Attributes{"form": id, "id": id + "-save"}) {
 			@icons.Check()
 			{ rowSave.T(ctx) }
 		}

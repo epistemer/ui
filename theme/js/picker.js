@@ -18,10 +18,11 @@ const isStep = (html) => /class="ui-auth-body\b/.test(html); // the class, and n
 const selected = wanted + ", " + wantedStep;
 
 let count = 0;
+const opened = new WeakSet(); // whose dialog is there, or on its way
 
 function open(button, box, event) {
-	if (button.getAttribute("aria-busy") === "true") return;
-	button.setAttribute("aria-busy", "true");
+	if (opened.has(button)) return;
+	opened.add(button);
 	const n = ++count;
 	const make = (tag, attrs, ...children) => {
 		const el = document.createElement(tag);
@@ -58,7 +59,7 @@ function open(button, box, event) {
 
 	const close = () => (dialog.open ? dialog.close() : gone());
 	const gone = () => {
-		button.removeAttribute("aria-busy");
+		opened.delete(button);
 		dialog.remove();
 	};
 	dialog.addEventListener("close", gone);
@@ -174,7 +175,7 @@ function open(button, box, event) {
 			return;
 		}
 		next = said;
-		load(said, step);
+		load(said, step, dialog.open ? undefined : event); // the plus waits until something shows
 	});
 	dialog.addEventListener("ui-choose", (e) => {
 		const { id, name } = e.detail;

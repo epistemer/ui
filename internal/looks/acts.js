@@ -533,7 +533,7 @@ async function waitAct() {
 	const on = (path) => until(() => frame.contentWindow.location.pathname === path && doc().readyState === "complete" && root().hasAttribute("data-ui-ready"), `the page ${path}`);
 	const bar = () => frame.contentWindow.getComputedStyle(root(), "::before");
 	const ringed = (b) => frame.contentWindow.getComputedStyle(b, "::after").animationName === "ui-spin";
-	const signs = () => [root().hasAttribute("data-ui-loading") && "bar", ...[...doc().querySelectorAll(".ui-button")].filter(ringed).map((b) => b.textContent.trim())].filter(Boolean).join(", ");
+	const signs = () => [root().hasAttribute("data-ui-loading") && "bar", ...[...doc().querySelectorAll(".ui-button")].filter(ringed).map((b) => b.textContent.trim() || b.getAttribute("aria-label"))].filter(Boolean).join(", ");
 	// shows presses, and wants nothing at first and then this one sign.
 	const shows = async (what, sign, press) => {
 		const before = performance.now();
@@ -589,6 +589,19 @@ async function waitAct() {
 	await gone("a menu's dialog");
 	find("#ui-action-dialog").close();
 
+	// A picker's plus, whose page leads to another one before its dialog is there.
+	const plus = find("[data-ui-picker-add]");
+	await shows("a picker's plus", "Add Maker", () => plus.click());
+	await reaches("GET /wait/code", 1);
+	await pause(500);
+	want(signs() === "Add Maker", `a picker's plus on its way to another page shows ${signs() || "nothing"}`);
+	plus.click();
+	await until(() => find(".ui-picker-dialog[open]"), "the picker's dialog opens");
+	await gone("a picker's plus");
+	await pause(300);
+	want((await count("GET /wait/maker")) === 1 && doc().querySelectorAll(".ui-picker-dialog").length === 1, `two presses on a picker's plus opened ${doc().querySelectorAll(".ui-picker-dialog").length} dialogs with ${await count("GET /wait/maker")} requests`);
+	find(".ui-picker-dialog").close();
+
 	// An action, and one that fails.
 	await shows("an action", "Ship", () => find('[formaction="/wait/ship"]').click());
 	await gone("an action");
@@ -600,6 +613,7 @@ async function waitAct() {
 	const seen = new Set();
 	const results = () => find(".ui-table-results").getAttribute("aria-busy");
 	find(".ui-table-results th a").click();
+	want(results() === "true", "a table that loads doesn't dim");
 	while (results()) {
 		seen.add(signs());
 		await pause(20);

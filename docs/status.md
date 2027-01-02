@@ -12,13 +12,25 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Decided by Claude while building:** a button isn't made `aria-disabled`, as the trial had it, since a second
   press is dropped anyway and `aria-busy` says enough; an icon-only button has the ring in place
   of its icon, so it keeps its width; the plus of a picker has the ring too; a link that looks like
-  a button and leads to a page has the bar; behind a `Busy` button the wait has no end of its own, as before.
+  a button and leads to a page has the bar; behind a `Busy` button the
+  wait has no end of its own, where the browser says that the person stopped it.
 - **How it is checked:** `TestActs` has a server that takes 1.5 seconds, and goes through a page that
   htmx brings, back to one, a dialog from a button and from a menu, its form, an action, one that
   fails, one that leads on, an export, a table, and a page and a form that the browser loads. Each
   shows nothing at once, then its one sign, then nothing. `TestAWaitShows` has the rest.
+- **The other model family read it** and found four faults that hold a merge, all true:
+  - *The plus of a picker could open two dialogs.* The picker kept its own lock in `aria-busy`, which
+    the script takes away with the ring. Nobody looked at who else writes that attribute. The lock
+    is the picker's own now, and the ring stays until something shows.
+  - *Behind `Busy`, a form could be locked for good* in a browser without the Navigation API, since nothing
+    says there that the person pressed Stop. It has the 10 seconds there, and a row's Save isn't `Busy` any more.
+  - *A press on something else had the sign of the press before it.* A page load took over any wait that
+    was there. Only one that a submit or an answer leads to does now.
+  - *A press before the page's last picture lost its sign,* with the first `pageshow` (A39 has the same mend).
+  And two smaller ones: a question was asked again of a button that waits, and a row's action had no
+  sign while its table dimmed. The tests had each part by itself, and not one after another.
 - **Not looked at:** Firefox, Safari, and a screen reader.
-- **The script's budget:** 37,498 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **The script's budget:** 37,718 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
 
 ## 2027-01-02: two presses are one request (A39)
@@ -57,12 +69,14 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   submit, and sends the form again at once, lost it, since ui heard the submit first and let go a task
   later. ui listens on the window now, after every listener of the page. The tests had such a
   script, and not one that is that quick.
+  The look at A40 found one more here: *a press before the page's last picture was let go*, since the
+  first `pageshow` comes only then. Only one from the back-forward cache counts now.
 - **One more, found by the test of A40 in Chrome:** after a file was downloaded, an action that
   leads on wasn't held. For the browser the file's page is still to come, so the next page that it loads
   first fails the old one (`navigateerror`), which reads like somebody pressing Stop. Each
   test began on a page where nothing had been downloaded. What is held is let go a task later now, and
   not when another page is why.
-- **The script's budget:** 36,652 of 36,864 bytes.
+- **The script's budget:** 36,675 of 36,864 bytes.
 - **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
 
 ## 2027-01-02: a menu that admins arrange (A38)

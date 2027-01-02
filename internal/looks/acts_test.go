@@ -289,11 +289,13 @@ func waits(th *theme.Theme, mux *http.ServeMux, serve server) {
 		if err != nil {
 			return err
 		}
+		f := note()
+		f.Number[int64]("maker").Label(say("Maker")).Remote(ui.URL("/makers/suggest"), makerNames{}).Add(ui.URL("/wait/maker"))
 		return page("Waits", r.URL.Path == "/wait/page",
 			elements.Link(ui.URL("/wait/after"), say("After")),
 			components.ActionButtons(items), components.ActionMenu(say("More"), actions.Resolve(r.Context(), dialog)),
 			components.TableOf(table).Page(st.Page(rows, n)),
-			components.Form(bound("Save", "/wait/save"), note()),
+			components.Form(bound("Save", "/wait/save"), f),
 		).Render(r.Context(), w)
 	}
 	serve("GET /wait/plain", first) // one whose links and forms the browser has
@@ -315,6 +317,10 @@ func waits(th *theme.Theme, mux *http.ServeMux, serve server) {
 	leave := func(to string) func(w http.ResponseWriter, r *http.Request) error {
 		return func(w http.ResponseWriter, r *http.Request) error { return components.Reply(w, r).Go(ui.URL(to)) }
 	}
+	slow("GET /wait/maker", leave("/wait/code"))
+	slow("GET /wait/code", func(w http.ResponseWriter, r *http.Request) error {
+		return bare(th, "Code", components.Form(bound("Check", "/wait/code"), note())).Render(r.Context(), w)
+	})
 	slow("POST /wait/ship", reply("Shipped"))
 	slow("POST /wait/break", broken)
 	slow("POST /wait/leave", leave("/wait/after"))

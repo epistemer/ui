@@ -99,7 +99,9 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 		"a button for this tab":           {`form.setAttribute("target", "_blank"); const by = el("button", { formtarget: "" }); post(form, by) + " " + post(form, by)`, "sent no"},
 		"a form, when the page stayed":    {`post(); pass(10_001); post()`, "sent"},
 		"a form, and the person stops":    {`post(); left.navigateerror(); pass(0); post()`, "sent"},
-		"a form, and back to the page":    {`post(); left.pageshow(); post()`, "sent"},
+		"a form, and back to the page":    {`post(); left.pageshow({ persisted: true }); post()`, "sent"},
+		"a form before the last picture":  {`post(); left.pageshow({ persisted: false }); post()`, "no"},
+		"a form, and then another page":   {`post(); goes(); pass(400); left.navigateerror(); goes(); pass(0); post()`, "sent"},
 		"a form after a file came":        {`post(); left.navigateerror(); goes(); pass(0); post()`, "no"},
 		"a search":                        {`form.setAttribute("method", "get"); post() + " " + post()`, "sent sent"},
 		"a button with a method":          {`form.setAttribute("method", "get"); const by = el("button", { formmethod: "post" }); post(form, by) + " " + post(form, by)`, "sent no"},
@@ -123,46 +125,68 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 
 func TestAWaitShows(t *testing.T) {
 	loading(t, map[string]struct{ run, want string }{
-		"a page, soon there":                  {`ask(link, "click", { boosted: true }); pass(299)`, "nothing"},
-		"a page":                              {`ask(link, "click", { boosted: true }); pass(300)`, "bar"},
-		"a page, for long":                    {`ask(link, "click", { boosted: true }); pass(1000)`, "bar Loading"},
-		"a page that is there":                {`ask(link, "click", { boosted: true }); pass(1000); answer(link)`, "nothing"},
-		"a page that came soon":               {`ask(link, "click", { boosted: true }); pass(200); answer(link); pass(1000)`, "nothing"},
-		"a menu's action":                     {`ask(item); pass(300)`, "bar"},
-		"an action's button":                  {`ask(action); pass(1000)`, "action Loading"},
-		"a button that opens a dialog":        {`ask(link); pass(300)`, "link"},
-		"the button of a form":                {`ask(form, "submit", { submitter: save }); pass(300)`, "save"},
-		"a form sent by a key":                {`ask(form, "submit"); pass(300)`, "bar"},
-		"a picker's plus":                     {`ask(body, "click", { target: body, from: action }); pass(300)`, "action"},
-		"what the page asks for":              {`ask(body, null); ask(item, "load"); ask(link, "revealed"); pass(1000)`, "nothing"},
-		"two at once":                         {`ask(link, "click", { boosted: true }); ask(item); pass(1000); answer(link) + ", then " + answer(item)`, "bar Loading, then nothing"},
-		"a page beside an action":             {`ask(action); ask(link, "click", { boosted: true }); pass(300) + ", then " + answer(action)`, "bar action, then bar"},
-		"a remote select":                     {`ask(box, "input"); pass(300)`, "nothing"},
-		"a table, which dims":                 {`results.setAttribute("aria-busy", "true"); ask(sort, "click", { target: results }); pass(300)`, "nothing"},
-		"a page while a table dims":           {`results.setAttribute("aria-busy", "true"); ask(link, "click", { boosted: true }); pass(300)`, "bar"},
-		"a filter's dialog, over it":          {`results.setAttribute("aria-busy", "true"); ask(apply, "click", { target: results }); pass(300)`, "apply"},
-		"back to a page":                      {`const ends = []; document.dispatchEvent(new Event("htmx:historyCacheMiss", { bubbles: true, detail: { xhr: { addEventListener: (_, f) => ends.push(f) } } })); const seen = pass(300); ends[0](); seen + ", then " + signs()`, "bar, then nothing"},
-		"an action that leads on":             {`ask(action); pass(400); const seen = answer(action, "HX-Redirect"); goes(); seen + ", " + pass(5000)`, "action, action Loading"},
-		"one that leads on soon":              {`ask(action); pass(200); answer(action, "HX-Redirect"); goes(); pass(99) + ", then " + pass(1)`, "nothing, then action"},
-		"and the page never comes":            {`ask(action); answer(action, "HX-Redirect"); goes(); pass(10_001)`, "nothing"},
-		"and the person stops":                {`ask(action); answer(action, "HX-Redirect"); goes(); pass(400); left.navigateerror(); pass(0); signs()`, "nothing"},
-		"and the person comes back":           {`ask(action); answer(action, "HX-Redirect"); goes(); pass(400); left.pageshow(); signs()`, "nothing"},
-		"after a file came":                   {`ask(action); pass(400); answer(action, "HX-Redirect"); left.navigateerror(); goes(); pass(100)`, "action"},
-		"an export's file":                    {`ask(csv); answer(csv, "HX-Redirect", "/toys.csv"); goes("https://a.test/toys.csv"); pass(400)`, "nothing"},
-		"a page after an export's file":       {`ask(csv); answer(csv, "HX-Redirect", "/toys.csv"); goes("https://a.test/toys.csv"); goes(); pass(400)`, "bar"},
-		"a page that the browser loads":       {`goes(); pass(300)`, "bar"},
-		"that turns out to be a file":         {`goes(); pass(10_001)`, "nothing"},
-		"a download":                          {`goes("https://a.test/file", { downloadRequest: "" }); pass(300)`, "nothing"},
-		"a place on this page":                {`goes("", { destination: { sameDocument: true, url: "https://a.test/toys#last" } }); pass(300)`, "nothing"},
-		"a mail":                              {`goes("mailto:a@a.test"); pass(300)`, "nothing"},
-		"a form that the browser sends":       {`post(form, save); goes(); pass(300)`, "save"},
-		"one that the browser was first with": {`const e = new Event("submit", { bubbles: true, submitter: save }); form.dispatchEvent(e); left.submit(e); goes(); pass(300)`, "save"},
-		"one written by hand":                 {`post(hand, own); goes(); pass(300)`, "bar"},
-		"one with a busy button":              {`post(long, sure); goes(); pass(60_000)`, "sure Loading"},
+		"a page, soon there":            {`ask(link, "click", { boosted: true }); pass(299)`, "nothing"},
+		"a page":                        {`ask(link, "click", { boosted: true }); pass(300)`, "bar"},
+		"a page, for long":              {`ask(link, "click", { boosted: true }); pass(1000)`, "bar Loading"},
+		"a page that is there":          {`ask(link, "click", { boosted: true }); pass(1000); answer(link)`, "nothing"},
+		"a page that came soon":         {`ask(link, "click", { boosted: true }); pass(200); answer(link); pass(1000)`, "nothing"},
+		"a menu's action":               {`ask(item); pass(300)`, "bar"},
+		"an action's button":            {`ask(action); pass(1000)`, "action Loading"},
+		"a button that opens a dialog":  {`ask(link); pass(300)`, "link"},
+		"the button of a form":          {`ask(form, "submit", { submitter: save }); pass(300)`, "save"},
+		"a form sent by a key":          {`ask(form, "submit"); pass(300)`, "bar"},
+		"a picker's plus":               {`ask(body, "click", { target: body, from: action }); pass(300)`, "action"},
+		"what the page asks for":        {`ask(body, null); ask(item, "load"); ask(link, "revealed"); pass(1000)`, "nothing"},
+		"two at once":                   {`ask(link, "click", { boosted: true }); ask(item); pass(1000); answer(link) + ", then " + answer(item)`, "bar Loading, then nothing"},
+		"a page beside an action":       {`ask(action); ask(link, "click", { boosted: true }); pass(300) + ", then " + answer(action)`, "bar action, then bar"},
+		"a remote select":               {`ask(box, "input"); pass(300)`, "nothing"},
+		"a table, which dims":           {`results.setAttribute("aria-busy", "true"); ask(sort, "click", { target: results }); pass(300)`, "nothing"},
+		"a page while a table dims":     {`results.setAttribute("aria-busy", "true"); ask(link, "click", { boosted: true }); pass(300)`, "bar"},
+		"a filter's dialog, over it":    {`results.setAttribute("aria-busy", "true"); ask(apply, "click", { target: results }); pass(300)`, "apply"},
+		"a row's action, over it":       {`results.setAttribute("aria-busy", "true"); ask(csv, "click", { target: csv }); pass(300)`, "csv"},
+		"back to a page":                {`const ends = []; document.dispatchEvent(new Event("htmx:historyCacheMiss", { bubbles: true, detail: { xhr: { addEventListener: (_, f) => ends.push(f) } } })); const seen = pass(300); ends[0](); seen + ", then " + signs()`, "bar, then nothing"},
+		"back, which an app has":        {`document.dispatchEvent(new Event("htmx:historyCacheMiss", { bubbles: true, defaultPrevented: true, detail: { xhr: { addEventListener: () => {} } } })); pass(300)`, "nothing"},
+		"an action that leads on":       {`ask(action); pass(400); const seen = answer(action, "HX-Redirect"); goes(); seen + ", " + pass(5000)`, "action, action Loading"},
+		"one that leads on soon":        {`ask(action); pass(200); answer(action, "HX-Redirect"); goes(); pass(99) + ", then " + pass(1)`, "nothing, then action"},
+		"and the page never comes":      {`ask(action); answer(action, "HX-Redirect"); goes(); pass(10_001)`, "nothing"},
+		"and the person stops":          {`ask(action); answer(action, "HX-Redirect"); goes(); pass(400); left.navigateerror(); pass(0); signs()`, "nothing"},
+		"and the person comes back":     {`ask(action); answer(action, "HX-Redirect"); goes(); pass(400); left.pageshow({ persisted: true }); signs()`, "nothing"},
+		"after a file came":             {`ask(action); pass(400); answer(action, "HX-Redirect"); left.navigateerror(); goes(); pass(100)`, "action"},
+		"an export's file":              {`ask(csv); answer(csv, "HX-Redirect", "/toys.csv"); goes("https://a.test/toys.csv"); pass(400)`, "nothing"},
+		"a page after an export's file": {`ask(csv); answer(csv, "HX-Redirect", "/toys.csv"); goes("https://a.test/toys.csv"); goes(); pass(400)`, "bar"},
+		"a page that the browser loads": {`goes(); pass(300)`, "bar"},
+		"that turns out to be a file":   {`goes(); pass(10_001)`, "nothing"},
+		"a download":                    {`goes("https://a.test/file", { downloadRequest: "" }); pass(300)`, "nothing"},
+		"a place on this page":          {`goes("", { destination: { sameDocument: true, url: "https://a.test/toys#last" } }); pass(300)`, "nothing"},
+		"a mail":                        {`goes("mailto:a@a.test"); pass(300)`, "nothing"},
+		"a form that the browser sends": {`post(form, save); goes(); pass(300)`, "save"},
+		"one written by hand":           {`post(hand, own); goes(); pass(300)`, "bar"},
+		"one with a busy button":        {`post(long, sure); goes(); pass(60_000)`, "sure Loading"},
+		"another page after all":        {`post(form, save); goes(); pass(400); left.navigateerror(); goes(); pass(299) + ", then " + pass(1)`, "nothing, then bar"},
+		"and after one that led on":     {`ask(action); pass(400); answer(action, "HX-Redirect"); goes(); pass(400); left.navigateerror(); goes(); pass(299) + ", then " + pass(1)`, "nothing, then bar"},
+		"one by hand after a form":      {`post(form, save); pass(400); post(hand, own); goes(); pass(299) + ", then " + pass(1)`, "nothing, then bar"},
+		"an action in place of a form":  {`post(form, save); pass(400); ask(action); answer(action, "HX-Redirect"); pass(400)`, "action"},
+		"before the last picture":       {`post(form, save); pass(400); left.pageshow({ persisted: false }); signs()`, "save"},
 	})
 }
 
-// A browser that can't say when it loads a page: ui's own buttons still wait.
+// A browser that can't say when it loads a page, or when the person stops it: ui's own
+// buttons still wait, and a busy one is free again in the end.
 func TestAWaitShowsWithoutNavigation(t *testing.T) {
-	page(t, "../../theme/js/loading.js", loadingPage+`; globalThis.navigation = undefined;`)(`post(form, save); pass(300)`, "save")
+	without := loadingPage + `; globalThis.navigation = undefined;`
+	page(t, "../../theme/js/loading.js", without)(`post(form, save); pass(300)`, "save")
+	page(t, "../../theme/js/loading.js", without)(`post(long, sure); pass(400) + ", then " + pass(10_000) + " " + post(long, sure)`, "sure, then nothing sent")
+}
+
+// A question isn't asked again of what was sent, and is on its way.
+func TestAQuestionIsAskedOnce(t *testing.T) {
+	run := page(t, "../../theme/js/confirm.js", `
+		const del = el("button", { "data-ui-confirm": "Delete it?" });
+		document.body.append(del);
+		document.getElementById = () => null;
+		let asked = 0;
+		globalThis.confirm = () => (asked++, false);
+		const click = () => person(del, "click").defaultPrevented;`)
+	run(`click() + " " + asked`, "true 1")
+	run(`del.setAttribute("data-ui-waits", ""); click() + " " + asked`, "true 1")
 }

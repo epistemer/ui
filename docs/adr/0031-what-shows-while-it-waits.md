@@ -35,6 +35,9 @@ the focus. htmx's own answer is a class on an element that each page has to plac
   more, htmx's swap of the body doesn't touch it, and the CSP has nothing to refuse. It lies under
   an open dialog, whose buttons have rings.
 - **`Busy` stays, for a form written by hand.** Its answer may be a file, which only its author knows.
+  Where the browser says when somebody presses Stop, its wait has no end of its own.
+- **A page load takes over a wait only if a submit or an answer leads to it.** Another press begins
+  anew, and what waited before is free.
 
 ## Consequences
 

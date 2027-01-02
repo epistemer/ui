@@ -60,12 +60,13 @@ const held = new Map();
 const hold = (el, ms) => held.set(el, performance.now() + ms);
 
 // The page that the browser is loading. Only the browser knows when an answer turns
-// out to be a file and the page stays, so this ends by itself: but not behind a Busy
-// button, where the app said that a page comes.
+// out to be a file and the page stays, so this ends by itself. But not where the app said
+// that a page comes (Busy), and the browser says when the person stops it.
 let page = null;
-function leave(button = page?.button, since = page?.since ?? performance.now()) {
+let coming = false; // a submit or an answer leads there, and not a press on something else
+function leave(button, since = performance.now(), ms = most) {
 	const before = page;
-	page = { button, since, end: wait(button, since), timer: button?.matches(busy) ? 0 : setTimeout(stay, most) };
+	page = { end: wait(button, since), timer: ms === most ? setTimeout(stay, ms) : 0 };
 	over(before);
 }
 function over(p) {
@@ -86,12 +87,17 @@ window.addEventListener("submit", (e) => {
 	if (e.defaultPrevented || of("method") === "dialog" || (of("target") || "_self") !== "_self") return;
 	if (performance.now() < held.get(form)) return e.preventDefault();
 	// At once: a browser may have the next press ready before any timer. Another listener
-	// of the window may take this one yet, and then it isn't held.
-	if (button?.matches(busy)) hold(form, Infinity);
-	else if (of("method") === "post") hold(form, most);
+	// of the window may take this one yet, and then none of it is so.
+	const ms = window.navigation && button?.matches(busy) ? Infinity : most;
+	if (of("method") === "post" || button?.matches(busy)) hold(form, ms);
+	coming = true;
+	if (button?.matches(ours)) leave(button, undefined, ms);
+	else stay();
 	setTimeout(() => {
-		if (e.defaultPrevented) held.delete(form);
-		else if (button?.matches(ours)) leave(button);
+		if (!e.defaultPrevented) return;
+		held.delete(form);
+		coming = false;
+		stay();
 	}, 0);
 });
 
@@ -108,7 +114,7 @@ document.addEventListener("htmx:beforeSend", (e) => {
 	// The link to a page isn't an action, also when it looks like a button.
 	const button = by.matches(".ui-button") && !(boosted && by.matches("a")) ? by : undefined;
 	// Behind an open dialog nobody sees the table dim.
-	if (target.closest("ui-table")?.querySelector('.ui-table-results[aria-busy="true"]') && !button?.closest("dialog")) return;
+	if (target.matches("ui-table, .ui-table-results") && !button?.closest("dialog")) return;
 	if (button?.matches(busy)) hold(elt, Infinity);
 	sent.set(xhr, { button, since: performance.now() });
 	const end = wait(button);
@@ -118,7 +124,7 @@ document.addEventListener("htmx:beforeSend", (e) => {
 	});
 });
 // Back and forward, which htmx has no target for.
-document.addEventListener("htmx:historyCacheMiss", (e) => e.detail.xhr.addEventListener("loadend", wait()));
+document.addEventListener("htmx:historyCacheMiss", (e) => e.defaultPrevented || e.detail.xhr.addEventListener("loadend", wait()));
 
 // An answer that leads to another page: the wait goes on until that page is there. An
 // export leads to its file, and the page stays. Where an answer stays in a picker's
@@ -134,6 +140,7 @@ document.addEventListener("htmx:beforeOnLoad", (e) => {
 	}
 	const { button, since } = sent.get(xhr) ?? {};
 	hold(elt, most);
+	coming = true;
 	leave(button, since);
 });
 
@@ -155,14 +162,18 @@ let stopped;
 window.navigation?.addEventListener("navigate", (e) => {
 	clearTimeout(stopped);
 	const { sameDocument, url } = e.destination;
-	if (!sameDocument && e.downloadRequest === null && /^https?:/.test(url) && url !== file) leave();
+	if (sameDocument || e.downloadRequest !== null || !/^https?:/.test(url) || url === file) return;
+	if (!coming) back(); // what was on its way isn't any more
+	if (!page) leave();
+	coming = false;
 });
 // The page stays, or is back: stopped by the person, or from the back-forward cache.
 // The browser says the first also of a page that another one takes the place of, which
 // it then tells at once, and of one that turned out to be a file long ago.
-const back = () => {
+function back() {
 	held.clear();
+	coming = false;
 	stay();
-};
+}
 window.navigation?.addEventListener("navigateerror", () => (stopped = setTimeout(back, 0)));
-window.addEventListener("pageshow", back);
+window.addEventListener("pageshow", (e) => e.persisted && back()); // not its first, which waits for the last picture
