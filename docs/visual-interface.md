@@ -452,6 +452,11 @@ const (
 func More() IconSpec    // ellipsis
 func Warning() IconSpec // triangle-alert
 
+// By Lucide's name, for an icon that somebody chooses while the app runs (A38).
+// A program that calls Named has every icon in it.
+func Named(name string) (IconSpec, bool)
+func Names() []string // without those that Lucide renamed, which Named knows
+
 func Labelled(icon templ.Component, text i18n.Ter) templ.Component
 ```
 

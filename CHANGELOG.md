@@ -20,6 +20,24 @@ All notable changes to this module. The format follows
   - A sign-in form, and a field for the current password, are filled in as before. A field's own
     `autocomplete`, given with `inputs.Field(c).Attrs`, wins over both.
 
+## [v0.17.0] - 2027-01-02
+
+### Added
+
+- **Admins arrange the side menu** (`nav/v0.2.0`, `nav/navschema/v0.2.0`; amendment A38,
+  [docs/nav-interface.md](docs/nav-interface.md) §5,
+  [ADR 0030](docs/adr/0030-a-menu-that-admins-arrange.md)): the order, sections of their own, up to 16
+  inside each other, with a name in each language, and icons. `nav.Arrange`, `nav.Page` and three routes of the
+  app that call `Show`, `Edit` and `Save`. It is kept in the setting `nav.menu`. A page that a
+  release brings is in a section called "New" until somebody places it.
+- `icons.Named(name)` and `icons.Names()`: an icon by its Lucide name, for one that is chosen while
+  the app runs. Only a program that calls `Named` has every icon in it.
+
+### Changed
+
+- `nav.Config` has one more method, `NavMenu() saved.Menu`. An app that takes its settings from
+  `navschema.Group()` gets it when it generates them again; another returns `saved.Menu{}`.
+
 ## [v0.16.0] - 2027-01-02
 
 ### Added

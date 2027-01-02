@@ -147,6 +147,9 @@ func TestNamingPairsExclusionsCollisionsAndKept(t *testing.T) {
 		if !fn.Mirror {
 			t.Errorf("%s should have Mirror=true", name)
 		}
+		if gone, err := toGoName(fn.Names[0]); err != nil || gone != name {
+			t.Errorf("Named calls %s %q", name, fn.Names)
+		}
 	}
 	for _, name := range []string{"ArrowLeft", "ArrowRight", "ArrowLeftRight", "ArrowRightLeft"} {
 		fn, ok := byName[name]
@@ -173,7 +176,7 @@ func TestNamingPairsExclusionsCollisionsAndKept(t *testing.T) {
 	}
 
 	// Identical aliases merged.
-	if fn, ok := byName["ArrowUp01"]; !ok || len(fn.LucideNames) != 2 {
+	if fn, ok := byName["ArrowUp01"]; !ok || len(fn.LucideNames) != 2 || len(fn.Names) != 2 {
 		t.Errorf("ArrowUp01 = %+v, want merged 2 aliases", fn)
 	}
 

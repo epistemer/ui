@@ -9,6 +9,7 @@ import (
 	"github.com/epistemer/cfgx"
 	"github.com/epistemer/cfgx/engine"
 	"github.com/epistemer/cfgx/store"
+	"github.com/epistemer/ui/nav/saved"
 	"github.com/spf13/cobra"
 )
 
@@ -17,12 +18,23 @@ var _ = engine.GeneratedV1
 
 // values holds every setting of the app.
 type values struct {
+	NavMenu      saved.Menu
 	NavBookmarks int
 	NavRecent    int
 	StorageStore string
 }
 
 var keys = [...]engine.Key[values]{
+	{
+		Path: "nav.menu", Env: "SHOP_NAV_MENU", Flag: "nav-menu",
+		Type: "menu", Desc: "The side menu as an admin arranged it; empty is the one that the app starts with", Mutable: true, Quote: true,
+		Set:    func(v *values, raw string) error { return engine.ParseText(raw, &v.NavMenu) },
+		IsSet:  func(v *values) bool { return engine.NonZero(v.NavMenu) },
+		Show:   func(v *values) any { return engine.ShowText(v.NavMenu) },
+		Format: func(v *values) (string, error) { return engine.FormatText(v.NavMenu) },
+		Kind:   "text",
+		Schema: `{"description":"The side menu as an admin arranged it; empty is the one that the app starts with","type":"string"}`,
+	},
 	{
 		Path: "nav.bookmarks", Env: "SHOP_NAV_BOOKMARKS", Flag: "nav-bookmarks",
 		Type: "int", Desc: "Most pages that one person can bookmark", Mutable: true, DefaultText: "20",
@@ -82,7 +94,7 @@ var app = engine.App[values]{
 		"Serve": keysServe,
 	},
 	OpenStore: store.Open,
-	StoreKey:  2,
+	StoreKey:  3,
 	StoreProfiles: map[string]bool{
 		"Serve": true,
 	},
@@ -99,11 +111,15 @@ type root struct {
 
 // Nav is the nav group: Side menu
 type Nav interface {
+	NavMenu() saved.Menu
 	NavBookmarks() int
 	NavRecent() int
 }
 
 type navGroup struct{ r *root }
+
+// NavMenu returns nav.menu: The side menu as an admin arranged it; empty is the one that the app starts with
+func (g *navGroup) NavMenu() saved.Menu { return g.r.cur.Load().NavMenu }
 
 // NavBookmarks returns nav.bookmarks: Most pages that one person can bookmark
 func (g *navGroup) NavBookmarks() int { return g.r.cur.Load().NavBookmarks }
@@ -128,6 +144,7 @@ type Key = store.Key
 
 // The settings.
 var (
+	KeyNavMenu      = store.NewKey("nav.menu")
 	KeyNavBookmarks = store.NewKey("nav.bookmarks")
 	KeyNavRecent    = store.NewKey("nav.recent")
 	KeyStorageStore = store.NewKey("storage.store")
@@ -139,21 +156,29 @@ var (
 // value, so the flag, env var, config file or default applies again.
 type Update struct{ e *engine.Edits[values] }
 
+// SetNavMenu sets nav.menu: The side menu as an admin arranged it; empty is the one that the app starts with
+func (u *Update) SetNavMenu(v saved.Menu) {
+	u.e.Set(0, func(c *values) { c.NavMenu = v })
+}
+
+// ResetNavMenu removes nav.menu's stored value.
+func (u *Update) ResetNavMenu() { u.e.Reset(0) }
+
 // SetNavBookmarks sets nav.bookmarks: Most pages that one person can bookmark
 func (u *Update) SetNavBookmarks(v int) {
-	u.e.Set(0, func(c *values) { c.NavBookmarks = v })
+	u.e.Set(1, func(c *values) { c.NavBookmarks = v })
 }
 
 // ResetNavBookmarks removes nav.bookmarks's stored value.
-func (u *Update) ResetNavBookmarks() { u.e.Reset(0) }
+func (u *Update) ResetNavBookmarks() { u.e.Reset(1) }
 
 // SetNavRecent sets nav.recent: Recently visited pages shown; 0 shows none
 func (u *Update) SetNavRecent(v int) {
-	u.e.Set(1, func(c *values) { c.NavRecent = v })
+	u.e.Set(2, func(c *values) { c.NavRecent = v })
 }
 
 // ResetNavRecent removes nav.recent's stored value.
-func (u *Update) ResetNavRecent() { u.e.Reset(1) }
+func (u *Update) ResetNavRecent() { u.e.Reset(2) }
 
 // Change lists the settings whose values a write changed, for OnChange.
 type Change struct{ keys []Key }
@@ -183,6 +208,7 @@ type Values struct {
 
 // NavValues holds the nav settings, for Test.
 type NavValues struct {
+	Menu      saved.Menu
 	Bookmarks int
 	Recent    int
 }
@@ -194,6 +220,7 @@ type StorageValues struct {
 
 // load copies v into tv.
 func (tv *Values) load(v *values) {
+	tv.Nav.Menu = v.NavMenu
 	tv.Nav.Bookmarks = v.NavBookmarks
 	tv.Nav.Recent = v.NavRecent
 	tv.Storage.Store = v.StorageStore
@@ -201,6 +228,7 @@ func (tv *Values) load(v *values) {
 
 // store copies tv into v.
 func (tv *Values) store(v *values) {
+	v.NavMenu = tv.Nav.Menu
 	v.NavBookmarks = tv.Nav.Bookmarks
 	v.NavRecent = tv.Nav.Recent
 	v.StorageStore = tv.Storage.Store
@@ -252,7 +280,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2}
+var keysServe = []int{0, 1, 2, 3}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}

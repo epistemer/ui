@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/handlerstest"
 	"github.com/epistemer/i18n"
@@ -24,6 +25,7 @@ import (
 	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/nav"
 	"github.com/epistemer/ui/nav/internal/toys"
+	"github.com/epistemer/ui/nav/saved"
 	"github.com/epistemer/ui/uitest"
 )
 
@@ -34,6 +36,8 @@ type shop struct {
 	db    *bolt.DB
 	tr    *i18n.Translator
 	guard *handlerstest.Guard
+	// arranged is an answer of the editor, for TestShots to look at.
+	arranged string
 }
 
 func database(t *testing.T) *bolt.DB {
@@ -544,7 +548,7 @@ func TestAGETWritesNothing(t *testing.T) {
 			t.Fatalf("GETs wrote:\n%s\nover\n%s", got, was)
 		}
 	}
-	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="staff.list">`) {
+	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="menu.edit">`) {
 		t.Error("the page doesn't say what to tell")
 	}
 	// Nor does a GET of the two routes that do write.
@@ -630,6 +634,18 @@ func TestNobody(t *testing.T) {
 	}
 }
 
+// pagesKey is a section's label with the key of a page.
+var (
+	pagesKey  = i18n.Key("orders.list", "Orders")
+	adminsKey = i18n.Key("own-1", "One")
+	deepKeys  = func() (keys []i18n.TKer) {
+		for i := range 17 {
+			keys = append(keys, i18n.Key(fmt.Sprintf("deep%d", i), "Deep"))
+		}
+		return keys
+	}()
+)
+
 func TestMistakesStopTheAppAtItsStart(t *testing.T) {
 	db, table, cfg := database(t), handlers.NewTable(toys.Routes), &toys.Settings{}
 	who := func(context.Context) string { return "mona" }
@@ -641,8 +657,19 @@ func TestMistakesStopTheAppAtItsStart(t *testing.T) {
 		do   func()
 		says string
 	}{
-		"a page twice":            {menu(nav.To(toys.Orders()), nav.Section(toys.Sales, nav.To(toys.Orders()))), "orders.list is twice"},
-		"a section twice":         {menu(nav.Section(toys.Sales), nav.Section(toys.Sales)), "shop.menu.sales is twice"},
+		"a page twice":    {menu(nav.To(toys.Orders()), nav.Section(toys.Sales, nav.To(toys.Orders()))), "orders.list is twice"},
+		"a section twice": {menu(nav.Section(toys.Sales), nav.Section(toys.Sales)), "shop.menu.sales is twice"},
+		"a page's key":    {menu(nav.Section(pagesKey)), "orders.list is the key of a section"},
+		"more than an admin can arrange": {func() {
+			deep := nav.To(toys.Orders())
+			for _, key := range deepKeys {
+				deep = nav.Section(key, deep)
+			}
+			ends.Show, ends.Edit, ends.Save = toys.MenuShow(), toys.MenuEdit(), toys.MenuSave()
+			nav.New(db, table, []nav.Entry{deep}, cfg, who, ends,
+				nav.Arrange(func(context.Context, saved.Menu) error { return nil }),
+				nav.Page(func(_ *http.Request, _ i18n.Ter, body templ.Component) templ.Component { return body }))
+		}, "more than the editor holds"},
 		"a page with a parameter": {menu(nav.To(toys.Toy(7))), "toys.view can't be in a menu"},
 		"a POST":                  {menu(nav.To(toys.MenuVisit())), "menu.visit can't be in a menu"},
 		"no page":                 {menu(nav.To(handlers.Link{})), "no label"},
