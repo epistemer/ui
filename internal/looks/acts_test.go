@@ -185,6 +185,9 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 			counts[r.Method+" "+r.URL.Path]++
 			mu.Unlock()
 			time.Sleep(wait)
+			if r.Context().Err() != nil { // aborted: there is nobody to answer
+				return nil
+			}
 			return answer(w, r)
 		})
 	}
@@ -201,8 +204,16 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 		items := actions.Resolve(r.Context(),
 			bound("Ship", "/sent/ship"), bound("Break", "/sent/break"), bound("Leave", "/sent/leave"),
 			actions.New(say("Reassign")).Dialog().To(ui.URL("/sent/reassign")))
+		f := note()
+		f.Number[int64]("maker").Label(say("Maker")).Remote(ui.URL("/makers/suggest"), makerNames{}).Add(ui.URL("/sent/maker"))
 		return layout.Document(say("Presses")).Head(th.Head()).Render(templ.WithChildren(r.Context(),
-			shell(templ.Join(components.ActionButtons(items), components.Form(bound("Save", "/sent/save"), note())))), w)
+			shell(templ.Join(components.ActionButtons(items), components.Form(bound("Save", "/sent/save"), f)))), w)
+	})
+	slow("GET /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
+		return document(th, "New maker", components.Form(bound("Add", "/sent/maker"), note())).Render(r.Context(), w)
+	})
+	slow("POST /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
+		return components.Reply(w, r).Success(say("Added")).Choose(7, makerNames{}).Go(ui.URL("/sent/after"))
 	})
 	slow("POST /sent/ship", func(w http.ResponseWriter, r *http.Request) error {
 		return components.Reply(w, r).Success(say("Shipped")).Else(ui.URL("/sent/page"))

@@ -215,13 +215,8 @@ async function pickerAct() {
 	// Saved: chosen, and the order is as it was.
 	d = await opened();
 	type(name(), "Bear Works");
-	const saves = () => performance.getEntriesByType("resource").filter((e) => new URL(e.name).pathname === "/makers").length;
-	const before = saves();
-	save();
 	save();
 	await gone("the add form closes once it is saved");
-	await new Promise((r) => setTimeout(r, 300));
-	want(saves() === before + 1, `two presses on the add form's Save sent ${saves() - before} requests`);
 	want(holds() === "7 Bear Works (7)", `the picker holds ${holds()}, want the new maker as the list names it`);
 	want(form.querySelector('[name="note"]').value === "Before noon", "the order lost its note");
 	want(box.contains(document.activeElement), "the focus isn't at the picker");
@@ -474,6 +469,12 @@ async function sentAct() {
 	await twice(find('#ui-action-dialog .ui-form [type="submit"]'));
 	want((await count("POST /sent/reassign")) === 1, `two presses on a dialog's form sent ${await count("POST /sent/reassign")} requests`);
 	want(!find("#ui-action-dialog").open, "the dialog stays open after its answer");
+
+	// So is the form that a picker opens.
+	find("[data-ui-picker-add]").click();
+	await twice(await until(() => find('.ui-picker-dialog[open] .ui-form [type="submit"]'), "the picker's add form opens"));
+	want((await count("POST /sent/maker")) === 1, `two presses on a picker's add form sent ${await count("POST /sent/maker")} requests`);
+	want(!find(".ui-picker-dialog"), "the picker's dialog stays open after its answer");
 
 	// An action that leads to another page: the second press comes while that one
 	// is on its way.
