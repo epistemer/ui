@@ -1,5 +1,5 @@
 // Package saved is the side menu as a setting keeps it, once an admin has
-// arranged it (nav-interface.md §6). It imports nothing of ui, so an app's
+// arranged it (nav-interface.md §5). It imports nothing of ui, so an app's
 // settings package stays light.
 package saved
 
