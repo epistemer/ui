@@ -133,7 +133,7 @@ function measure(doc, rtl, wide) {
 	const held = [...shell.children].flatMap((el) => (el.matches(".ui-app-bar-end") ? [...el.children] : [el])).filter(seen);
 	for (const [n, el] of held.entries()) {
 		const r = el.getBoundingClientRect();
-		if (r.left < -1 || r.right > root.clientWidth + 1) fault(`${name(el)} stands out of the bar`, "");
+		if (r.left < bar.left - 1 || r.right > bar.right + 1) fault(`${name(el)} stands out of the bar`, "");
 		for (const other of held.slice(n + 1)) {
 			const o = other.getBoundingClientRect();
 			if (r.right > o.left + 1 && r.left < o.right - 1) fault(`${name(el)} lies over ${name(other)} in the bar`, "");
