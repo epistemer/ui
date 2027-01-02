@@ -411,9 +411,121 @@ async function menuAct() {
 	want(name.height >= 24 && name.width > 200, `a section's name is ${name.width} by ${name.height} to a finger`);
 }
 
+// Two presses are one request, until the answer is there.
+async function sentAct() {
+	const frame = document.querySelector("iframe");
+	const doc = () => frame.contentDocument;
+	const find = (s) => doc().querySelector(s);
+	const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+	const count = async (of) => Number(await (await fetch(`/sent/count?of=${encodeURIComponent(of)}`, { cache: "no-store" })).text());
+	const on = (path) => until(() => frame.contentWindow.location.pathname === path && doc().readyState === "complete" && doc().documentElement.hasAttribute("data-ui-ready"), `the page ${path}`);
+	const fresh = async () => {
+		frame.contentWindow.stays = true;
+		frame.contentWindow.location.assign("/sent/page");
+		await until(() => !frame.contentWindow.stays, "the page anew");
+		await on("/sent/page");
+	};
+	// twice presses el, and again while the answer is on its way. It waits for as
+	// long as a second request would take after the first.
+	const twice = async (el) => {
+		el.click();
+		await pause(100);
+		el.click();
+		await pause(900);
+	};
+	await on("/sent/page");
+	const ship = find('[formaction="/sent/ship"]'), broken = find('[formaction="/sent/break"]');
+
+	await twice(ship);
+	want((await count("POST /sent/ship")) === 1, `two presses on an action sent ${await count("POST /sent/ship")} requests`);
+	ship.click();
+	await pause(600);
+	want((await count("POST /sent/ship")) === 2, `a press after the answer: ${await count("POST /sent/ship")} requests in all, want 2`);
+
+	// Refused or aborted, it can be pressed again.
+	await twice(broken);
+	want((await count("POST /sent/break")) === 1, `two presses on an action that fails sent ${await count("POST /sent/break")} requests`);
+	broken.click();
+	await pause(600);
+	want((await count("POST /sent/break")) === 2, `a press after a failure: ${await count("POST /sent/break")} requests in all, want 2`);
+	ship.click();
+	await pause(100);
+	frame.contentWindow.htmx.trigger(ship, "htmx:abort");
+	await pause(50);
+	ship.click();
+	await pause(600);
+	want((await count("POST /sent/ship")) === 4, `a press after an abort: ${await count("POST /sent/ship")} requests in all, want 4`);
+
+	// A dialog's form is asked for once, so what is typed in it stays.
+	const open = find('a[href="/sent/reassign"]');
+	open.click();
+	await pause(100);
+	open.click();
+	const note = await until(() => find('#ui-action-dialog[open] [name="note"]'), "the dialog opens");
+	type(note, "Before noon");
+	await pause(800);
+	want((await count("GET /sent/reassign")) === 1, `two presses on a dialog's action asked ${await count("GET /sent/reassign")} times`);
+	want(find('#ui-action-dialog [name="note"]')?.value === "Before noon", "a second answer took away what was typed in the dialog");
+	await twice(find('#ui-action-dialog .ui-form [type="submit"]'));
+	want((await count("POST /sent/reassign")) === 1, `two presses on a dialog's form sent ${await count("POST /sent/reassign")} requests`);
+	want(!find("#ui-action-dialog").open, "the dialog stays open after its answer");
+
+	// So is the form that a picker opens.
+	find("[data-ui-picker-add]").click();
+	const add = await until(() => find('.ui-picker-dialog[open] .ui-form [type="submit"]'), "the picker's add form opens");
+	await pause(100); // htmx settles what it put in, and would forget a request until then
+	type(find('.ui-picker-dialog [name="note"]'), "Break");
+	await twice(add);
+	want((await count("POST /sent/maker")) === 1, `two presses on a picker's add form that fails sent ${await count("POST /sent/maker")} requests`);
+	type(find('.ui-picker-dialog [name="note"]'), "Bear Works");
+	await twice(add);
+	want((await count("POST /sent/maker")) === 2, `two more on one that is saved: ${await count("POST /sent/maker")} requests in all, want 2`);
+	want(!find(".ui-picker-dialog"), "the picker's dialog stays open after its answer");
+
+	// An action that leads to another page: the second press comes while that one
+	// is on its way. A file came before: for the browser its page is still to come, and
+	// it says that it failed once there is another.
+	await fresh();
+	find('a[href="/sent/file"]').click();
+	while (!(await count("GET /sent/file"))) await pause(20);
+	await pause(600);
+	const leave = find('[formaction="/sent/leave"]');
+	leave.click();
+	while (!(await count("GET /sent/after"))) await pause(20);
+	leave.click();
+	await on("/sent/after");
+	await pause(600);
+	want((await count("POST /sent/leave")) === 1, `an action that leads to another page was sent ${await count("POST /sent/leave")} times`);
+
+	// A form that the browser sends itself.
+	await fresh();
+	const save = find('.ui-form [type="submit"]');
+	save.click();
+	await pause(100);
+	save.click();
+	await on("/sent/after");
+	want((await count("POST /sent/save")) === 1, `a page's form was sent ${await count("POST /sent/save")} times`);
+
+	// One that htmx sends, as on a boosted page, and that fails: the page stays.
+	frame.contentWindow.location.assign("/sent/boosted");
+	await on("/sent/boosted");
+	const refuse = find('.ui-form [type="submit"]');
+	await twice(refuse);
+	want((await count("POST /sent/refuse")) === 1, `a boosted page's form that fails was sent ${await count("POST /sent/refuse")} times`);
+	refuse.click();
+	await pause(600);
+	want((await count("POST /sent/refuse")) === 2, `a press after that: ${await count("POST /sent/refuse")} requests in all, want 2`);
+
+	// The page opened anew: its form can be sent again.
+	await fresh();
+	find('.ui-form [type="submit"]').click();
+	await on("/sent/after");
+	want((await count("POST /sent/save")) === 2, `a page's form, sent again: ${await count("POST /sent/save")} in all, want 2`);
+}
+
 // Only the page that the test opened has a result: one that it was led away to
 // has none, so that is a failure too.
-const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct, "/menu": menuAct }[location.pathname];
+const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct, "/menu": menuAct, "/sent": sentAct }[location.pathname];
 if (act)
 	act()
 		.then(() => want(!window.refused.length, `the page's CSP refused ${window.refused}`))

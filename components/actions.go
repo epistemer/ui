@@ -39,6 +39,10 @@ func requestAttrs(it actions.Item) templ.Attributes {
 	return a
 }
 
+// once has htmx drop a second press while the first one's answer is on its way.
+// Without it the second waits for the first to end, and is sent then.
+const once = "this:drop"
+
 // htmxAttrs are an item's request attributes, by its kind, and its
 // confirmation.
 func htmxAttrs(ctx context.Context, it actions.Item) templ.Attributes {
@@ -47,11 +51,13 @@ func htmxAttrs(ctx context.Context, it actions.Item) templ.Attributes {
 	case actions.Request:
 		a["hx-"+strings.ToLower(it.Method)] = string(it.URL)
 		a["hx-swap"] = "none"
+		a["hx-sync"] = once
 	case actions.Open:
 		a["hx-get"] = string(it.URL)
 		a["hx-target"] = "#" + actionDialogBodyID
 		a["hx-swap"] = "innerHTML"
 		a["hx-push-url"] = "false"
+		a["hx-sync"] = once
 	}
 	if it.Question != nil && it.Kind != actions.Open {
 		for k, v := range Confirm(ctx, it.Question) {

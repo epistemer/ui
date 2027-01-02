@@ -23,7 +23,87 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   found that the rule for it took in the fields of the search's dialog, which stands inside the search:
   a field there lost its place and its text once the focus left the dialog. The rule names the
   search's own input now, and `TestLooks` puts a field in that dialog.
-- **Next:** a look by the other model family, then the next release.
+- **Next:** it goes out with `v0.17.0` and `nav/v0.2.0`, which have A38, A39 and A41 too.
+
+## 2027-01-02: a saved login stays out of other people's fields (A41)
+
+- **Landed on a branch,** from `main`.
+- **The fault:** an app's page asks for a service's account and its key. Chrome filled in the
+  reader's own email and password for the app, and the save stored them as the service's. It
+  did so though the form said `autocomplete="off"`. A form for a new member, with a phone and
+  a password typed twice, got the reader's email as the phone and their password in the first field.
+- **How it got in:** the contract of the inputs (D6, 2026-11-22) says of a password field that
+  its value is never written and that a button reveals it. What a browser may write in it is in no
+  design, contract or review. An app that thought of it wrote the one word that the HTML standard has for
+  it, `off`, and browsers have not gone by that for passwords for years.
+- **Why nothing caught it:** the tests read HTML, where `off` looks right. The browser tests
+  start with an empty profile, and nobody has a login saved in one.
+- **What catches it now:** `TestASavedLoginStaysOut` saves a made-up login in a profile of its own and
+  opens four forms. The first two have to be filled in, so that an empty one means something.
+  Run on GitHub with each half of the mend taken out, it failed three times of three, on the form that the half is
+  for; with both it passed three of three.
+- **What Chrome 159 does,** seen with 27 forms: it goes by a password field and the nearest text field
+  before it, whatever they are called; `off` on the form or on each input changes nothing;
+  `new-password` on the password alone keeps both empty. A sign-in form with `new-password` isn't filled
+  in any more, so it can't be the word for every password. A form without a password field got
+  nothing.
+- **Decided by Claude:** no new name. What a form says already, `off` or `SameAs`, is enough to keep the
+  browser out.
+- **Not looked at:** other browsers, and other password managers. `new-password` is the standard's
+  word for it in each. Chrome may still offer to save the key that somebody types.
+- **The other model family read it** and found that `off` given as `templ.KV` or `*string` was on the
+  form and not on its passwords: the mend asked for a `string`, and templ writes three kinds of
+  it. It goes by what templ writes now, and the test has each. A field in `Before` was outside of it
+  too.
+- **Waiting on epistemer:** whether a password field is left alone unless it says that it is the
+  reader's own. A form that forgets `off` is filled in until then. That needs a new name, for a
+  sign-in form to say it.
+
+## 2027-01-02: two presses are one request (A39)
+
+- **Landed on a branch,** on top of A38.
+- **The fault:** somebody who presses an action twice sent it twice, the second as soon as the
+  first was answered. A dialog's action asked for its form twice, and the second answer put an empty
+  form over what was typed. Seen in Chrome, with answers that take a second.
+- **How it got in:** htmx's rule for an element that is pressed again while it waits is to keep
+  the last press and send it afterwards. The first draft of actions (D7) took htmx's rule without
+  saying so, in no design, contract or review. `Busy` (A11) came for a form that is sent twice, for a
+  button that an app writes by hand: nobody asked what the buttons do that ui draws itself, and
+  they never had it.
+- **Why nothing caught it:** every test presses once, and the test servers answer in a
+  millisecond, so there was no time for a second press. The Go tests compare the attributes
+  that are there, and none was wrong: one was missing.
+- **What catches it now:** `TestActs` has a server that takes 400 ms and counts. It presses each kind
+  twice: an action, one that fails, one that leads on, a dialog's action and its form, a picker's
+  add form and a page's form. It failed before the mend. It also presses again after an
+  answer, a failure and an abort, which has to send. `TestWhatIsSentIsSentOnce` has what a browser
+  test can't wait for.
+- **Decided by Claude:** the second press is dropped, and not said; a page that the browser loads
+  holds its form for 10 seconds at most, because a browser doesn't tell a script that an answer was a
+  file; an export isn't held.
+- **The other model family read it** and found four faults that hold a merge, all true:
+  - *A page's form on a boosted body still went twice* where the first answer fails. I had looked at
+    the forms that say `hx-post`, and a boosted one doesn't: the page's body makes it htmx's. Each POST form
+    has the attribute now, so a picker no longer adds it, and `TestActs` has a boosted page.
+  - *The star and the editor of `ui/nav` too.* I searched ui's own folders, and not the module beside them.
+  - *Two quick presses could both pass,* since a form was held a task later, and a browser may have the
+    next press ready before that. It is held at once now, and let go if an app's script took it.
+    The unit test ran the timers after each press, so it never had two in a row.
+  - *An `HX-Refresh: false` held the button,* though htmx doesn't load the page for it. The test
+    gave the header a value that no server sends.
+  Its second look found that the mend of the quick presses went too far: an app's own script that takes a
+  submit, and sends the form again at once, lost it, since ui heard the submit first and let go a task
+  later. ui listens on the window now, after every listener of the page. The tests had such a
+  script, and not one that is that quick.
+  The look at A40 found one more here: *a press before the page's last picture was let go*, since the
+  first `pageshow` comes only then. Only one from the back-forward cache counts now.
+- **One more, found by the test of A40 in Chrome:** after a file was downloaded, an action that
+  leads on wasn't held. For the browser the file's page is still to come, so the next page that it loads
+  first fails the old one (`navigateerror`), which reads like somebody pressing Stop. Each
+  test began on a page where nothing had been downloaded. What is held is let go a task later now, and
+  not when another page is why.
+- **The script's budget:** 36,675 of 36,864 bytes.
+- **Next:** it goes out with `v0.17.0` and `nav/v0.2.0`.
 
 ## 2027-01-02: a menu that admins arrange (A38)
 

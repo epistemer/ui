@@ -20,7 +20,7 @@
       </svg>
       View
     </a>
-    <a class="ui-menu-item" href="/demo/reassign" hx-get="/demo/reassign" hx-push-url="false" hx-swap="innerHTML" hx-target="#ui-action-dialog-body" role="menuitem" tabindex="-1">
+    <a class="ui-menu-item" href="/demo/reassign" hx-get="/demo/reassign" hx-push-url="false" hx-swap="innerHTML" hx-sync="this:drop" hx-target="#ui-action-dialog-body" role="menuitem" tabindex="-1">
       Reassign
     </a>
     <hr class="ui-separator">
@@ -32,7 +32,7 @@
         only a paid order can be refunded
       </span>
     </button>
-    <button class="ui-menu-item" data-tone="danger" data-ui-confirm="Delete this order?" form="ui-action-form" formaction="/demo/fail" hx-post="/demo/fail" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+    <button class="ui-menu-item" data-tone="danger" data-ui-confirm="Delete this order?" form="ui-action-form" formaction="/demo/fail" hx-post="/demo/fail" hx-swap="none" hx-sync="this:drop" role="menuitem" tabindex="-1" type="submit">
       Delete
     </button>
   </div>

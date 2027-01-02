@@ -14,7 +14,7 @@
       Bricks &amp; Co
     </div>
     <div class="ui-app-bar-end">
-      <form action="/demo/locale" class="ui-locale-menu" data-ui-locale-menu="" method="post">
+      <form action="/demo/locale" class="ui-locale-menu" data-ui-locale-menu="" hx-sync="this:drop" method="post">
         <input name="back" type="hidden" value="">
         <ui-menu class="ui-menu">
           <button aria-controls="menu--t-1" aria-haspopup="menu" aria-label="Language" class="ui-button" data-tone="neutral" data-variant="ghost" id="menu--t-1-trigger" popovertarget="menu--t-1" type="button">
@@ -74,7 +74,7 @@
           <a class="ui-menu-item" href="/account/devices" role="menuitem" tabindex="-1">
             Devices
           </a>
-          <button class="ui-menu-item" form="ui-action-form" formaction="/sign-out" hx-post="/sign-out" hx-swap="none" role="menuitem" tabindex="-1" type="submit">
+          <button class="ui-menu-item" form="ui-action-form" formaction="/sign-out" hx-post="/sign-out" hx-swap="none" hx-sync="this:drop" role="menuitem" tabindex="-1" type="submit">
             Sign out
           </button>
         </div>

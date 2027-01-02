@@ -55,7 +55,8 @@ type App struct {
 	Settings *Settings
 	Names    *Names
 	Viewer   string
-	PageErr  error // what a page of the menu's own fails with, once half of it is drawn
+	Refused  string // the key of a route that the viewer may not open, beside what guard refuses
+	PageErr  error  // what a page of the menu's own fails with, once half of it is drawn
 }
 
 // New is the shop over db, whose pages guard lets in, in tr's languages.
@@ -91,7 +92,7 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 				handlers.WriteText(w, r, err)
 				return
 			}
-			ctx := actions.Gate.With(r.Context(), handlers.Gate(admit))
+			ctx := actions.Gate.With(r.Context(), handlers.Gate(func(rt handlers.Route) bool { return rt.Key != a.Refused && admit(rt) }))
 			next.ServeHTTP(w, r.WithContext(components.Flash.With(ctx, flash)))
 		})
 	}))

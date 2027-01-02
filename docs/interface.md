@@ -594,8 +594,9 @@ Defaults: `Text`, `Parsed` → `KindText`; `Int`, `Float`, `Number` →
 else the formatted value (`nil` for file and upload fields). `Attrs` come
 from the field's rules (`maxlength`, `minlength`, `min`, `max`, `pattern`,
 `accept`, `type`, `data-ui-max-size`), plus `inputmode="numeric"` for an
-integer `KindRemote` field *(A7)* and `step="any"` for a `KindNumber` that takes
-decimals *(A33)*.
+integer `KindRemote` field *(A7)*, `step="any"` for a `KindNumber` that takes
+decimals *(A33)* and `autocomplete="new-password"` for a `KindPassword` that `SameAs`
+has typed twice, on both fields *(A41)*.
 
 - `Remote()` *(amendment A7)* gives a remote field's search link and
   `Labeler`, and `id`: the value formatted, or `""` when the field is
@@ -922,6 +923,8 @@ entry in status.md.
 | A36 | 2026-12-27 | visual-interface.md §8.2, §10.1, §10.2; w-interface.md §4 | No exported name is new. A collapsible section of the navigation stays as it was left, on every page and from the first drawing on: `Head` loads `sections.js` before the page is read. It has a chevron, and says, while it is closed, that something in it waits. [ADR 0028](adr/0028-sections-as-they-were-left.md) |
 | A37 | 2027-01-02 | visual-interface.md §8.2, §10.2; **nav-interface.md** (new) | A side menu made of routes, in a new nested module, `ui/nav`, with bookmarks and recent pages; its settings in `ui/nav/navschema`. In the root: `NavSectionSpec.Icon`, a section in a section, and `visits.js`. Locked by epistemer on 2027-01-02. Additive. [ADR 0029](adr/0029-a-menu-of-routes.md) |
 | A38 | 2027-01-02 | nav-interface.md §3, §5 to §7; visual-interface.md §4 | Admins arrange the side menu: `nav.Arrange`, `nav.Page`, the handlers `Show`, `Edit` and `Save`, the package `ui/nav/saved` and the setting `nav.menu`. What a release brings is in "New". In the root: `icons.Named` and `icons.Names`. `nav.Config` has one more method, `NavMenu`; otherwise additive. [ADR 0030](adr/0030-a-menu-that-admins-arrange.md) |
+| A39 | 2027-01-02 | server-state-interface.md §4.2, §7 | A fix: two presses on an action, a dialog's form, a row's form or a page's form are one request. htmx kept the second until the first was answered, and sent it then. No exported name. Additive |
+| A41 | 2027-01-02 | §5.10; visual-interface.md §6.1; pages-interface.md §2 | A fix: a form with `autocomplete="off"` says `new-password` on its password fields, and so do both fields of a password that `SameAs` has typed twice, so that no browser puts a saved login in. No exported name. Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

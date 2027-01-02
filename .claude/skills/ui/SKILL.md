@@ -5,7 +5,7 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.17.0** (2027-01-02, up to A38), with models v0.9.0, `nav/v0.2.0`,
+Written for **ui v0.17.0** (2027-01-03, up to A39, and A41), with models v0.9.0, `nav/v0.2.0`,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
@@ -112,6 +112,10 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   for the rows it is about, above its fields; a form that
   opens in the action dialog is answered with `components.DialogOrPage`; children in place of the fields only for a
   layout of the page's own. Not there when the gate refuses the submit.
+  A form with a secret that isn't the reader's own password (a service's key, another
+  person's password) takes `.Attrs(templ.Attributes{"autocomplete": "off"})`, or the
+  browser fills in the reader's saved login and the save stores it (A41). A password typed
+  twice with `SameAs` needs nothing; a sign-in form takes none.
 - **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,
   `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`. A row action answers with the same declaration: `Replace(rows.RowID(k), rows.Row(r))`.
   `Table.Empty(t)` is what no rows at all says.
@@ -458,7 +462,9 @@ element asks first; render `ConfirmDialog()` once per page (the shells do).
 code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
 toasts out of band into `#ui-toasts`. A request that fails (a 4xx but 422, a 5xx,
-no answer) shows a toast of ui's own (A30): answer 422 to say it in your words. `DetailList()` of `DetailRow(label)`
+no answer) shows a toast of ui's own (A30): answer 422 to say it in your words. Two presses on an
+action or a form are one request (A39), with nothing to declare; the server still guards a
+request that comes twice, from a page that is open twice for instance. `DetailList()` of `DetailRow(label)`
 is what `FactsOf` writes: a page declares `FactsOf`.
 
 **A key shown one time** (A20, docs/secret-interface.md):
@@ -921,7 +927,7 @@ nav.Endpoints{ // beside Bookmark and Visit
   other there alone.
 - The permission of those routes says who arranges it. Save answers every press in the editor and
   writes only on "Save the menu", so let it through a fresh-sign-in rule only if you want that
-  rule on each press.
+  rule on each press. For the save alone, refuse in the func of `Arrange`: Save returns its error.
 - `nav.Config` has `NavMenu() saved.Menu`, from `navschema`'s key `nav.menu`; the zero Menu is the
   app's `startingMenu`. Once one is saved, a page that you add to `startingMenu` is in "New".
 - Keep route keys and the keys of sections' labels as they are: both are in the saved menu.

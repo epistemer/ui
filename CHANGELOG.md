@@ -6,7 +6,7 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
-## [v0.17.0] - 2027-01-02
+## [v0.17.0] - 2027-01-03
 
 ### Added
 
@@ -26,6 +26,27 @@ All notable changes to this module. The format follows
 
 ### Fixed
 
+- **A browser put the reader's own login into forms that ask for somebody else's** (amendment
+  A41): a service's account and key, or a new member's phone and password. It goes by
+  a password field and the text field before it, and sends what it filled in with the next
+  save. Nothing to declare that wasn't there before:
+  - `components.Form(…).Attrs(templ.Attributes{"autocomplete": "off"})` is now kept for its
+    password fields too. Browsers take the word "off" for every field but a password, so
+    each gets `autocomplete="new-password"`, which Chrome does go by. **Put it on each form
+    that asks for a secret which isn't the reader's own password.**
+  - A password that is typed twice (`SameAs`) is a new one, and both of its fields say so.
+  - A sign-in form, and a field for the current password, are filled in as before. A field's own
+    `autocomplete`, given with `inputs.Field(c).Attrs`, wins over both.
+- **Two presses send one request** (amendment A39). A second press on an action's button or menu
+  entry, or on the Save of a form that htmx sends (a dialog's, a row's, a picker's, one on a page whose
+  body is boosted), was kept until the first one's answer and sent then. It is dropped now
+  (`hx-sync="this:drop"`), also on the star and the editor of `ui/nav`.
+  A dialog's action asks once, so no second answer takes the place of the form that somebody
+  types in. So it is while an answer leads to another page, and for a form that the browser
+  sends itself: a second press waits for that page, for 10 seconds at most. An answer, a failure or
+  an abort frees the button at once. Nothing to declare; tests that compare HTML see
+  the new attribute. **The server's own guard against a request that comes twice stays
+  needed**: a page can be open twice, and a script can be off.
 - **A page's title keeps its room beside many actions**: they stand under it where they
   would leave it less than 15rem. The title and the description are in a
   `ui-page-heading` now, so tests that compare HTML see one more `div`.

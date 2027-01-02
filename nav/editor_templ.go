@@ -297,7 +297,7 @@ func editing(p page) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" hx-target=\"#ui-nav-editor\" hx-select=\"#ui-nav-editor\" hx-swap=\"outerHTML\" hx-expect=\"#ui-nav-editor\" hx-push-url=\"false\"><!-- Enter in a field presses a form's first submit button. --><button type=\"submit\" name=\"do\" value=\"enter\" hidden></button> <input type=\"hidden\" name=\"menu\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" hx-target=\"#ui-nav-editor\" hx-select=\"#ui-nav-editor\" hx-swap=\"outerHTML\" hx-expect=\"#ui-nav-editor\" hx-push-url=\"false\" hx-sync=\"this:drop\" hx-disinherit=\"hx-sync\"><!-- Enter in a field presses a form's first submit button. --><button type=\"submit\" name=\"do\" value=\"enter\" hidden></button> <input type=\"hidden\" name=\"menu\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

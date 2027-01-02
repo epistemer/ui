@@ -302,7 +302,11 @@ func (n *Nav) keep(w http.ResponseWriter, r *http.Request, e editor, reset bool)
 	case err != nil:
 		return err
 	}
-	return components.Reply(w, r).Success(savedText).Go(n.to.Show)
+	to := n.to.Show
+	if !actions.Allowed(r.Context(), to) { // who may arrange the menu, and not open its page
+		to = n.to.Edit
+	}
+	return components.Reply(w, r).Success(savedText).Go(to)
 }
 
 // replace writes m in place of the menu with the mark was, and of no other. One
