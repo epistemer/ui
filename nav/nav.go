@@ -80,7 +80,8 @@ type labels struct {
 
 // Arrange lets admins arrange the menu, at the endpoints Show, Edit and Save.
 // write keeps what one of them saved, in the setting that Config's NavMenu
-// reads; the zero Menu brings back the one that the app starts with.
+// reads; the zero Menu brings back the one that the app starts with. Nothing else
+// writes that setting: of two who save at once only Save tells one of them.
 //
 // It puts every icon in the program, about 1 MB, since admins choose them by
 // name.
@@ -140,6 +141,9 @@ func New(db *bolt.DB, t *handlers.Table, starting []Entry, cfg Config, who func(
 	}
 	if given != 0 && given != 5 {
 		panic("nav: to let admins arrange the menu, New needs the endpoints Show and Edit, each a GET route, and Save, a POST route, and the options Arrange and Page")
+	}
+	if given != 0 && !editable(n.entries) {
+		panic("nav: the starting menu is more than the editor holds: 500 lines, 16 sections inside each other and 60,000 bytes, and every section has a key")
 	}
 	return n
 }
@@ -227,7 +231,7 @@ func (n *Nav) label(l saved.Line) i18n.Ter {
 	if len(l.Names) > 0 {
 		return own{l.Section, l.Names}
 	}
-	if e, ok := n.declared[l.ID()]; ok {
+	if e, ok := n.entry(l); ok {
 		return e.label
 	}
 	if rt, ok := n.table.ByKey(l.Page); ok {
@@ -267,7 +271,16 @@ func (n *Nav) icon(l saved.Line) *icons.IconSpec {
 			return &i
 		}
 	}
-	return n.declared[l.ID()].icon
+	e, _ := n.entry(l)
+	return e.icon
+}
+
+// entry is what the app declares for a line: a page for a page, and a section for a section.
+func (n *Nav) entry(l saved.Line) (Entry, bool) {
+	if e, ok := n.declared[l.ID()]; ok && e.section == (l.Page == "") {
+		return e, true
+	}
+	return Entry{}, false
 }
 
 // kept are the places that lead somewhere for this viewer, most at most.
