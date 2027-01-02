@@ -593,9 +593,9 @@ async function waitAct() {
 	const plus = find("[data-ui-picker-add]");
 	await shows("a picker's plus", "Add Maker", () => plus.click());
 	await reaches("GET /wait/code", 1);
+	plus.click(); // free for a moment, were it not for the picker
 	await pause(500);
 	want(signs() === "Add Maker", `a picker's plus on its way to another page shows ${signs() || "nothing"}`);
-	plus.click();
 	await until(() => find(".ui-picker-dialog[open]"), "the picker's dialog opens");
 	await gone("a picker's plus");
 	await pause(300);

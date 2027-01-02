@@ -6,7 +6,7 @@
 // a remote select have signs of their own.
 
 const root = document.documentElement;
-const after = 300, aloud = 1_000, most = 10_000; // ms
+const after = 300, aloud = 1_000, most = 10_000, longest = 60_000; // ms
 
 const waits = new Set();
 
@@ -59,23 +59,24 @@ const ours = `${busy}, .ui-form [type="submit"]`; // not one by hand, whose form
 const held = new Map();
 const hold = (el, ms) => held.set(el, performance.now() + ms);
 
-// The page that the browser is loading. Only the browser knows when an answer turns
-// out to be a file and the page stays, so this ends by itself. But not where the app said
-// that a page comes (Busy), and the browser says when the person stops it.
+// The page that the browser is loading, of which there is one at a time: what begins
+// another ends this. Only the browser knows when an answer turns out to be a file and the
+// page stays, so this ends by itself. It takes longer where the app said that a page
+// comes (Busy), and the browser says when the person stops it.
 let page = null;
 let coming = false; // a submit or an answer leads there, and not a press on something else
 function leave(button, since = performance.now(), ms = most) {
-	const before = page;
-	page = { end: wait(button, since), timer: ms === most ? setTimeout(stay, ms) : 0 };
-	over(before);
-}
-function over(p) {
-	clearTimeout(p?.timer);
-	p?.end();
+	page = { end: wait(button, since), timer: setTimeout(stay, ms) };
 }
 function stay() {
-	over(page);
+	clearTimeout(page?.timer);
+	page?.end();
 	page = null;
+}
+// The page stays, or something else begins: all that waited for the next one is free.
+function back() {
+	held.clear();
+	stay();
 }
 
 // On the window, the last to hear it, so that whoever takes the submit has: htmx, a
@@ -88,17 +89,12 @@ window.addEventListener("submit", (e) => {
 	if (performance.now() < held.get(form)) return e.preventDefault();
 	// At once: a browser may have the next press ready before any timer. Another listener
 	// of the window may take this one yet, and then none of it is so.
-	const ms = window.navigation && button?.matches(busy) ? Infinity : most;
+	const ms = window.navigation && button?.matches(busy) ? longest : most;
+	back();
 	if (of("method") === "post" || button?.matches(busy)) hold(form, ms);
 	coming = true;
 	if (button?.matches(ours)) leave(button, undefined, ms);
-	else stay();
-	setTimeout(() => {
-		if (!e.defaultPrevented) return;
-		held.delete(form);
-		coming = false;
-		stay();
-	}, 0);
+	setTimeout(() => e.defaultPrevented && back(), 0);
 });
 
 // A request of htmx's that somebody made: what the page asks for by itself (a list that
@@ -109,7 +105,7 @@ const sent = new WeakMap(); // by its xhr: the button, and since when
 document.addEventListener("htmx:beforeSend", (e) => {
 	const { elt, target, xhr, boosted, requestConfig } = e.detail;
 	const event = requestConfig.triggeringEvent;
-	if (!pressed.has(event?.type) || elt.closest("ui-combobox")) return;
+	if (e.defaultPrevented || !pressed.has(event?.type) || elt.closest("ui-combobox")) return;
 	const by = event.submitter ?? event.target?.closest?.(".ui-button") ?? elt; // a picker's plus asks for its dialog
 	// The link to a page isn't an action, also when it looks like a button.
 	const button = by.matches(".ui-button") && !(boosted && by.matches("a")) ? by : undefined;
@@ -139,6 +135,7 @@ document.addEventListener("htmx:beforeOnLoad", (e) => {
 		return;
 	}
 	const { button, since } = sent.get(xhr) ?? {};
+	back();
 	hold(elt, most);
 	coming = true;
 	leave(button, since);
@@ -160,20 +157,17 @@ document.addEventListener(
 // own sign is the only one.
 let stopped;
 window.navigation?.addEventListener("navigate", (e) => {
-	clearTimeout(stopped);
 	const { sameDocument, url } = e.destination;
-	if (sameDocument || e.downloadRequest !== null || !/^https?:/.test(url) || url === file) return;
-	if (!coming) back(); // what was on its way isn't any more
+	const another = !sameDocument && e.downloadRequest === null && /^https?:/.test(url) && url !== file;
+	file = "";
+	if (sameDocument || another) clearTimeout(stopped);
+	// Another page than the one that was coming, or none after all.
+	if (another !== coming) back();
+	if (!another) return;
 	if (!page) leave();
 	coming = false;
 });
-// The page stays, or is back: stopped by the person, or from the back-forward cache.
-// The browser says the first also of a page that another one takes the place of, which
-// it then tells at once, and of one that turned out to be a file long ago.
-function back() {
-	held.clear();
-	coming = false;
-	stay();
-}
+// Stopped by the person. The browser says it also of a page that another one takes the
+// place of, which it then tells at once, and of one that turned out to be a file long ago.
 window.navigation?.addEventListener("navigateerror", () => (stopped = setTimeout(back, 0)));
-window.addEventListener("pageshow", (e) => e.persisted && back()); // not its first, which waits for the last picture
+window.addEventListener("pageshow", (e) => e.persisted && back()); // from the back-forward cache, and not its first, which waits for the last picture

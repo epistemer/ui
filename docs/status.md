@@ -13,7 +13,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   press is dropped anyway and `aria-busy` says enough; an icon-only button has the ring in place
   of its icon, so it keeps its width; the plus of a picker has the ring too; a link that looks like
   a button and leads to a page has the bar; behind a `Busy` button the
-  wait has no end of its own, where the browser says that the person stopped it.
+  wait may take a minute, where the browser says that the person stopped it.
 - **How it is checked:** `TestActs` has a server that takes 1.5 seconds, and goes through a page that
   htmx brings, back to one, a dialog from a button and from a menu, its form, an action, one that
   fails, one that leads on, an export, a table, and a page and a form that the browser loads. Each
@@ -29,8 +29,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   - *A press before the page's last picture lost its sign,* with the first `pageshow` (A39 has the same mend).
   And two smaller ones: a question was asked again of a button that waits, and a row's action had no
   sign while its table dimmed. The tests had each part by itself, and not one after another.
+  Its second look found three more ways to lock a `Busy` form for good: a file, another form or a
+  link to a mail while its page is on its way. Each came from one thing, that the lock had no end and only
+  some events took it away. Now there is one page at a time: what begins another ends all that
+  waited for the one before. And nothing waits without an end: a `Busy` form is free after a minute.
 - **Not looked at:** Firefox, Safari, and a screen reader.
-- **The script's budget:** 37,718 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **The script's budget:** 37,694 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
 
 ## 2027-01-02: two presses are one request (A39)
