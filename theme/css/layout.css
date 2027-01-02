@@ -92,7 +92,7 @@
 
 	.ui-app-bar-end {
 		flex: 1 0 auto;
-		gap: 0;
+		gap: var(--ui-space-1);
 
 		& .ui-button:not([popover] *, dialog *) {
 			gap: var(--ui-space-1);

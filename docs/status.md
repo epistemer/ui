@@ -19,7 +19,10 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **The other model family read it** and found one fault that holds a merge, mended: the first rule
   made every button with an icon that icon alone, so a menu with a chevron was a chevron without a
   name. Only the locale menu and a button with an avatar lose their text now. Smaller ones, mended
-  too: the search's input is all over its icon, so a tap opens it without the script.
+  too: the search's input is all over its icon, so a tap opens it without the script. The next look
+  found that the rule for it took in the fields of the search's dialog, which stands inside the search:
+  a field there lost its place and its text once the focus left the dialog. The rule names the
+  search's own input now, and `TestLooks` puts a field in that dialog.
 - **Next:** a look by the other model family, then the next release.
 
 ## 2027-01-02: a menu that admins arrange (A38)

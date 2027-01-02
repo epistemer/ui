@@ -1139,14 +1139,17 @@ button.ui-pagination-end {
 
 		& .ui-palette-chip { display: none; }
 
-		& .ui-input {
+		/* Its own input alone: the fields of its dialog stand in it too. */
+		& .ui-palette-form > .ui-input {
 			position: absolute;
 			inset: 0;
 			inline-size: 100%;
+			block-size: 100%;
 			padding: 0;
 			color: transparent;
 
 			&::placeholder { color: transparent; }
+			&::-webkit-search-cancel-button { display: none; }
 		}
 	}
 

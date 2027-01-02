@@ -144,13 +144,30 @@ function measure(doc, rtl, wide) {
 			if (i.width < INNER || !near(i.width, i.height)) fault(`an icon of ${name(el)} is ${round(i.width)} by ${round(i.height)} px`, "");
 		}
 		// What a button holds stands in it, and the button of a menu says which.
-		for (const button of all(".ui-button", el)) {
+		for (const button of [el, ...all(".ui-button", el)].filter((b) => b.matches(".ui-button"))) {
 			if (button.scrollWidth > button.clientWidth + 1) fault(`${name(button)} of ${name(el)} holds ${button.scrollWidth} px in ${button.clientWidth}`, "");
 		}
 		if (el.matches(".ui-menu") && el.textContent.includes("Go") && textBox(el).width < INNER) fault("a menu in the bar doesn't say what it opens", "");
 		// What is in the bar fits there.
 		for (const form of all(".ui-palette-form", el)) if (form.getBoundingClientRect().width > r.width + 1) fault(`the page search is ${round(form.getBoundingClientRect().width)} px in ${round(r.width)}`, "");
 	}
+
+	// Closed on a narrow screen, the page search is its icon, with its input all over it. The
+	// fields that its dialog gets are as any other dialog's.
+	const search = doc.querySelector(".ui-palette-form"), typed = search.querySelector(":scope > .ui-input");
+	if (getComputedStyle(typed).color === "rgba(0, 0, 0, 0)") {
+		const s = search.getBoundingClientRect(), i = typed.getBoundingClientRect();
+		if (s.width > CONTROL + 1 || i.width < s.width - 3 || i.height < s.height - 3) fault(`the closed page search is ${round(s.width)} px wide, and its input ${round(i.width)} by ${round(i.height)}`, "");
+	}
+	const asked = doc.querySelector(".ui-palette-dialog"), field = doc.createElement("input");
+	field.className = "ui-input";
+	asked.querySelector(".ui-palette-dialog-body").append(field);
+	asked.showModal();
+	field.blur();
+	const look = getComputedStyle(field);
+	if (look.position !== "static" || look.color === "rgba(0, 0, 0, 0)") fault(`a field in the page search's dialog is ${look.position}, and its text ${look.color}`, "");
+	asked.close();
+	field.remove();
 
 	// Actions leave the page's title its room.
 	const title = doc.querySelector(".ui-page-heading").getBoundingClientRect().width;
