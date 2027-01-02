@@ -487,8 +487,10 @@ func TestMistakesStopTheAppAtItsStart(t *testing.T) {
 		"no page":                 {menu(nav.To(handlers.Link{})), "no label"},
 		"a page of elsewhere": {func() { nav.New(db, handlers.NewTable(), []nav.Entry{nav.To(toys.Home())}, cfg, who, ends) },
 			"home can't be in a menu"},
-		"no endpoint":      {func() { nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.MenuBookmark()}) }, "Visit"},
-		"a GET endpoint":   {func() { nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.Home(), Visit: toys.MenuVisit()}) }, "POST"},
+		"no endpoint": {func() { nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.MenuBookmark()}) }, "Visit"},
+		"a GET endpoint": {func() {
+			nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.Home(), Visit: toys.MenuVisit()})
+		}, "POST"},
 		"nobody":           {func() { nav.New(db, table, nil, cfg, nil, ends) }, "who is looking"},
 		"names of nothing": {func() { nav.Labels(toys.Toys(), nil) }, "Labels"},
 	} {

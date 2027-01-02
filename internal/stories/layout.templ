@@ -106,6 +106,50 @@ templ toastInApp() {
 	}
 }
 
+// appMenu is a navigation as ui/nav draws it (A37): what the viewer keeps, a
+// line, a section in a section, their icons, and the star of a bookmarked page.
+templ appMenu() {
+	@layout.App() {
+		@layout.AppNav {
+			@layout.NavSection(i18n.Static("Bookmarks")).Collapsible().Attrs(templ.Attributes{"open": true}) {
+				@layout.NavItem(ui.URL("/toys/7")) {
+					Toy: Oak castle
+				}
+			}
+			@elements.Separator()
+			@layout.NavItem(ui.URL("/dashboard")) {
+				@icons.House()
+				Dashboard
+			}
+			@layout.NavSection(i18n.Static("Sales")).Icon(icons.Receipt()).Collapsible() {
+				@layout.NavItem(ui.URL("/orders")) {
+					Orders
+				}
+				@layout.NavSection(i18n.Static("Delivery")).Icon(icons.Truck()).Collapsible() {
+					@layout.NavItem(ui.URL("/carriers")).Current(true) {
+						Carriers
+					}
+				}
+			}
+			@layout.NavSection(i18n.Static("Shop")).Icon(icons.Store()) {
+				@layout.NavItem(ui.URL("/toys")) {
+					Toys
+				}
+			}
+			@layout.NavItem(ui.URL("/staff")) {
+				Staff
+			}
+		}
+		@layout.AppMain {
+			@layout.PageHeader(i18n.Static("Carriers")) {
+				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Remove the bookmark")).Attrs(templ.Attributes{"class": "ui-nav-star", "data-kept": ""}) {
+					@icons.Star()
+				}
+			}
+		}
+	}
+}
+
 // The other gaps (A11 §6.1): a collapsible section, the locale menu, and
 // the account menu, which is a Menu with an Avatar, not a component.
 templ appGaps() {
