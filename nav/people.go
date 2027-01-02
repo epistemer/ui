@@ -50,9 +50,9 @@ func values(page handlers.Link) url.Values {
 	return v
 }
 
-// find is the page of the table with this key and these parameters. It is
+// pageAt is the page of the table with this key and these parameters. It is
 // false when there is none, or when the page takes others.
-func find(t *handlers.Table, key string, v url.Values) (place, handlers.Link, bool) {
+func pageAt(t *handlers.Table, key string, v url.Values) (place, handlers.Link, bool) {
 	rt, ok := t.ByKey(key)
 	if !ok || !isPage(rt) || len(rt.Params) != len(v) {
 		return "", handlers.Link{}, false
@@ -72,7 +72,7 @@ func (p place) link(t *handlers.Table) (handlers.Link, url.Values, bool) {
 	if err != nil {
 		return handlers.Link{}, nil, false
 	}
-	_, page, ok := find(t, key, v)
+	_, page, ok := pageAt(t, key, v)
 	if !ok {
 		return handlers.Link{}, nil, false
 	}

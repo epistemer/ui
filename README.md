@@ -289,7 +289,7 @@ states, in LTR and RTL and in light and dark.
 
 An app's side menu can be made of its routes: `ui/nav`, a module of its own beside
 `ui/palette`, draws it from handlers' table, with the pages that each person bookmarked and
-opened last ([docs/nav-interface.md](docs/nav-interface.md)).
+opened last, and admins arrange it while the app runs ([docs/nav-interface.md](docs/nav-interface.md)).
 
 A form field can be a remote select (`Field[T].Remote`: a record's id,
 searched through htmx and named by models' `listing.Labeler`), an upload

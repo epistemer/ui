@@ -3,6 +3,47 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: a menu that admins arrange (A38)
+
+- **Landed on a branch,** on top of A37: `nav.Arrange` and its three pages, `ui/nav/saved`, the
+  setting `nav.menu`, `icons.Named` ([#132](https://github.com/epistemer/ui/issues/132)). The
+  interface is the one that epistemer locked today.
+- **To tag once this is on main,** all three on its one commit: `v0.17.0`, `nav/v0.2.0` and
+  `nav/navschema/v0.2.0`.
+- **Decided by Claude:** buttons and no dragging; a menu that is saved as it began isn't saved; a
+  page that the admin may not open can be placed; a section that the app declared has its own name.
+- **Looked at in Chrome,** wide and on a phone, left to right and right to left. Seen there and
+  mended: a button stood lower than its field, and one with a long text went past a phone's edge.
+  `TestActs` looks at both the edge and the focus after each press.
+- **The other model family read it** and found five faults under those that hold a merge. Four
+  were true and are mended, each with a test that fails without its mend:
+  - *A name of nothing but spaces stopped every page,* the editor's too. The editor's form took
+    spaces off a name, so none could come from it, and only a request made by hand could send one.
+    The rule stood in the form and not where the menu is read.
+  - *A menu had no most,* so one that was nested 1,000 deep would have been drawn on each page with
+    the work of a million. Tests had menus as somebody arranges them. The mend looked at the menu
+    after a press that went well, and not after one that was refused for another reason: the
+    second look found that the page could then hold a menu that no press could send. Every answer
+    of the editor goes the same way now.
+  - *A section could have a page's key,* and the page was nowhere then, not even among those that
+    can be added. Pages and sections are in one list of what the app declares, and three places
+    looked a line up in it without asking which of the two it found. The first mend refused such a
+    menu, for the pages of the app's own menu alone: the second look found that it left all others
+    out, and shut the editor where a menu like that was kept already. The editor gives the section
+    another key now. That key may be longer, and the third look found that it took a menu of nearly
+    60,000 bytes past what can be read, so the editor was shut again. What is read and what may grow
+    were one number; the first is 64,000 now, which 500 longer keys fit in.
+  - *A session that ended took the editor off the page,* with all that was arranged: the answer was
+    a sign-in page, and htmx put its empty part in the editor's place. ui's own pickers ask for
+    `hx-expect`; the editor didn't.
+  - Not taken: a write of `nav.menu` by another way than `Save`, in the moment between its look and
+    its write. cfgx has no write that asks for the value before, and its history keeps what was
+    there. The interface says to leave the setting to `Save`.
+  - Smaller ones: an icon offered for a page that has no line yet; a section whose name is too long
+    couldn't be removed; a menu that an app begins with an empty section in was saved as arranged;
+    a page that fails to draw is an error and not half a page.
+- **Next:** the tags.
+
 ## 2027-01-02: a side menu made of routes (A37)
 
 - **Landed on a branch:** `ui/nav` and `ui/nav/navschema`, `NavSectionSpec.Icon`, a section in a

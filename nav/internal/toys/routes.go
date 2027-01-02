@@ -56,6 +56,9 @@ var Routes = func() []handlers.Route {
 		page("files.view", "/files/{path...}", i18n.Key("route.files.view", "File"), word("path", true)),
 		page("stock.list", "/stock", i18n.Key("route.stock.list", "What the shop has in stock")),
 		page("staff.list", "/staff", i18n.Key("route.staff.list", "Staff")),
+		page("menu.show", "/menu", i18n.Key("route.menu.show", "Side menu")),
+		page("menu.edit", "/menu/edit", i18n.Key("route.menu.edit", "Arrange the side menu")),
+		post("menu.save", "/menu/edit", i18n.Key("route.menu.save", "Save the side menu")),
 		post("menu.bookmark", "/menu/bookmark", i18n.Key("route.menu.bookmark", "Bookmark a page")),
 		post("menu.visit", "/menu/visit", i18n.Key("route.menu.visit", "Tell that a page was opened")),
 	}
@@ -84,5 +87,8 @@ func ToyChange(id int64) handlers.Link {
 }
 func Stock() handlers.Link        { return to("stock.list", "/stock") }
 func Staff() handlers.Link        { return to("staff.list", "/staff") }
+func MenuShow() handlers.Link     { return to("menu.show", "/menu") }
+func MenuEdit() handlers.Link     { return to("menu.edit", "/menu/edit") }
+func MenuSave() handlers.Link     { return to("menu.save", "/menu/edit") }
 func MenuBookmark() handlers.Link { return to("menu.bookmark", "/menu/bookmark") }
 func MenuVisit() handlers.Link    { return to("menu.visit", "/menu/visit") }

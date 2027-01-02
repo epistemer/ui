@@ -27,7 +27,7 @@ const star = () => doc().querySelector('button[formaction*="/menu/bookmark"]');
 // told is how many visits the server has answered since the page was loaded.
 const told = () => frame.contentWindow.performance.getEntriesByType("resource").filter((e) => e.name.endsWith("/menu/visit") && e.responseEnd > 0).length;
 
-const on = (path) => until(() => doc()?.location.pathname === path && doc().documentElement.hasAttribute("data-ui-ready") && doc().querySelector("h1"), `the page ${path}`);
+const on = (path) => until(() => doc()?.location.pathname === path && doc().documentElement?.hasAttribute("data-ui-ready") && doc().querySelector("h1"), `the page ${path}`);
 // go presses an entry of the menu, and waits until the page that htmx brings is
 // there and told of.
 const go = async (path) => {
@@ -115,15 +115,102 @@ async function act() {
 	places("ltr");
 	want(doc().documentElement.scrollWidth <= 390, `the page is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
 
-	// The bookmark taken away again.
 	frame.width = 1200;
+	await arrange();
+
+	// The bookmark taken away again.
 	await load("/shop/stock");
 	await pressStar();
 	want(!section("Bookmarks"), `bookmarks: ${entries("Bookmarks")}`);
+}
+
+// An admin arranges the menu: a press changes the list and nothing else, the focus
+// stays with what was pressed, and the page where it is.
+async function arrange() {
+	await load("/shop/menu/edit");
+	const form = () => doc().getElementById("ui-nav-editor");
+	const button = (what) => form().querySelector(`button[value="${what}"]`);
+	const focus = () => doc().activeElement.value ?? doc().activeElement.tagName;
+	const press = async (what) => {
+		const old = form();
+		let settled = false; // htmx takes up the new form, and gives the focus, a moment after the swap
+		doc().addEventListener("htmx:afterSettle", () => (settled = true), { once: true });
+		button(what).click();
+		await until(() => form() && form() !== old && settled, `an answer to ${what}`);
+	};
+	const names = () => [...form().querySelectorAll(":scope > .ui-nav-edit > li > .ui-nav-edit-line .ui-nav-edit-name")].map(text).join(", ");
+	want(names() === "Home, Sales, Shop", `the editor lists ${names()}`);
+	frame.contentWindow.stays = true;
+
+	frame.height = 300; // so that the page is longer than the screen
+	button("down:toys.list").scrollIntoView({ block: "center" });
+	const at = box(button("down:toys.list")).top;
+	await press("down:toys.list");
+	await until(() => focus() === "down:toys.list", "the focus on the button that was pressed");
+	const now = box(button("down:toys.list")).top;
+	want(now > 0 && now < 300 && Math.abs(now - at) < 100, `the page jumps: a button that was pressed at ${at} is at ${now}`);
+	frame.height = 1000;
+
+	// An answer with no editor in it, as of a session that ended, takes none away.
+	document.cookie = "out=1; path=/";
+	button("down:home").click();
+	await until(() => doc().querySelector("ui-toast[data-ui-failed]"), "a word about a press that failed");
+	want(form() && names() === "Home, Sales, Shop", "what was arranged is gone with the session");
+	document.cookie = "out=; path=/; max-age=0";
+	doc().querySelector("ui-toast[data-ui-failed]").remove();
+
+	await press("down:home");
+	want(names() === "Sales, Home, Shop", `after one press: ${names()}`);
+	await press("up:home");
+	await press("open:home");
+	want(button("open:home").getAttribute("aria-expanded") === "true" && form().querySelector(".ui-nav-edit-panel"), "the line's panel isn't open");
+
+	// Enter in the field looks for an icon, and moves no line.
+	const find = form().querySelector('[name="find"]');
+	find.focus();
+	find.value = "truck";
+	want(form().querySelector("button[type=submit]").value === "enter", "the form's first button isn't the one for Enter");
+	await press("enter"); // as a browser does for Enter: it clicks the first one
+	want(form().querySelectorAll('[value^="icon:"]').length < 10 && button("icon:truck"), "the icons aren't those named truck");
+	want(names() === "Home, Sales, Shop", `Enter moved a line: ${names()}`);
+	want(doc().activeElement.name === "find", `after Enter the focus is at ${focus()}`);
+	await press("icon:truck");
+	want(button("icon:truck").getAttribute("aria-pressed") === "true", "the icon that was taken isn't marked");
+
+	for (const dir of ["ltr", "rtl"]) {
+		doc().documentElement.dir = dir;
+		const start = (el) => (dir === "rtl" ? -box(el).right : box(el).left);
+		const [home, sales] = form().querySelectorAll(":scope > .ui-nav-edit > li");
+		const orders = sales.querySelector(".ui-nav-edit li");
+		want(start(orders) >= start(sales) + 16, `${dir}: what Sales holds starts at ${start(orders)}, and Sales at ${start(sales)}`);
+		want(start(button("open:home")) > start(home) + 200, `${dir}: the buttons of a line aren't at its end`);
+	}
+	doc().documentElement.dir = "ltr";
+
+	// A section of one's own, on a phone.
+	frame.width = 390;
+	await press("section");
+	want(doc().activeElement.name === "name_en", `a new section's focus is at ${focus()}`);
+	want(doc().documentElement.scrollWidth <= 390, `the editor is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
+	for (const b of form().querySelectorAll(".ui-nav-edit-panel button")) want(box(b).right <= box(form()).right, `${text(b)} goes past the editor's edge`);
+	doc().activeElement.value = "Every day";
+	frame.width = 1200;
+	await press("open:orders.list");
+	form().querySelector('[name="into"]').value = "own-1";
+	await press("into:orders.list");
+	want(names() === "Home, Sales, Shop, Every day", `with a section: ${names()}`);
+	want(frame.contentWindow.stays, "a press loads the page anew");
+	want(!section("Every day"), "it changed before it was saved");
+
+	button("save").click();
+	await until(() => !frame.contentWindow.stays, "the page after a save");
+	await on("/shop/menu");
+	want(entries("Every day") === "Orders", `the new section holds ${entries("Every day")}`);
+	await until(() => doc().querySelector("#ui-toasts").textContent.includes("The side menu was saved"), "the page says that it was saved");
 }
 
 if (location.pathname === "/acts")
 	act()
 		.catch((e) => wrong.push(String(e)))
 		.finally(() => tell("/result", wrong.join("\n") || "ok"));
-else if (location.pathname === "/phone") until(() => doc()?.documentElement.hasAttribute("data-ui-ready") && doc().querySelector("[data-ui-nav-toggle]"), "a phone").then((toggle) => toggle.click());
+else if (location.pathname === "/phone") until(() => doc()?.documentElement?.hasAttribute("data-ui-ready") && doc().querySelector("[data-ui-nav-toggle]"), "a phone").then((toggle) => toggle.click());

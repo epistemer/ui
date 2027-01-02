@@ -8,6 +8,7 @@ import (
 	"github.com/epistemer/i18n"
 
 	"github.com/epistemer/ui/icons"
+	"github.com/epistemer/ui/nav/saved"
 )
 
 // Entry is a page or a section of the starting menu. Every method returns a
@@ -55,6 +56,10 @@ func inMenu(rt handlers.Route) bool {
 	return isPage(rt) && rt.Searchable && len(rt.Params) == 0
 }
 
+// editable reports whether the editor can hold the starting menu: it reads it back
+// with each press.
+func editable(entries []Entry) bool { return size(saved.Menu{Lines: starting(entries)}) <= mostText }
+
 // declared is every entry of the starting menu, by its id. It panics on a
 // mistake in the declaration, naming the entry, so an app with one doesn't
 // start.
@@ -71,6 +76,9 @@ func declared(t *handlers.Table, entries []Entry) map[string]Entry {
 				panic(fmt.Sprintf("nav: %s is twice in the starting menu", id))
 			}
 			all[id] = e
+			if _, page := t.ByKey(id); e.section && page {
+				panic(fmt.Sprintf("nav: %s is the key of a section in the starting menu, and of a page", id))
+			}
 			if e.section {
 				walk(e.entries)
 			} else if rt, ok := t.ByKey(id); !ok || !inMenu(rt) {

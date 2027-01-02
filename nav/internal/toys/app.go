@@ -2,9 +2,11 @@ package toys
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"sync/atomic"
 
+	"github.com/a-h/templ"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/middleware"
 	"github.com/epistemer/i18n"
@@ -13,15 +15,22 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/nav"
+	"github.com/epistemer/ui/nav/saved"
 	"github.com/epistemer/ui/theme"
 )
 
 // Settings are the menu's settings, which a test changes as it goes.
-type Settings struct{ Bookmarks, Recent int }
+type Settings struct {
+	Menu              saved.Menu
+	Bookmarks, Recent int
+	Err               error // what saving the menu fails with
+}
 
-func (s *Settings) NavBookmarks() int { return s.Bookmarks }
-func (s *Settings) NavRecent() int    { return s.Recent }
+func (s *Settings) NavMenu() saved.Menu { return s.Menu }
+func (s *Settings) NavBookmarks() int   { return s.Bookmarks }
+func (s *Settings) NavRecent() int      { return s.Recent }
 
 // Names names the toys: 7 and 8. Asked counts how often it was asked.
 type Names struct {
@@ -46,6 +55,7 @@ type App struct {
 	Settings *Settings
 	Names    *Names
 	Viewer   string
+	PageErr  error // what a page of the menu's own fails with, once half of it is drawn
 }
 
 // New is the shop over db, whose pages guard lets in, in tr's languages.
@@ -56,7 +66,20 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 	}
 	a := &App{Settings: &Settings{Bookmarks: 20, Recent: 5}, Names: &Names{}, Viewer: "mona"}
 	a.Nav = nav.New(db, handlers.NewTable(Routes), Menu, a.Settings, func(context.Context) string { return a.Viewer },
-		nav.Endpoints{Bookmark: MenuBookmark(), Visit: MenuVisit()}, nav.Labels(Toys(), a.Names), nav.Labels(Payouts(), a.Names))
+		nav.Endpoints{Bookmark: MenuBookmark(), Visit: MenuVisit(), Show: MenuShow(), Edit: MenuEdit(), Save: MenuSave()},
+		nav.Labels(Toys(), a.Names), nav.Labels(Payouts(), a.Names),
+		nav.Arrange(func(_ context.Context, m saved.Menu) error {
+			if a.Settings.Err == nil {
+				a.Settings.Menu = m
+			}
+			return a.Settings.Err
+		}),
+		nav.Page(func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component {
+			if a.PageErr != nil {
+				body = templ.Join(body, templ.ComponentFunc(func(context.Context, io.Writer) error { return a.PageErr }))
+			}
+			return shopPage(a.Nav, look, r, title, body)
+		}))
 
 	flash := middleware.NewFlash(middleware.FlashInsecure())
 	mux := http.NewServeMux()
@@ -78,6 +101,12 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 			m.Handle(i, a.Nav.Bookmark)
 		case "menu.visit":
 			m.Handle(i, a.Nav.Visit)
+		case "menu.show":
+			m.Handle(i, a.Nav.Show)
+		case "menu.edit":
+			m.Handle(i, a.Nav.Edit)
+		case "menu.save":
+			m.Handle(i, a.Nav.Save)
 		default:
 			m.Handle(i, func(w http.ResponseWriter, r *http.Request) error {
 				var title i18n.Ter = rt.Label
@@ -85,7 +114,7 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 					title = i18n.Static(rt.Label.T(r.Context()) + " " + id)
 				}
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				return shopPage(a.Nav, look, r, title).Render(ui.WithIDs(r.Context(), ui.Sequence("p")), w)
+				return shopPage(a.Nav, look, r, title, elements.Paragraph(i18n.Static("2026")).Muted()).Render(ui.WithIDs(r.Context(), ui.Sequence("p")), w)
 			})
 		}
 	}
