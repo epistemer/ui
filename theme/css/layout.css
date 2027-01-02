@@ -198,6 +198,10 @@
 	}
 }
 
+.ui-nav-section-icon {
+	flex-shrink: 0;
+}
+
 .ui-nav-section-label {
 	display: flex;
 	align-items: center;
@@ -479,7 +483,7 @@ details.ui-nav-section > summary.ui-nav-section-label {
 }
 
 /* The star of a page that the viewer bookmarked (ui/nav) is filled. */
-.ui-nav-star[data-kept] > .ui-icon {
+.ui-nav-kept {
 	fill: currentColor;
 }
 

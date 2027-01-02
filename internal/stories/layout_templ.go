@@ -946,13 +946,13 @@ func appMenu() templ.Component {
 							}()
 						}
 						ctx = templ.InitializeContext(ctx)
-						templ_7745c5c3_Err = icons.Star().Render(ctx, templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = icons.Star().Attrs(templ.Attributes{"class": "ui-nav-kept"}).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Remove the bookmark")).Attrs(templ.Attributes{"class": "ui-nav-star", "data-kept": ""}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var45), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Remove the bookmark")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var45), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

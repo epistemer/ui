@@ -238,7 +238,7 @@ func TestWhatIsMarkedAsCurrent(t *testing.T) {
 
 func TestStar(t *testing.T) {
 	s := open(t)
-	star := regexp.MustCompile(`(?s)<button[^>]*ui-nav-star[^>]*>`)
+	star := regexp.MustCompile(`(?s)<button[^>]*/menu/bookmark[^>]*>.*?</button>`)
 	tag := star.FindString(s.get("/shop/toys/7"))
 	for _, part := range []string{`aria-label="Bookmark this page"`, `form="ui-action-form"`, `formaction="/shop/menu/bookmark?at=toys.view%3Fid%3D7"`, `hx-post=`} {
 		if !strings.Contains(tag, part) {
@@ -266,7 +266,7 @@ func TestStar(t *testing.T) {
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Toy: Oak castle")
 
 	tag = star.FindString(s.get("/shop/toys/7"))
-	if !strings.Contains(tag, `aria-label="Remove the bookmark"`) || !strings.Contains(tag, "data-kept") {
+	if !strings.Contains(tag, `aria-label="Remove the bookmark"`) || !strings.Contains(tag, "ui-nav-kept") {
 		t.Errorf("the star of a bookmarked page is %s", tag)
 	}
 	// Not led away by an address that isn't the page's.
@@ -454,7 +454,7 @@ func TestNobody(t *testing.T) {
 	s.Viewer = ""
 	page := s.get("/shop/toys")
 	want(t, kept(page), "")
-	for _, no := range []string{"ui-nav-star", "data-ui-nav-visit"} {
+	for _, no := range []string{"/menu/bookmark", "data-ui-nav-visit"} {
 		if strings.Contains(page, no) {
 			t.Errorf("%s for nobody", no)
 		}

@@ -248,13 +248,20 @@ func star(to handlers.Link, label i18n.Ter, kept bool) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = icons.Star().Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
+			if kept {
+				templ_7745c5c3_Err = icons.Star().Attrs(templ.Attributes{"class": "ui-nav-kept"}).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = icons.Star().Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Label(label).Attrs(starAttrs(ctx, to, label, kept)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Label(label).Attrs(starAttrs(ctx, to, label)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

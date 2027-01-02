@@ -23,7 +23,7 @@ const text = (el) => {
 };
 const section = (name) => all("nav details").find((s) => text(s.querySelector("summary")) === name);
 const entries = (name) => (section(name) ? [...section(name).querySelectorAll(":scope > a")].map(text).join(", ") : "");
-const star = () => doc().querySelector(".ui-nav-star");
+const star = () => doc().querySelector('button[formaction*="/menu/bookmark"]');
 // told is how many visits the server has answered since the page was loaded.
 const told = () => frame.contentWindow.performance.getEntriesByType("resource").filter((e) => e.name.endsWith("/menu/visit") && e.responseEnd > 0).length;
 

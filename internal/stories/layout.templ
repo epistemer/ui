@@ -142,8 +142,8 @@ templ appMenu() {
 		}
 		@layout.AppMain {
 			@layout.PageHeader(i18n.Static("Carriers")) {
-				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Remove the bookmark")).Attrs(templ.Attributes{"class": "ui-nav-star", "data-kept": ""}) {
-					@icons.Star()
+				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Remove the bookmark")) {
+					@icons.Star().Attrs(templ.Attributes{"class": "ui-nav-kept"})
 				}
 			}
 		}
