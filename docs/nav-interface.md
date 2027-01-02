@@ -174,7 +174,8 @@ those that the admin may not open themselves too: each viewer still sees only wh
 
 - **Nothing changes for anybody until `Save the menu`.** What is arranged so far is in the page's
   form. Each other press answers with the page again, which htmx puts in the place of the form,
-  and the focus stays on the button that was pressed. With the script off it is a page load.
+  and the focus stays on the button that was pressed. With the script off it is a page load. A save
+  leads to `Show`, or back to `Edit` for who may not open that one.
 - **Two at once:** a save over a menu that somebody else saved since is `ErrChanged`, 422, with what
   was arranged still on the page. `Nav` looks and writes under one lock, so let nothing but `write`
   change `nav.menu` while the app runs.
