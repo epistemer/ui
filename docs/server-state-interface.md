@@ -539,8 +539,8 @@ func MenuActions(items []actions.Item) templ.Component
 | Kind | Renders |
 |---|---|
 | `Navigate` | a link (`Button().Href`, `MenuItem().Href`), with the confirmation when it has a question |
-| `Request` | a submit button of the action form: `form="ui-action-form"`, `formaction` the URL (`formmethod="post"` for another method, which needs htmx), the request attribute for its method, `hx-swap="none"`, and the confirmation (`components.Confirm`) when it has a question |
-| `Open` | a link to the form's page, with `hx-get`, `hx-target="#ui-action-dialog-body"`, `hx-swap="innerHTML"` |
+| `Request` | a submit button of the action form: `form="ui-action-form"`, `formaction` the URL (`formmethod="post"` for another method, which needs htmx), the request attribute for its method, `hx-swap="none"`, `hx-sync="this:drop"` [A39], and the confirmation (`components.Confirm`) when it has a question |
+| `Open` | a link to the form's page, with `hx-get`, `hx-target="#ui-action-dialog-body"`, `hx-swap="innerHTML"`, `hx-sync="this:drop"` [A39] |
 | an unavailable item (any kind) | no `href`, `form`, `formaction`, question or request attribute: inert without script. A Button `Unavailable(reason)`, or a MenuItem `Unavailable(reason)` [T2] |
 
 - `ActionButtons`: the primary item solid, a danger one outlined in the
@@ -706,6 +706,7 @@ block and never widen the page.
 | `failed.js` [A30] | an answer that isn't swapped, a request that couldn't be sent and one that took too long show the toast in `#ui-failed`; a part that says so beside its control sets `detail.uiSaid`, or stops the event |
 | `counts.js` [A31] | reads the address of `AppSpec.Counts` and puts each number on its entry of the navigation; keeps them in the tab's session storage (`ui-counts`), reads them again once they are old and somebody uses the page, and forgets them on a page whose navigation has none, as that of signing in: they are of who looks |
 | `visits.js` [A37] | tells the address of `data-ui-nav-visit`, in the navigation that `ui/nav` draws, that the page was opened |
+| `once.js` [A39] | two presses are one request, also where `hx-sync` doesn't reach: an action whose answer leads to another page, and a form that the browser sends itself, are held until that page is there, for 10 seconds at most. Stopped, or back at the page, they can be sent again. An export isn't held, since its page stays |
 | `toast.js` | a toast whose dialog closed before it arrived goes to the top modal or the page (the spike's fix, kept) |
 
 The script assumes htmx 2, which ui doesn't load: the app does, with its

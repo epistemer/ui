@@ -37,7 +37,7 @@ templ emptyState(attrs templ.Attributes, e EmptyStateSpec) {
 }
 
 templ rowForm(id string, action templ.SafeURL) {
-	<form id={ id } class="ui-row-form" method="post" action={ action } hx-post={ string(action) } hx-swap="none" data-ui-dirty></form>
+	<form id={ id } class="ui-row-form" method="post" action={ action } hx-post={ string(action) } hx-swap="none" hx-sync={ once } data-ui-dirty></form>
 }
 
 templ rowFormButtons(id string) {

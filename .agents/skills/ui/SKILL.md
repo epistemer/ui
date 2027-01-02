@@ -458,7 +458,9 @@ element asks first; render `ConfirmDialog()` once per page (the shells do).
 code, dark on light in both schemes, with the key as text beside it; no
 script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers an htmx request with
 toasts out of band into `#ui-toasts`. A request that fails (a 4xx but 422, a 5xx,
-no answer) shows a toast of ui's own (A30): answer 422 to say it in your words. `DetailList()` of `DetailRow(label)`
+no answer) shows a toast of ui's own (A30): answer 422 to say it in your words. Two presses on an
+action or a form are one request (A39), with nothing to declare; the server still guards a
+request that comes twice, from a page that is open twice for instance. `DetailList()` of `DetailRow(label)`
 is what `FactsOf` writes: a page declares `FactsOf`.
 
 **A key shown one time** (A20, docs/secret-interface.md):

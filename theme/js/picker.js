@@ -81,7 +81,11 @@ function open(button, box) {
 	// send has the forms of a part answer here. At once: htmx gets to a new one a
 	// moment later, and a submit before that would leave the page.
 	const send = (part, path) => {
-		for (const form of part.querySelectorAll("form")) form.setAttribute("hx-post", form.getAttribute("action") || path);
+		for (const form of part.querySelectorAll("form")) {
+			form.setAttribute("hx-post", form.getAttribute("action") || path);
+			form.setAttribute("hx-sync", "this:drop"); // two presses are one save
+			form.setAttribute("hx-disinherit", "hx-sync");
+		}
 		htmx.process(part);
 	};
 	// Any other way out opens beside the forms, and loses none.

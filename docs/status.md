@@ -3,6 +3,31 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: two presses are one request (A39)
+
+- **Landed on a branch,** on top of A38.
+- **The fault:** somebody who presses an action twice sent it twice, the second as soon as the
+  first was answered. A dialog's action asked for its form twice, and the second answer put an empty
+  form over what was typed. Seen in Chrome, with answers that take a second.
+- **How it got in:** htmx's rule for an element that is pressed again while it waits is to keep
+  the last press and send it afterwards. The first draft of actions (D7) took htmx's rule without
+  saying so, in no design, contract or review. `Busy` (A11) came for a form that is sent twice, for a
+  button that an app writes by hand: nobody asked what the buttons do that ui draws itself, and
+  they never had it.
+- **Why nothing caught it:** every test presses once, and the test servers answer in a
+  millisecond, so there was no time for a second press. The Go tests compare the attributes
+  that are there, and none was wrong: one was missing.
+- **What catches it now:** `TestActs` has a server that takes 400 ms and counts. It presses each kind
+  twice: an action, one that fails, one that leads on, a dialog's action and its form, a picker's
+  add form and a page's form. It failed before the mend. It also presses again after an
+  answer, a failure and an abort, which has to send. `TestWhatIsSentIsSentOnce` has what a browser
+  test can't wait for.
+- **Decided by Claude:** the second press is dropped, and not said; a page that the browser loads
+  holds its form for 10 seconds at most, because a browser doesn't tell a script that an answer was a
+  file; an export isn't held.
+- **The script's budget:** 36,672 of 36,864 bytes.
+- **Next:** a look by the other model family, then `v0.17.1`.
+
 ## 2027-01-02: a menu that admins arrange (A38)
 
 - **Landed on a branch,** on top of A37: `nav.Arrange` and its three pages, `ui/nav/saved`, the
