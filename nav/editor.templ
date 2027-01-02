@@ -1,0 +1,210 @@
+package nav
+
+import (
+	"github.com/epistemer/errors"
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui/actions"
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/icons"
+	"github.com/epistemer/ui/inputs"
+)
+
+// shown is the menu to read, and what can be done with it.
+templ shown(can []actions.Item, first bool, rows, fresh []row) {
+	@components.ActionButtons(can)
+	if first {
+		@elements.Paragraph(startsNote).Muted()
+	}
+	<ol class="ui-nav-edit">
+		for _, r := range rows {
+			@shownRow(r)
+		}
+		if len(fresh) > 0 {
+			@shownRow(row{label: newLabel, rows: fresh})
+		}
+	</ol>
+}
+
+templ shownRow(r row) {
+	<li>
+		<div class="ui-nav-edit-line">
+			@rowName(r)
+		</div>
+		@held(r.rows) {
+			for _, in := range r.rows {
+				@shownRow(in)
+			}
+		}
+	</li>
+}
+
+templ rowName(r row) {
+	<span class="ui-nav-edit-name">
+		if r.icon != nil {
+			@r.icon
+		}
+		{ r.label.T(ctx) }
+		if r.gone {
+			@elements.Badge().Tone(elements.Warning) {
+				{ goneNote.T(ctx) }
+			}
+		}
+	</span>
+}
+
+templ held(rows []row) {
+	if len(rows) > 0 {
+		<ol class="ui-nav-edit">
+			{ children... }
+		</ol>
+	}
+}
+
+// editing is one form: each press sends the menu as it is arranged so far, and
+// gets the page back with the change. With the script, only this part of the
+// page is put in its place, so nothing else moves.
+templ editing(p page) {
+	<form id="ui-nav-editor" class="ui-form" method="post" action={ templ.URL(p.save.URL()) } novalidate hx-post={ p.save.URL() } hx-target="#ui-nav-editor" hx-select="#ui-nav-editor" hx-swap="outerHTML" hx-push-url="false">
+		<!-- Enter in a field presses a form's first submit button. -->
+		<button type="submit" name="do" value="enter" hidden></button>
+		<input type="hidden" name="menu" value={ p.menu }/>
+		<input type="hidden" name="was" value={ p.was }/>
+		<input type="hidden" name="open" value={ p.open }/>
+		if p.err != nil {
+			@elements.Alert().Tone(elements.Danger) {
+				{ errors.T(ctx, p.err) }
+			}
+		}
+		@elements.Paragraph(editNote).Muted()
+		<ol class="ui-nav-edit">
+			for _, r := range p.rows {
+				@editRow(p, r)
+			}
+			if len(p.fresh) > 0 {
+				<li>
+					<div class="ui-nav-edit-line">
+						@rowName(row{label: newLabel})
+					</div>
+					@elements.Paragraph(newNote).Muted()
+					@held(p.fresh) {
+						for _, r := range p.fresh {
+							@editRow(p, r)
+						}
+					}
+				</li>
+			}
+		</ol>
+		<div class="ui-nav-edit-more">
+			if p.others != nil {
+				@fields(p.others, nil)
+				@press(p, "page", addLabel, false)
+			}
+			@press(p, "section", sectionLabel, false)
+		</div>
+		<div class="ui-form-actions">
+			@elements.Button().Submit().Attrs(pressed(p, "save")) {
+				{ saveLabel.T(ctx) }
+			}
+			@components.ActionButtons(actions.Resolve(ctx, leave.To(p.back)))
+		</div>
+	</form>
+}
+
+templ editRow(p page, r row) {
+	<li>
+		<div class="ui-nav-edit-line">
+			@rowName(r)
+			if !r.fresh {
+				@small(p, "up:"+r.id, i18n.With(upLabel, r.label), r.first) {
+					@icons.ArrowUp()
+				}
+				@small(p, "down:"+r.id, i18n.With(downLabel, r.label), r.last) {
+					@icons.ArrowDown()
+				}
+			}
+			@elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Size(elements.Small).Label(i18n.With(changeLabel, r.label)).Attrs(pressed(p, "open:"+r.id)).Attrs(expanded(r.id == p.open)) {
+				@icons.Pencil()
+			}
+		</div>
+		if r.id == p.open && p.panel != nil {
+			@change(p, p.panel)
+		}
+		@held(r.rows) {
+			for _, in := range r.rows {
+				@editRow(p, in)
+			}
+		}
+	</li>
+}
+
+// change is what can be done with the open line, under it.
+templ change(p page, c *panel) {
+	<div class="ui-nav-edit-panel">
+		if c.names != nil {
+			<input type="hidden" name="names" value="1"/>
+			@fields(c.names, focused(p, "name"))
+		}
+		<div class="ui-nav-edit-more">
+			@fields(c.into, nil)
+			@press(p, "into:"+c.id, moveLabel, false)
+		</div>
+		<div class="ui-nav-edit-more">
+			@fields(c.find, focused(p, "find"))
+			@press(p, "find", findButton, false)
+		</div>
+		if len(c.icons) == 0 {
+			@elements.Paragraph(noneFound).Muted()
+		}
+		<div class="ui-nav-edit-icons">
+			for _, i := range c.icons {
+				@elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.With(iconLabel, i.name)).Attrs(pressed(p, "icon:"+i.name)).Attrs(taken(i)) {
+					@i.icon
+				}
+			}
+		</div>
+		if c.more > 0 {
+			@elements.Paragraph(i18n.With(moreFound, c.more)).Muted()
+		}
+		<div class="ui-nav-edit-more">
+			if c.chosen {
+				@press(p, "icon:", noIconLabel, false)
+			}
+			if c.section {
+				@press(p, "out:"+c.id, unwrapLabel, true)
+			} else {
+				@press(p, "out:"+c.id, outLabel, true)
+			}
+		</div>
+	</div>
+}
+
+// fields are f's, the first of them with first's attributes.
+templ fields(f *forms.Form, first templ.Attributes) {
+	for i, c := range numbered(f) {
+		if i == 0 {
+			@inputs.Field(c).Attrs(first)
+		} else {
+			@inputs.Field(c)
+		}
+	}
+}
+
+// press is a button that asks for do.
+templ press(p page, do string, label i18n.Ter, danger bool) {
+	{{ b := elements.Button().Submit().Variant(elements.Outline).Tone(elements.Neutral).Attrs(pressed(p, do)) }}
+	if danger {
+		{{ b = b.Tone(elements.Danger) }}
+	}
+	@b {
+		{ label.T(ctx) }
+	}
+}
+
+templ small(p page, do string, label i18n.Ter, off bool) {
+	@elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Size(elements.Small).Label(label).Disabled(off).Attrs(pressed(p, do)) {
+		{ children... }
+	}
+}

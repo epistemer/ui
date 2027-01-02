@@ -287,6 +287,10 @@ radius change at run time through cfgx
 (`theme/themeschema`). `go run ./cmd/catalog` shows every component in its
 states, in LTR and RTL and in light and dark.
 
+An app's side menu can be made of its routes: `ui/nav`, a module of its own beside
+`ui/palette`, draws it from handlers' table, with the pages that each person bookmarked and
+opened last ([docs/nav-interface.md](docs/nav-interface.md)).
+
 A form field can be a remote select (`Field[T].Remote`: a record's id,
 searched through htmx and named by models' `listing.Labeler`), an upload
 that keeps or removes the files a record has (`Form.Upload`/`Uploads`), or

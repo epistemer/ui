@@ -148,6 +148,8 @@ func All() []catalog.Story {
 			variant("no-nav", appShell(layout.LightScheme, false)),
 			variant("toast", withGate(toastInApp())),
 			variant("gaps", withGate(inLocale(appGaps()))),
+			variant("menu", withGate(appMenu())),
+			variant("menu-arranged", menuArranged()),
 		}},
 		{Name: "layout/auth", Variants: []catalog.Variant{
 			variant("sign-in", authShell(signInFresh())),

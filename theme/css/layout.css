@@ -198,6 +198,10 @@
 	}
 }
 
+.ui-nav-section-icon {
+	flex-shrink: 0;
+}
+
 .ui-nav-section-label {
 	display: flex;
 	align-items: center;
@@ -479,8 +483,70 @@ details.ui-nav-section > summary.ui-nav-section-label {
 }
 
 /* The star of a page that the viewer bookmarked (ui/nav) is filled. */
-.ui-nav-star[data-kept] > .ui-icon {
+.ui-nav-kept {
 	fill: currentColor;
+}
+
+/* The menu as ui/nav's pages show and arrange it: a line for each entry, and what
+   a section holds set in from it, as in the menu itself. */
+.ui-nav-edit {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	& .ui-nav-edit {
+		margin-inline-start: var(--ui-space-4);
+		padding-inline-start: var(--ui-space-3);
+		border-inline-start: var(--ui-border-width) solid var(--ui-color-border);
+	}
+}
+
+.ui-nav-edit-line {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-1);
+	min-block-size: var(--ui-control-height);
+	border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+}
+
+.ui-nav-edit-name {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-2);
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.ui-nav-edit-panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-4);
+	margin-block: var(--ui-space-2) var(--ui-space-4);
+	padding: var(--ui-space-4);
+	border: var(--ui-border-width) solid var(--ui-color-border);
+	border-radius: var(--ui-radius-m);
+	background-color: var(--ui-color-surface);
+}
+
+/* A field and the button that acts on it, on one line where there is room. */
+.ui-nav-edit-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: var(--ui-space-2);
+}
+
+.ui-nav-edit-icons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--ui-space-1);
+
+	& > [aria-pressed="true"] {
+		color: var(--ui-color-brand-text);
+		background-color: var(--ui-color-brand-subtle);
+	}
 }
 
 /* The locale menu (A11 §6.1). */

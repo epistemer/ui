@@ -23,7 +23,7 @@ const text = (el) => {
 };
 const section = (name) => all("nav details").find((s) => text(s.querySelector("summary")) === name);
 const entries = (name) => (section(name) ? [...section(name).querySelectorAll(":scope > a")].map(text).join(", ") : "");
-const star = () => doc().querySelector(".ui-nav-star");
+const star = () => doc().querySelector('button[formaction*="/menu/bookmark"]');
 // told is how many visits the server has answered since the page was loaded.
 const told = () => frame.contentWindow.performance.getEntriesByType("resource").filter((e) => e.name.endsWith("/menu/visit") && e.responseEnd > 0).length;
 
@@ -115,11 +115,85 @@ async function act() {
 	places("ltr");
 	want(doc().documentElement.scrollWidth <= 390, `the page is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
 
-	// The bookmark taken away again.
 	frame.width = 1200;
+	await arrange();
+
+	// The bookmark taken away again.
 	await load("/shop/stock");
 	await pressStar();
 	want(!section("Bookmarks"), `bookmarks: ${entries("Bookmarks")}`);
+}
+
+// An admin arranges the menu: a press changes the list and nothing else, the focus
+// stays with what was pressed, and the page where it is.
+async function arrange() {
+	await load("/shop/menu/edit");
+	const form = () => doc().getElementById("ui-nav-editor");
+	const button = (what) => form().querySelector(`button[value="${what}"]`);
+	const focus = () => doc().activeElement.value ?? doc().activeElement.tagName;
+	const press = async (what) => {
+		const old = form();
+		button(what).click();
+		await until(() => form() && form() !== old && !old.isConnected, `an answer to ${what}`);
+	};
+	const names = () => [...form().querySelectorAll(":scope > .ui-nav-edit > li > .ui-nav-edit-line .ui-nav-edit-name")].map(text).join(", ");
+	want(names() === "Home, Sales, Shop", `the editor lists ${names()}`);
+	frame.contentWindow.stays = true;
+
+	frame.height = 300; // so that the page is longer than the screen
+	button("down:toys.list").scrollIntoView({ block: "center" });
+	const at = box(button("down:toys.list")).top;
+	await press("down:toys.list");
+	await until(() => focus() === "down:toys.list", "the focus on the button that was pressed");
+	const now = box(button("down:toys.list")).top;
+	want(now > 0 && now < 300 && Math.abs(now - at) < 100, `the page jumps: a button that was pressed at ${at} is at ${now}`);
+	frame.height = 1000;
+
+	await press("down:home");
+	want(names() === "Sales, Home, Shop", `after one press: ${names()}`);
+	await press("up:home");
+	await press("open:home");
+	want(button("open:home").getAttribute("aria-expanded") === "true" && form().querySelector(".ui-nav-edit-panel"), "the line's panel isn't open");
+
+	// Enter in the field looks for an icon, and doesn't press the first button of the form.
+	const find = form().querySelector('[name="find"]'), old = form();
+	find.value = "truck";
+	form().requestSubmit(form().querySelector("button[type=submit]"));
+	await until(() => form() !== old && button("icon:truck"), "the icons named truck");
+	want(names() === "Home, Sales, Shop", `Enter moved a line: ${names()}`);
+	want(doc().activeElement.name === "find", `after Enter the focus is at ${focus()}`);
+	await press("icon:truck");
+	want(button("icon:truck").getAttribute("aria-pressed") === "true", "the icon that was taken isn't marked");
+
+	for (const dir of ["ltr", "rtl"]) {
+		doc().documentElement.dir = dir;
+		const start = (el) => (dir === "rtl" ? -box(el).right : box(el).left);
+		const [home, sales] = form().querySelectorAll(":scope > .ui-nav-edit > li");
+		const orders = sales.querySelector(".ui-nav-edit li");
+		want(start(orders) >= start(sales) + 16, `${dir}: what Sales holds starts at ${start(orders)}, and Sales at ${start(sales)}`);
+		want(start(button("open:home")) > start(home) + 200, `${dir}: the buttons of a line aren't at its end`);
+	}
+	doc().documentElement.dir = "ltr";
+
+	// A section of one's own, on a phone.
+	frame.width = 390;
+	await press("section");
+	want(doc().activeElement.name === "name_en", `a new section's focus is at ${focus()}`);
+	want(doc().documentElement.scrollWidth <= 390, `the editor is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
+	doc().activeElement.value = "Every day";
+	frame.width = 1200;
+	await press("open:orders.list");
+	form().querySelector('[name="into"]').value = "own-1";
+	await press("into:orders.list");
+	want(names() === "Home, Sales, Shop, Every day", `with a section: ${names()}`);
+	want(frame.contentWindow.stays, "a press loads the page anew");
+	want(!section("Every day"), "it changed before it was saved");
+
+	button("save").click();
+	await until(() => !frame.contentWindow.stays, "the page after a save");
+	await on("/shop/menu");
+	want(entries("Every day") === "Orders", `the new section holds ${entries("Every day")}`);
+	want([...doc().querySelectorAll(".ui-toast")].some((t) => t.textContent.includes("was saved")), "nothing says that it was saved");
 }
 
 if (location.pathname === "/acts")

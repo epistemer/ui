@@ -705,6 +705,7 @@ block and never widen the page.
 | cards [A30] | `<ui-table>` gives each cell its column's name (`data-ui-label`) and marks a table of more than three columns `data-ui-cards`: under 40rem its rows are cards |
 | `failed.js` [A30] | an answer that isn't swapped, a request that couldn't be sent and one that took too long show the toast in `#ui-failed`; a part that says so beside its control sets `detail.uiSaid`, or stops the event |
 | `counts.js` [A31] | reads the address of `AppSpec.Counts` and puts each number on its entry of the navigation; keeps them in the tab's session storage (`ui-counts`), reads them again once they are old and somebody uses the page, and forgets them on a page whose navigation has none, as that of signing in: they are of who looks |
+| `visits.js` [A37] | tells the address of `data-ui-nav-visit`, in the navigation that `ui/nav` draws, that the page was opened |
 | `toast.js` | a toast whose dialog closed before it arrived goes to the top modal or the page (the spike's fix, kept) |
 
 The script assumes htmx 2, which ui doesn't load: the app does, with its

@@ -14,13 +14,12 @@ import (
 
 	"github.com/epistemer/i18n"
 
-	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/layout"
 	"github.com/epistemer/ui/nav"
 	"github.com/epistemer/ui/theme"
 )
 
-func shopPage(n *nav.Nav, look *theme.Theme, r *http.Request, title i18n.Ter) templ.Component {
+func shopPage(n *nav.Nav, look *theme.Theme, r *http.Request, title i18n.Ter, body templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -139,7 +138,7 @@ func shopPage(n *nav.Nav, look *theme.Theme, r *http.Request, title i18n.Ter) te
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = elements.Paragraph(i18n.Static("2026")).Muted().Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = body.Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

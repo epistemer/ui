@@ -31,6 +31,8 @@ type shop struct {
 	db    *bolt.DB
 	tr    *i18n.Translator
 	guard *handlerstest.Guard
+	// arranged is an answer of the editor, for TestShots to look at.
+	arranged string
 }
 
 func database(t *testing.T) *bolt.DB {
@@ -238,7 +240,7 @@ func TestWhatIsMarkedAsCurrent(t *testing.T) {
 
 func TestStar(t *testing.T) {
 	s := open(t)
-	star := regexp.MustCompile(`(?s)<button[^>]*ui-nav-star[^>]*>`)
+	star := regexp.MustCompile(`(?s)<button[^>]*/menu/bookmark[^>]*>.*?</button>`)
 	tag := star.FindString(s.get("/shop/toys/7"))
 	for _, part := range []string{`aria-label="Bookmark this page"`, `form="ui-action-form"`, `formaction="/shop/menu/bookmark?at=toys.view%3Fid%3D7"`, `hx-post=`} {
 		if !strings.Contains(tag, part) {
@@ -266,7 +268,7 @@ func TestStar(t *testing.T) {
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Toy: Oak castle")
 
 	tag = star.FindString(s.get("/shop/toys/7"))
-	if !strings.Contains(tag, `aria-label="Remove the bookmark"`) || !strings.Contains(tag, "data-kept") {
+	if !strings.Contains(tag, `aria-label="Remove the bookmark"`) || !strings.Contains(tag, "ui-nav-kept") {
 		t.Errorf("the star of a bookmarked page is %s", tag)
 	}
 	// Not led away by an address that isn't the page's.
@@ -389,7 +391,7 @@ func TestAGETWritesNothing(t *testing.T) {
 			t.Fatalf("GETs wrote:\n%s", got)
 		}
 	}
-	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="staff.list">`) {
+	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="menu.edit">`) {
 		t.Error("the page doesn't say what to tell")
 	}
 	// Nor does a GET of the two routes that do write.
@@ -454,7 +456,7 @@ func TestNobody(t *testing.T) {
 	s.Viewer = ""
 	page := s.get("/shop/toys")
 	want(t, kept(page), "")
-	for _, no := range []string{"ui-nav-star", "data-ui-nav-visit"} {
+	for _, no := range []string{"/menu/bookmark", "data-ui-nav-visit"} {
 		if strings.Contains(page, no) {
 			t.Errorf("%s for nobody", no)
 		}
@@ -487,8 +489,10 @@ func TestMistakesStopTheAppAtItsStart(t *testing.T) {
 		"no page":                 {menu(nav.To(handlers.Link{})), "no label"},
 		"a page of elsewhere": {func() { nav.New(db, handlers.NewTable(), []nav.Entry{nav.To(toys.Home())}, cfg, who, ends) },
 			"home can't be in a menu"},
-		"no endpoint":      {func() { nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.MenuBookmark()}) }, "Visit"},
-		"a GET endpoint":   {func() { nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.Home(), Visit: toys.MenuVisit()}) }, "POST"},
+		"no endpoint": {func() { nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.MenuBookmark()}) }, "Visit"},
+		"a GET endpoint": {func() {
+			nav.New(db, table, nil, cfg, who, nav.Endpoints{Bookmark: toys.Home(), Visit: toys.MenuVisit()})
+		}, "POST"},
 		"nobody":           {func() { nav.New(db, table, nil, cfg, nil, ends) }, "who is looking"},
 		"names of nothing": {func() { nav.Labels(toys.Toys(), nil) }, "Labels"},
 	} {

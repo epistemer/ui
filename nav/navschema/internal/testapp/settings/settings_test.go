@@ -3,12 +3,14 @@ package settings
 import (
 	"maps"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/epistemer/cfgx"
 	"github.com/epistemer/cfgx/cfgxtest"
 
 	"github.com/epistemer/ui/nav"
+	"github.com/epistemer/ui/nav/saved"
 )
 
 var _ nav.Config = (*Serve)(nil)
@@ -51,6 +53,42 @@ func TestSettings(t *testing.T) {
 			s.Close()
 			t.Errorf("%s=%s loaded", key, bad)
 		}
+	}
+}
+
+// The menu is kept as it was arranged, with its history, and the zero one is
+// the app's own again.
+func TestMenu(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "shop.db")
+	s, err := load(t, file, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.NavMenu().IsZero() {
+		t.Errorf("starts with %+v", s.NavMenu())
+	}
+	menu := saved.Menu{Lines: []saved.Line{{Page: "orders.list"}, {Section: "own-1", Names: map[string]string{"en": "Every day"}}}, Out: []string{"home"}}
+	set := func(m saved.Menu) {
+		t.Helper()
+		if err := s.Update(t.Context(), func(u *Update) error { u.SetNavMenu(m); return nil }, cfgx.By("mona")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(menu)
+	s.Close()
+	if s, err = load(t, file, nil); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if !reflect.DeepEqual(s.NavMenu(), menu) {
+		t.Errorf("started again with %+v, want %+v", s.NavMenu(), menu)
+	}
+	if past, err := s.Store().History(KeyNavMenu, 10); err != nil || len(past) != 1 {
+		t.Errorf("the history is %v, %v", past, err)
+	}
+	set(saved.Menu{})
+	if !s.NavMenu().IsZero() {
+		t.Errorf("after the zero menu: %+v", s.NavMenu())
 	}
 }
 

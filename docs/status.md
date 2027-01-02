@@ -3,6 +3,25 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: a side menu made of routes (A37)
+
+- **Landed on a branch:** `ui/nav` and `ui/nav/navschema`, `NavSectionSpec.Icon`, a section in a
+  section, and `visits.js` ([#131](https://github.com/epistemer/ui/issues/131)). epistemer locked
+  the interface today.
+- **To tag once this is on main,** all three on its one commit: `v0.16.0`, `nav/v0.1.0` and
+  `nav/navschema/v0.1.0`. Each `go.mod` already requires the other two's versions.
+- **Decided by epistemer:** a visit is a POST of ui's script, and not written while the menu is
+  drawn: a GET writes nothing, with no exception.
+- **Decided by Claude:** a source that fails is logged and its record goes by its id; a hidden
+  bookmark takes no place of the most that a person keeps; the star says what it asks for, so a
+  press that is sent twice changes nothing; a line between what a person keeps and the app's
+  entries, since without it the first of them looked like one of the recent pages.
+- **Looked at in Chrome,** wide and on a phone, left to right and right to left: `nav`'s `TestActs`
+  goes through it, and `TestShots` writes pictures where `UI_SHOTS` says.
+- **The script's budget:** 36,306 of 36,864 bytes.
+- **Next:** a look by the other model family, the tags, and then what an admin arranges
+  ([#132](https://github.com/epistemer/ui/issues/132)).
+
 ## 2026-12-28: v0.15.0, after a look at A32 to A36
 
 - **To tag once this is on main:** `v0.15.0`, with A32 to A36. The other model family read
