@@ -1,0 +1,50 @@
+package nav
+
+import (
+	"github.com/epistemer/handlers"
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/icons"
+	"github.com/epistemer/ui/layout"
+)
+
+templ menu(visit handlers.Link, here place, bookmarks, recent, own []line) {
+	if here != "" {
+		<span hidden data-ui-nav-visit={ visit.URL() } data-ui-nav-at={ string(here) }></span>
+	}
+	@opened(bookmarksLabel, bookmarks)
+	@opened(recentLabel, recent)
+	@lines(own)
+}
+
+// opened is a section that is open until somebody closes it.
+templ opened(label i18n.Ter, in []line) {
+	@layout.NavSection(label).Collapsible().Attrs(templ.Attributes{"open": true}) {
+		@lines(in)
+	}
+}
+
+templ lines(all []line) {
+	for _, l := range all {
+		if l.to == nil {
+			@section(l) {
+				@lines(l.lines)
+			}
+		} else {
+			@layout.NavItem(l.to).Current(l.current) {
+				if l.icon != nil {
+					@l.icon
+				}
+				{ l.label.T(ctx) }
+			}
+		}
+	}
+}
+
+// star posts through the page's action form, so it works with the script off.
+templ star(to handlers.Link, label i18n.Ter, kept bool) {
+	@elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Label(label).Attrs(starAttrs(ctx, to, label, kept)) {
+		@icons.Star()
+	}
+}
