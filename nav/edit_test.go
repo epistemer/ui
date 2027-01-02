@@ -308,6 +308,25 @@ func TestNothingArranged(t *testing.T) {
 	}
 }
 
+// An app may leave its whole menu to its admins.
+func TestFromAnEmptyMenu(t *testing.T) {
+	was := toys.Menu
+	toys.Menu = nil
+	defer func() { toys.Menu = was }()
+	s := open(t)
+	if got := drawn(s.get("/shop/")); got != "" {
+		t.Errorf("starts with\n%s", got)
+	}
+	a := s.edit()
+	a.press("section")
+	a.press("page", "name_en", "Every day", "page", "orders.list")
+	a.press("into:orders.list", "into", "own-1")
+	a.press("save")
+	want(t, drawn(s.get("/shop/")), `
+[Every day]
+  Orders`)
+}
+
 func TestNewPagesInTheEditor(t *testing.T) {
 	s := open(t)
 	s.Settings.Menu = before()
@@ -497,6 +516,7 @@ func TestRequestsThatNoEditorSent(t *testing.T) {
 		code int
 	}{
 		"nothing":            {url.Values{}, http.StatusBadRequest},
+		"no menu at all":     {url.Values{"do": {"save"}}, http.StatusBadRequest},
 		"no menu":            {url.Values{"do": {"save"}, "menu": {"x"}}, http.StatusBadRequest},
 		"a page twice":       {url.Values{"do": {"save"}, "menu": {`{"lines":[{"page":"home"},{"page":"home"}]}`}}, http.StatusBadRequest},
 		"no mark":            {url.Values{"do": {"save"}, "menu": {menu}}, http.StatusUnprocessableEntity},

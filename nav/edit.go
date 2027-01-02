@@ -51,9 +51,9 @@ var (
 	noneFound    = i18n.Key("ui.nav.none_found", "No icon has that in its name.")
 	moreFound    = i18n.Key("ui.nav.more_found", "%d more: type more of the name.")
 	iconLabel    = i18n.Key("ui.nav.icon", "Take the icon %s")
-	noIconLabel  = i18n.Key("ui.nav.no_icon", "Back to the first icon")
+	noIconLabel  = i18n.Key("ui.nav.no_icon", "Take this icon off")
 	outLabel     = i18n.Key("ui.nav.out", "Take it out of the menu")
-	unwrapLabel  = i18n.Key("ui.nav.unwrap", "Take the section away, and leave what is in it")
+	unwrapLabel  = i18n.Key("ui.nav.unwrap", "Remove the section, not its pages")
 	sectionLabel = i18n.Key("ui.nav.section", "Add a section")
 	pageLabel    = i18n.Key("ui.nav.page", "A page that isn't in the menu")
 	addLabel     = i18n.Key("ui.nav.add", "Add the page")
@@ -149,7 +149,8 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 		return n.keep(w, r, editor{was: r.FormValue("was")})
 	}
 	e := editor{was: r.FormValue("was"), open: r.FormValue("open"), find: strings.TrimSpace(r.FormValue("find")), focus: r.FormValue("do")}
-	if err := e.menu.UnmarshalText([]byte(r.FormValue("menu"))); err != nil || e.menu.IsZero() {
+	// An app may start with an empty menu, whose text is "": the field is there.
+	if err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil || !r.PostForm.Has("menu") {
 		return errMenu
 	}
 	if !n.rename(r, &e) {
