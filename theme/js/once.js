@@ -16,17 +16,20 @@ const waits = (el) => performance.now() < held.get(el); // never, for one that i
 // form's property.
 document.addEventListener("submit", (e) => {
 	const form = e.target;
-	const of = (name) => e.submitter?.getAttribute("form" + name) ?? form.getAttribute(name);
-	if (e.defaultPrevented || of("method")?.toLowerCase() !== "post" || (of("target") ?? "_self") !== "_self") return;
+	const of = (name) => (e.submitter?.getAttribute("form" + name) ?? form.getAttribute(name))?.toLowerCase();
+	if (e.defaultPrevented || of("method") !== "post" || (of("target") || "_self") !== "_self") return;
 	if (waits(form)) return e.preventDefault();
-	setTimeout(() => e.defaultPrevented || hold(form), 0); // an app's own script may take it yet
+	// At once: a browser may have the next press ready before any timer. An app's own
+	// script may take this one yet, and then it isn't held.
+	hold(form);
+	setTimeout(() => e.defaultPrevented && held.delete(form), 0);
 });
 
 // An export's answer leads to its file, and the page stays. Where an answer stays in
 // a picker's dialog, the picker has stopped the event.
 document.addEventListener("htmx:beforeOnLoad", (e) => {
 	const { elt, xhr } = e.detail;
-	const leads = xhr.getResponseHeader("HX-Redirect") || xhr.getResponseHeader("HX-Refresh");
+	const leads = xhr.getResponseHeader("HX-Redirect") || xhr.getResponseHeader("HX-Refresh") === "true";
 	if (leads && !e.defaultPrevented && !elt.closest(".ui-table-export")) hold(elt);
 });
 

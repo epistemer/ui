@@ -502,7 +502,17 @@ async function sentAct() {
 	await on("/sent/after");
 	want((await count("POST /sent/save")) === 1, `a page's form was sent ${await count("POST /sent/save")} times`);
 
-	// Back at the page, both can be sent again.
+	// One that htmx sends, as on a boosted page, and that fails: the page stays.
+	frame.contentWindow.location.assign("/sent/boosted");
+	await on("/sent/boosted");
+	const refuse = find('.ui-form [type="submit"]');
+	await twice(refuse);
+	want((await count("POST /sent/refuse")) === 1, `a boosted page's form that fails was sent ${await count("POST /sent/refuse")} times`);
+	refuse.click();
+	await pause(600);
+	want((await count("POST /sent/refuse")) === 2, `a press after that: ${await count("POST /sent/refuse")} requests in all, want 2`);
+
+	// The page opened anew: its form can be sent again.
 	await fresh();
 	find('.ui-form [type="submit"]').click();
 	await on("/sent/after");

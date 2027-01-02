@@ -209,6 +209,14 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 		return layout.Document(say("Presses")).Head(th.Head()).Render(templ.WithChildren(r.Context(),
 			shell(templ.Join(components.ActionButtons(items), components.Form(bound("Save", "/sent/save"), f)))), w)
 	})
+	serve("GET /sent/boosted", func(w http.ResponseWriter, r *http.Request) error {
+		return layout.Document(say("Boosted")).Head(th.Head()).BodyAttrs(templ.Attributes{"hx-boost": "true"}).
+			Render(templ.WithChildren(r.Context(), shell(components.Form(bound("Refuse", "/sent/refuse"), note()))), w)
+	})
+	slow("POST /sent/refuse", func(w http.ResponseWriter, _ *http.Request) error {
+		http.Error(w, "refused", http.StatusInternalServerError)
+		return nil
+	})
 	slow("GET /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
 		return document(th, "New maker", components.Form(bound("Add", "/sent/maker"), note())).Render(r.Context(), w)
 	})

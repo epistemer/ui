@@ -507,7 +507,8 @@ func TestNamesOfASection(t *testing.T) {
 }
 
 func TestIconsToChoose(t *testing.T) {
-	a := open(t).edit()
+	s := open(t)
+	a := s.edit()
 	a.press("open:home")
 	count := func() int { return strings.Count(a.page, `value="icon:`) }
 	if n := count(); n == 0 || n > 48 {
@@ -861,5 +862,18 @@ func TestArrangingIsAllOrNothing(t *testing.T) {
 			}()
 			do()
 		})
+	}
+}
+
+// Two presses are one request: what the first one answers has the menu that the
+// second would be about.
+func TestTheEditorSendsOnce(t *testing.T) {
+	s := open(t)
+	a := s.edit()
+	form, _, _ := strings.Cut(formOf.FindString(a.page), ">")
+	for name, want := range map[string]string{"hx-sync": "this:drop", "hx-disinherit": "hx-sync"} {
+		if got := attrs(form)[name]; got != want {
+			t.Errorf("the editor's %s is %q, want %q", name, got, want)
+		}
 	}
 }
