@@ -79,9 +79,9 @@ async function act() {
 
 	// A section in a section: set in, and its icon before its name.
 	await load("/shop/carriers");
-	const delivery = section("Delivery"), sales = section("Sales");
-	want(sales.open && delivery.open, "the sections around the page shown are closed");
+	want(section("Sales").open && section("Delivery").open, "the sections around the page shown are closed");
 	const places = (dir) => {
+		const delivery = section("Delivery"), sales = section("Sales");
 		const start = (el) => (dir === "rtl" ? -box(el).right : box(el).left);
 		const [icon, chevron] = delivery.querySelectorAll(":scope > summary > svg");
 		const orders = sales.querySelector(":scope > a"), carriers = delivery.querySelector('[aria-current="page"]');
