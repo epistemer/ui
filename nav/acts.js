@@ -160,11 +160,7 @@ async function arrange() {
 	// Enter in the field looks for an icon, and doesn't press the first button of the form.
 	const find = form().querySelector('[name="find"]'), old = form();
 	find.value = "truck";
-	const seen = [];
-	for (const n of ["submit", "htmx:confirm", "htmx:validation:failed", "htmx:beforeRequest", "htmx:afterRequest", "htmx:beforeSwap", "htmx:afterSettle", "htmx:responseError", "htmx:sendError", "htmx:targetError"]) doc().addEventListener(n, (e) => seen.push(n + " " + (e.detail?.xhr?.status ?? "") + " " + (e.submitter?.value ?? "") + " " + e.defaultPrevented), true);
 	form().requestSubmit(form().querySelector("button[type=submit]"));
-	await new Promise((r) => setTimeout(r, 1500));
-	wrong.push("DEBUG " + seen.join(" | ") + " same=" + (form() === old) + " url=" + doc().location + " icon=" + !!button("icon:truck") + " n=" + form().querySelectorAll('[value^="icon:"]').length + " find=" + form().querySelector('[name="find"]')?.value);
 	await until(() => form() !== old && button("icon:truck"), "the icons named truck");
 	want(names() === "Home, Sales, Shop", `Enter moved a line: ${names()}`);
 	want(doc().activeElement.name === "find", `after Enter the focus is at ${focus()}`);
