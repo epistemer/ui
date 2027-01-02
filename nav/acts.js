@@ -133,7 +133,7 @@ async function arrange() {
 	const focus = () => doc().activeElement.value ?? doc().activeElement.tagName;
 	const press = async (what) => {
 		const old = form();
-		let settled = false;
+		let settled = false; // htmx takes up the new form, and gives the focus, a moment after the swap
 		doc().addEventListener("htmx:afterSettle", () => (settled = true), { once: true });
 		button(what).click();
 		await until(() => form() && form() !== old && settled, `an answer to ${what}`);
@@ -158,11 +158,12 @@ async function arrange() {
 	want(button("open:home").getAttribute("aria-expanded") === "true" && form().querySelector(".ui-nav-edit-panel"), "the line's panel isn't open");
 
 	// Enter in the field looks for an icon, and moves no line.
-	const find = form().querySelector('[name="find"]'), old = form();
+	const find = form().querySelector('[name="find"]');
 	find.focus();
 	find.value = "truck";
-	form().querySelector("button[type=submit]").click(); // as a browser does for Enter
-	await until(() => form() !== old && button("icon:truck"), "the icons named truck");
+	want(form().querySelector("button[type=submit]").value === "enter", "the form's first button isn't the one for Enter");
+	await press("enter"); // as a browser does for Enter: it clicks the first one
+	want(form().querySelectorAll('[value^="icon:"]').length < 10 && button("icon:truck"), "the icons aren't those named truck");
 	want(names() === "Home, Sales, Shop", `Enter moved a line: ${names()}`);
 	want(doc().activeElement.name === "find", `after Enter the focus is at ${focus()}`);
 	await press("icon:truck");
