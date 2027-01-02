@@ -472,7 +472,9 @@ async function sentAct() {
 
 	// So is the form that a picker opens.
 	find("[data-ui-picker-add]").click();
-	await twice(await until(() => find('.ui-picker-dialog[open] .ui-form [type="submit"]'), "the picker's add form opens"));
+	const add = await until(() => find('.ui-picker-dialog[open] .ui-form [type="submit"]'), "the picker's add form opens");
+	await pause(100); // htmx settles what it put in, and would forget a request until then
+	await twice(add);
 	want((await count("POST /sent/maker")) === 1, `two presses on a picker's add form sent ${await count("POST /sent/maker")} requests`);
 	want(!find(".ui-picker-dialog"), "the picker's dialog stays open after its answer");
 
