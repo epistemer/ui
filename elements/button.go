@@ -58,9 +58,9 @@ func (b ButtonSpec) Submit() ButtonSpec { b.submit = true; return b }
 
 // Busy says that what its form answers is a page, and not a file (A11 §6.3,
 // A40): while it is on its way the button shows a ring, and a second press
-// sends nothing. It is for a form written by hand, since the buttons that ui
-// draws for a form or an action have both by themselves. It keeps the focus:
-// it isn't disabled. Busy without Submit panics at render.
+// sends nothing, for a minute at most. It is for a form written by hand, since
+// the buttons that ui draws for a form or an action have both by themselves.
+// It keeps the focus: it isn't disabled. Busy without Submit panics at render.
 func (b ButtonSpec) Busy() ButtonSpec { b.busy = true; return b }
 
 // Disabled disables it when d is true.

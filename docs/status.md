@@ -37,7 +37,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   list, so what ended the wait for a page let it be sent twice while its answer was still to come. Two
   different things were in one list. It has one of its own now, which only the answer ends.
 - **Not looked at:** Firefox, Safari, and a screen reader.
-- **The script's budget:** 37,694 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **The script's budget:** 37,743 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
 
 ## 2027-01-02: a saved login stays out of other people's fields (A41)
