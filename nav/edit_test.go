@@ -3,12 +3,14 @@ package nav_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"html"
 	"net/http"
 	"net/url"
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -131,14 +133,9 @@ func (s *shop) edit() *admin {
 	return &admin{shop: s, page: s.get("/shop/menu/edit"), code: http.StatusOK}
 }
 
-// press sends the form with the button that asks for do, after typing in more.
-func (a *admin) press(do string, more ...string) {
-	a.t.Helper()
-	form := formOf.FindString(a.page)
-	if form == "" {
-		a.t.Fatalf("no editor to press %s in:\n%s", do, a.page)
-	}
-	v := url.Values{}
+// form is what the editor's fields hold.
+func (a *admin) form() url.Values {
+	form, v := formOf.FindString(a.page), url.Values{}
 	for _, tag := range inputs.FindAllString(form, -1) {
 		v.Set(attrs(tag)["name"], attrs(tag)["value"])
 	}
@@ -148,6 +145,17 @@ func (a *admin) press(do string, more ...string) {
 			v.Set(m[1], html.UnescapeString(c[1]))
 		}
 	}
+	return v
+}
+
+// press sends the form with the button that asks for do, after typing in more.
+func (a *admin) press(do string, more ...string) {
+	a.t.Helper()
+	form := formOf.FindString(a.page)
+	if form == "" {
+		a.t.Fatalf("no editor to press %s in:\n%s", do, a.page)
+	}
+	v := a.form()
 	there := slices.ContainsFunc(button.FindAllString(form, -1), func(tag string) bool {
 		return attrs(tag)["value"] == do && !strings.Contains(tag, " disabled")
 	})
@@ -298,6 +306,9 @@ Side menu`)
 // Saved as it began, the menu stays the app's: a page of the next release
 // stands where the app puts it, and not in "New".
 func TestNothingArranged(t *testing.T) {
+	was := toys.Menu
+	toys.Menu = append(slices.Clone(was), nav.Section(toys.InStock)) // one that holds nothing yet
+	defer func() { toys.Menu = was }()
 	s := open(t)
 	a := s.edit()
 	a.press("down:home")
@@ -344,6 +355,9 @@ Carriers
 New
   Stock`)
 	a.press("open:stock.list")
+	if strings.Contains(a.page, `value="icon:`) {
+		t.Error("an icon is offered for a page that has no line to keep it in")
+	}
 	a.press("into:stock.list", "into", "own-1")
 	a.press("open:gifts.list")
 	a.press("out:gifts.list")
@@ -420,7 +434,9 @@ func TestTwoAdmins(t *testing.T) {
 	}
 	var all sync.WaitGroup
 	for _, a := range admins {
-		all.Go(func() { a.press("save") })
+		form := a.form()
+		form.Set("do", "save")
+		all.Go(func() { a.code = a.post(toys.MenuSave(), form).Code })
 	}
 	all.Wait()
 	done := 0
@@ -477,6 +493,11 @@ func TestNamesOfASection(t *testing.T) {
 	if !s.Settings.Menu.IsZero() {
 		t.Fatal("a refused menu was saved")
 	}
+	// A section that goes needs no good name.
+	gone := *a
+	if gone.press("out:own-1", "name_en", long); gone.code != http.StatusOK || strings.Contains(gone.menu(), long) {
+		t.Errorf("taking it away: %d\n%s", gone.code, gone.menu())
+	}
 	a.press("open:home", "name_en", "Later")
 	a.press("save")
 	if got := s.Settings.Menu.Lines; a.code != http.StatusSeeOther || got[len(got)-1].Names["en"] != "Later" {
@@ -515,16 +536,20 @@ func TestRequestsThatNoEditorSent(t *testing.T) {
 		form url.Values
 		code int
 	}{
-		"nothing":            {url.Values{}, http.StatusBadRequest},
-		"no menu at all":     {url.Values{"do": {"save"}}, http.StatusBadRequest},
-		"no menu":            {url.Values{"do": {"save"}, "menu": {"x"}}, http.StatusBadRequest},
-		"a page twice":       {url.Values{"do": {"save"}, "menu": {`{"lines":[{"page":"home"},{"page":"home"}]}`}}, http.StatusBadRequest},
-		"no mark":            {url.Values{"do": {"save"}, "menu": {menu}}, http.StatusUnprocessableEntity},
-		"reset with no mark": {url.Values{"do": {"reset"}}, http.StatusSeeOther}, // back, with a word about it
+		"nothing":        {url.Values{}, http.StatusBadRequest},
+		"no menu at all": {url.Values{"do": {"save"}}, http.StatusBadRequest},
+		"no menu":        {url.Values{"do": {"save"}, "menu": {"x"}}, http.StatusBadRequest},
+		"a page twice":   {url.Values{"do": {"save"}, "menu": {`{"lines":[{"page":"home"},{"page":"home"}]}`}}, http.StatusBadRequest},
+		"no mark":        {url.Values{"do": {"save"}, "menu": {menu}}, http.StatusUnprocessableEntity},
 	} {
 		if w := s.post(toys.MenuSave(), c.form); w.Code != c.code || !s.Settings.Menu.IsZero() {
 			t.Errorf("%s: %d, want %d; the menu is %+v", name, w.Code, c.code, s.Settings.Menu)
 		}
+	}
+	// Over a menu that is there: back, with a word about it.
+	s.Settings.Menu = before()
+	if w := s.post(toys.MenuSave(), url.Values{"do": {"reset"}}); w.Code != http.StatusSeeOther || !reflect.DeepEqual(s.Settings.Menu, before()) {
+		t.Errorf("reset with no mark: %d, and the menu is %+v", w.Code, s.Settings.Menu)
 	}
 	for do, form := range map[string]url.Values{
 		"a section into itself":         {"do": {"into:own-1"}, "into": {"own-2"}},
@@ -549,13 +574,78 @@ func TestASaveThatFails(t *testing.T) {
 	s.Settings.Err = errors.New("no disk")
 	a := s.edit()
 	a.press("down:home")
-	form := url.Values{}
-	for _, tag := range inputs.FindAllString(formOf.FindString(a.page), -1) {
-		form.Set(attrs(tag)["name"], attrs(tag)["value"])
-	}
+	form := a.form()
 	form.Set("do", "save")
-	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusInternalServerError {
-		t.Errorf("%d", w.Code)
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "<html") {
+		t.Errorf("%d\n%s", w.Code, w.Body)
+	}
+	// Once there is a disk the same press saves it.
+	s.Settings.Err = nil
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusSeeOther || s.Settings.Menu.IsZero() {
+		t.Errorf("again: %d", w.Code)
+	}
+}
+
+// What is sent can't leave everybody without a menu, whoever sends it.
+func TestNobodyIsLeftWithoutAMenu(t *testing.T) {
+	s := open(t)
+	was := attrs(regexp.MustCompile(`<input[^>]*name="was"[^>]*>`).FindString(s.edit().page))["value"]
+	nested := `{"page":"home"}`
+	for i := range 900 {
+		nested = fmt.Sprintf(`{"section":"%d","names":{"en":"a"},"lines":[%s]}`, i, nested)
+	}
+	for name, lines := range map[string]string{
+		"a name of spaces":            `{"section":"own-1","names":{"en":"   "}}`,
+		"a key of spaces":             `{"section":"   ","names":{"en":"A"}}`,
+		"900 sections in each other":  nested,
+		"a section with a page's key": `{"section":"home","names":{"en":"A"},"lines":[{"page":"orders.list"}]}`,
+	} {
+		w := s.post(toys.MenuSave(), url.Values{"do": {"save"}, "was": {was}, "menu": {`{"lines":[` + lines + `]}`}})
+		if w.Code != http.StatusBadRequest || !s.Settings.Menu.IsZero() {
+			t.Errorf("%s: %d, and the menu is %+v", name, w.Code, s.Settings.Menu)
+		}
+	}
+	// Were one there all the same, the page is where it can be added again.
+	s.Settings.Menu = saved.Menu{Lines: []saved.Line{{Section: "home", Names: map[string]string{"en": "A"}}}}
+	if got := drawn(s.get("/shop/stock")); !strings.Contains(got, "[New]\n  Home") {
+		t.Errorf("no Home in:\n%s", got)
+	}
+}
+
+// A section can't be put deeper than a menu goes, and nothing else is lost.
+func TestNoRoomForThat(t *testing.T) {
+	s := open(t)
+	inner := saved.Line{Section: "own-1", Names: map[string]string{"en": "1"}}
+	for i := 2; i <= 16; i++ {
+		inner = saved.Line{Section: fmt.Sprintf("own-%d", i), Names: map[string]string{"en": strconv.Itoa(i)}, Lines: []saved.Line{inner}}
+	}
+	s.Settings.Menu = saved.Menu{Lines: []saved.Line{inner, {Section: "own-17", Names: map[string]string{"en": "17"}, Lines: []saved.Line{{Page: "home"}}}}}
+	a := s.edit()
+	a.press("open:own-17")
+	a.press("into:own-17", "into", "own-1")
+	if a.code != http.StatusUnprocessableEntity || !strings.Contains(a.page, "the menu has no room for that") {
+		t.Errorf("%d", a.code)
+	}
+	a.press("into:own-17", "into", "own-3")
+	a.press("save")
+	if a.code != http.StatusSeeOther || s.Settings.Menu.Lines[0].Section != "own-16" || len(s.Settings.Menu.Lines) != 1 {
+		t.Errorf("%d, saved %+v", a.code, s.Settings.Menu)
+	}
+}
+
+// A section of the app's that an admin named while a release was without it keeps
+// that name, and the admin can take it off.
+func TestANameOnASectionOfTheApps(t *testing.T) {
+	s := open(t)
+	s.Settings.Menu = saved.Menu{Lines: []saved.Line{{Section: toys.Sales.K(), Names: map[string]string{"en": "Tills"}, Lines: []saved.Line{{Page: "orders.list"}}}}}
+	if got := drawn(s.get("/shop/orders")); !strings.HasPrefix(got, "[Tills]") {
+		t.Errorf("its name:\n%s", got)
+	}
+	a := s.edit()
+	a.press("open:" + toys.Sales.K())
+	a.press("save", "name_en", "")
+	if got := drawn(s.get("/shop/orders")); a.code != http.StatusSeeOther || !strings.HasPrefix(got, "[Sales]") {
+		t.Errorf("%d, without it:\n%s", a.code, got)
 	}
 }
 

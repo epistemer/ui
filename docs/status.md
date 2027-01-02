@@ -15,7 +15,26 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Looked at in Chrome,** wide and on a phone, left to right and right to left. Seen there and
   mended: a button stood lower than its field, and one with a long text went past a phone's edge.
   `TestActs` looks at both the edge and the focus after each press.
-- **Next:** a look by the other model family, and the tags.
+- **The other model family read it** and found five faults under those that hold a merge. Four
+  were true and are mended, each with a test that fails without its mend:
+  - *A name of nothing but spaces stopped every page,* the editor's too. The editor's form took
+    spaces off a name, so none could come from it, and only a request made by hand could send one.
+    The rule stood in the form and not where the menu is read.
+  - *A menu had no most,* so one that was nested 1,000 deep would have been drawn on each page with
+    the work of a million. Tests had menus as somebody arranges them.
+  - *A section could have a page's key,* and the page was nowhere then, not even among those that
+    can be added. Pages and sections are in one list of what the app declares, and three places
+    looked a line up in it without asking which of the two it found.
+  - *A session that ended took the editor off the page,* with all that was arranged: the answer was
+    a sign-in page, and htmx put its empty part in the editor's place. ui's own pickers ask for
+    `hx-expect`; the editor didn't.
+  - Not taken: a write of `nav.menu` by another way than `Save`, in the moment between its look and
+    its write. cfgx has no write that asks for the value before, and its history keeps what was
+    there. The interface says to leave the setting to `Save`.
+  - Smaller ones: an icon offered for a page that has no line yet; a section whose name is too long
+    couldn't be removed; a menu that an app begins with an empty section in was saved as arranged;
+    a page that fails to draw is an error and not half a page.
+- **Next:** the tags.
 
 ## 2027-01-02: a side menu made of routes (A37)
 
@@ -33,7 +52,22 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Looked at in Chrome,** wide and on a phone, left to right and right to left: `nav`'s `TestActs`
   goes through it, and `TestShots` writes pictures where `UI_SHOTS` says.
 - **The script's budget:** 36,306 of 36,864 bytes.
-- **Next:** a look by the other model family, the tags, and then what an admin arranges
+- **The other model family read it** and found three faults that hold a merge, all mended, each
+  with a test that fails without its mend:
+  - *One page could be two bookmarks.* What the address held was kept as it was typed, so
+    `/orders/03` was kept beside `/orders/3`, and its star could never take it away. handlers'
+    `Table.Link` writes a parameter one way, and only the link was taken from it, not the
+    place. Every test typed the address as a builder writes it.
+  - *`Labels` didn't ask the gate about its source,* so who may open a record's page and not the
+    list read the record's name there. `ui/palette` asks; the two weren't compared.
+  - *Names were kept without a most,* and a page whose record isn't there could be bookmarked, so
+    one account could fill the memory within a minute. Limits were thought of for what is kept
+    in the file, and not for what is kept in memory.
+  - Smaller ones: the message told how many bookmarks there are and not how many there can be, a
+    star where none can be kept, and a visit told for a page that was refused.
+  - Not taken: a source that fails is still asked once a minute and not with each page, since one
+    that is slow to fail would hold up every page.
+- **Next:** the tags, and then what an admin arranges
   ([#132](https://github.com/epistemer/ui/issues/132)).
 
 ## 2026-12-28: v0.15.0, after a look at A32 to A36

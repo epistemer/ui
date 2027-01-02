@@ -67,7 +67,7 @@ templ held(rows []row) {
 // gets the page back with the change. With the script, only this part of the
 // page is put in its place, so nothing else moves.
 templ editing(p page) {
-	<form id="ui-nav-editor" class="ui-form" method="post" action={ templ.URL(p.save.URL()) } novalidate hx-post={ p.save.URL() } hx-target="#ui-nav-editor" hx-select="#ui-nav-editor" hx-swap="outerHTML" hx-push-url="false">
+	<form id="ui-nav-editor" class="ui-form" method="post" action={ templ.URL(p.save.URL()) } novalidate hx-post={ p.save.URL() } hx-target="#ui-nav-editor" hx-select="#ui-nav-editor" hx-swap="outerHTML" hx-expect="#ui-nav-editor" hx-push-url="false">
 		<!-- Enter in a field presses a form's first submit button. -->
 		<button type="submit" name="do" value="enter" hidden></button>
 		<input type="hidden" name="menu" value={ p.menu }/>
@@ -151,22 +151,8 @@ templ change(p page, c *panel) {
 			@fields(c.into, nil)
 			@press(p, "into:"+c.id, moveLabel, false)
 		</div>
-		<div class="ui-nav-edit-more">
-			@fields(c.find, focused(p, "find"))
-			@press(p, "find", findButton, false)
-		</div>
-		if len(c.icons) == 0 {
-			@elements.Paragraph(noneFound).Muted()
-		}
-		<div class="ui-nav-edit-icons">
-			for _, i := range c.icons {
-				@elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.With(iconLabel, i.name)).Attrs(pressed(p, "icon:"+i.name)).Attrs(taken(i)) {
-					@i.icon
-				}
-			}
-		</div>
-		if c.more > 0 {
-			@elements.Paragraph(i18n.With(moreFound, c.more)).Muted()
+		if !c.fresh {
+			@iconsFor(p, c)
 		}
 		<div class="ui-nav-edit-more">
 			if c.chosen {
@@ -179,6 +165,28 @@ templ change(p page, c *panel) {
 			}
 		</div>
 	</div>
+}
+
+// iconsFor is the choice of an icon for a line that the menu holds. A new page has no
+// line yet to keep one in.
+templ iconsFor(p page, c *panel) {
+	<div class="ui-nav-edit-more">
+		@fields(c.find, focused(p, "find"))
+		@press(p, "find", findButton, false)
+	</div>
+	if len(c.icons) == 0 {
+		@elements.Paragraph(noneFound).Muted()
+	}
+	<div class="ui-nav-edit-icons">
+		for _, i := range c.icons {
+			@elements.Button().Submit().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.With(iconLabel, i.name)).Attrs(pressed(p, "icon:"+i.name)).Attrs(taken(i)) {
+				@i.icon
+			}
+		}
+	</div>
+	if c.more > 0 {
+		@elements.Paragraph(i18n.With(moreFound, c.more)).Muted()
+	}
 }
 
 // fields are f's, the first of them with first's attributes.

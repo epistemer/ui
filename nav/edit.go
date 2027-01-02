@@ -1,6 +1,7 @@
 package nav
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -74,6 +75,8 @@ var (
 	ErrNoName = errors.Key("errors.ui.nav.no_name", "give this section a name, in one language at least", errors.Invalid)
 	// errMenu is a request that no editor sent.
 	errMenu = errors.Key("errors.ui.nav.menu", "that isn't a menu", errors.Invalid)
+	// errRoom is a press after which the menu would be more than a menu holds.
+	errRoom = errors.Key("errors.ui.nav.room", "the menu has no room for that: take something out first, or put it less deep", errors.Invalid)
 )
 
 // A section's name, and how many icons show at once.
@@ -146,14 +149,24 @@ func (n *Nav) Edit(w http.ResponseWriter, r *http.Request) error {
 func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 	do, id, _ := strings.Cut(r.FormValue("do"), ":")
 	if do == "reset" {
-		return n.keep(w, r, editor{was: r.FormValue("was")})
+		return n.keep(w, r, editor{was: r.FormValue("was")}, true)
 	}
 	e := editor{was: r.FormValue("was"), open: r.FormValue("open"), find: strings.TrimSpace(r.FormValue("find")), focus: r.FormValue("do")}
 	// An app may start with an empty menu, whose text is "": the field is there.
-	if err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil || !r.PostForm.Has("menu") {
+	err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu")))
+	if err != nil || !r.PostForm.Has("menu") {
 		return errMenu
 	}
-	if !n.rename(r, &e) {
+	every(e.menu.Lines, func(l saved.Line) {
+		if d, is := n.declared[l.Section]; is && !d.section {
+			err = errMenu // a page's key, so the page could be nowhere
+		}
+	})
+	if err != nil {
+		return err
+	}
+	// The name of a section that goes may be as it likes.
+	if (do != "out" || id != e.open) && !n.rename(r, &e) {
 		e.wrong, e.focus = true, "name"
 		return n.edit(w, r, e)
 	}
@@ -161,13 +174,13 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 	switch do {
 	case "save":
 		every(e.menu.Lines, func(l saved.Line) {
-			if _, ours := n.declared[l.ID()]; l.Page == "" && !ours && len(l.Names) == 0 && e.err == nil {
+			if n.ours(l) && len(l.Names) == 0 && e.err == nil {
 				opened(l.Section)
 				e.err, e.focus = ErrNoName, "name"
 			}
 		})
-		if e.err == nil {
-			return n.keep(w, r, e)
+		if e.err == nil && fits(e.menu) {
+			return n.keep(w, r, e, false)
 		}
 	case "up":
 		move(&e.menu, id, -1)
@@ -207,7 +220,19 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 	case "find", "enter": // Enter in a field
 		e.focus = "find"
 	}
+	if e.err == nil && !fits(e.menu) {
+		e.menu, e.open, e.err = saved.Menu{}, r.FormValue("open"), errRoom
+		if err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil { // as it was before the press
+			return err
+		}
+	}
 	return n.edit(w, r, e)
+}
+
+// fits reports whether a menu is one that can be read again.
+func fits(m saved.Menu) bool {
+	text, err := m.MarshalText()
+	return err == nil && new(saved.Menu).UnmarshalText(text) == nil
 }
 
 // section is an id for one more section of an admin's own.
@@ -221,28 +246,37 @@ func (e *editor) section() string {
 }
 
 // keep saves what was arranged, unless somebody saved another meanwhile.
-func (n *Nav) keep(w http.ResponseWriter, r *http.Request, e editor) error {
+func (n *Nav) keep(w http.ResponseWriter, r *http.Request, e editor, reset bool) error {
+	m := e.menu
+	if len(m.Out) == 0 && reflect.DeepEqual(m.Lines, starting(n.entries)) {
+		m = saved.Menu{} // as it began, so it stays the app's: a new page goes where the app puts it
+	}
+	err := n.replace(r.Context(), e.was, m)
+	switch {
+	case errors.Is(err, ErrChanged) && reset:
+		return components.Reply(w, r).Fail(err).Else(n.to.Show)
+	case errors.Is(err, ErrChanged):
+		e.err = err
+		return n.edit(w, r, e)
+	case err != nil:
+		return err
+	}
+	return components.Reply(w, r).Success(savedText).Go(n.to.Show)
+}
+
+// replace writes m in place of the menu with the mark was, and of no other. One
+// save waits for another here, so that none goes between the look and the write.
+func (n *Nav) replace(ctx context.Context, was string, m saved.Menu) error {
 	n.saving.Lock()
 	defer n.saving.Unlock()
 	now, err := mark(n.cfg.NavMenu())
 	if err != nil {
 		return err
 	}
-	if now != e.was {
-		if e.menu.IsZero() {
-			return components.Reply(w, r).Fail(ErrChanged).Else(n.to.Show)
-		}
-		e.err = ErrChanged
-		return n.edit(w, r, e)
+	if now != was {
+		return ErrChanged
 	}
-	m := e.menu
-	if len(m.Out) == 0 && reflect.DeepEqual(m.Lines, starting(n.entries)) {
-		m = saved.Menu{} // as it began, so it stays the app's: a new page goes where the app puts it
-	}
-	if err := n.write(r.Context(), m); err != nil {
-		return err
-	}
-	return components.Reply(w, r).Success(savedText).Go(n.to.Show)
+	return n.write(ctx, m)
 }
 
 // rename reads the names of the open section, when it is an admin's own, and is
@@ -270,10 +304,12 @@ func (n *Nav) rename(r *http.Request, e *editor) bool {
 	return valid
 }
 
-// ours reports whether the line is a section that an admin made.
+// ours reports whether the line is a section that an admin made, or named: one
+// of the app's own may have had its name from an admin while a release was without
+// it.
 func (n *Nav) ours(l saved.Line) bool {
-	_, declared := n.declared[l.ID()]
-	return l.Page == "" && !declared
+	d, declared := n.declared[l.Section]
+	return l.Page == "" && (!declared || !d.section || len(l.Names) > 0)
 }
 
 // nameForm has a field for a section's name in each language that the app
@@ -299,9 +335,14 @@ func nameField(in i18n.Locale) string {
 
 // answer writes a page of the app's around body.
 func (n *Nav) answer(w http.ResponseWriter, r *http.Request, status int, title i18n.Ter, body templ.Component) error {
+	var b bytes.Buffer // whole, or the error's own answer
+	if err := n.page(r, title, body).Render(r.Context(), &b); err != nil {
+		return err
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	return n.page(r, title, body).Render(r.Context(), w)
+	_, err := b.WriteTo(w)
+	return err
 }
 
 func (n *Nav) edit(w http.ResponseWriter, r *http.Request, e editor) error {
@@ -403,7 +444,7 @@ func (n *Nav) title(l saved.Line) i18n.Ter {
 // nil when all of them are.
 func (n *Nav) others(ctx context.Context, m saved.Menu) *forms.Form {
 	placed := map[string]bool{}
-	every(m.Lines, func(l saved.Line) { placed[l.ID()] = true })
+	every(m.Lines, func(l saved.Line) { placed[l.Page] = true })
 	for _, l := range n.fresh(m) {
 		placed[l.ID()] = true // it has a line of its own in "New"
 	}

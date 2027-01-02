@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Menu is the side menu as an admin arranged it. The zero value is the one that
@@ -40,6 +41,14 @@ func (l Line) ID() string {
 // IsZero reports whether the menu is the one that the app starts with.
 func (m Menu) IsZero() bool { return len(m.Lines) == 0 && len(m.Out) == 0 }
 
+// What a menu holds at most. Every page draws it, and a section is drawn as often
+// as there are others around it, so one without an end would stop the app.
+const (
+	mostText  = 60_000 // bytes, which a cfgx setting has room for
+	mostLines = 500
+	deepest   = 16 // sections inside each other
+)
+
 // text is a Menu without its methods, for encoding/json.
 type text Menu
 
@@ -52,35 +61,49 @@ func (m Menu) MarshalText() ([]byte, error) {
 }
 
 // UnmarshalText reads what MarshalText wrote, and refuses a text that isn't a
-// menu: a line that is neither a page nor a section, a page that holds lines, or
-// one that is there twice. A page or an icon that the app doesn't have is no
+// menu: a line that is neither a page nor a section, a page that holds lines, one
+// that is there twice, a name of nothing but spaces, or more than a menu holds: 500
+// lines, 16 sections inside each other and 60,000 bytes. A page or an icon that the app doesn't have is no
 // error, since a release may take one away: the menu is drawn without it.
 func (m *Menu) UnmarshalText(b []byte) error {
 	var got text
+	if len(b) > mostText {
+		return fmt.Errorf("saved: a menu of %d bytes, and %d are the most", len(b), mostText)
+	}
 	if len(b) > 0 {
 		if err := json.Unmarshal(b, &got); err != nil {
 			return fmt.Errorf("saved: not a menu: %w", err)
 		}
 	}
 	seen := map[string]bool{}
-	var check func([]Line) error
-	check = func(lines []Line) error {
+	var check func([]Line, int) error
+	check = func(lines []Line, depth int) error {
+		if len(lines) > 0 && depth > deepest {
+			return fmt.Errorf("saved: more than %d sections inside each other", deepest)
+		}
 		for _, l := range lines {
 			switch id := l.ID(); {
-			case id == "", l.Page != "" && (l.Section != "" || len(l.Lines) > 0 || len(l.Names) > 0):
+			case strings.TrimSpace(id) == "", l.Page != "" && (l.Section != "" || len(l.Lines) > 0 || len(l.Names) > 0):
 				return errors.New("saved: a line is either a page or a section")
 			case seen[id]:
 				return fmt.Errorf("saved: %s is twice in the menu", id)
+			case len(seen) == mostLines:
+				return fmt.Errorf("saved: more than %d lines", mostLines)
 			default:
 				seen[id] = true
 			}
-			if err := check(l.Lines); err != nil {
+			for code, name := range l.Names {
+				if strings.TrimSpace(name) == "" {
+					return fmt.Errorf("saved: %s has an empty name in %q", l.Section, code)
+				}
+			}
+			if err := check(l.Lines, depth+1); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	if err := check(got.Lines); err != nil {
+	if err := check(got.Lines, 0); err != nil {
 		return err
 	}
 	*m = Menu(got)

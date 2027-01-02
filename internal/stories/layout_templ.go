@@ -978,7 +978,7 @@ func appMenu() templ.Component {
 	})
 }
 
-// menuArranged is ui/nav's list of a menu as somebody arranges it (A37), with
+// menuArranged is ui/nav's list of a menu as somebody arranges it (A38), with
 // one line open.
 func menuArranged() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

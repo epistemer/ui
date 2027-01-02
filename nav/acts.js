@@ -151,6 +151,14 @@ async function arrange() {
 	want(now > 0 && now < 300 && Math.abs(now - at) < 100, `the page jumps: a button that was pressed at ${at} is at ${now}`);
 	frame.height = 1000;
 
+	// An answer with no editor in it, as of a session that ended, takes none away.
+	document.cookie = "out=1; path=/";
+	button("down:home").click();
+	await until(() => doc().querySelector("ui-toast[data-ui-failed]"), "a word about a press that failed");
+	want(form() && names() === "Home, Sales, Shop", "what was arranged is gone with the session");
+	document.cookie = "out=; path=/; max-age=0";
+	doc().querySelector("ui-toast[data-ui-failed]").remove();
+
 	await press("down:home");
 	want(names() === "Sales, Home, Shop", `after one press: ${names()}`);
 	await press("up:home");

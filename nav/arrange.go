@@ -9,7 +9,7 @@ import (
 // starting is the app's own menu in the form of a saved one, which the first
 // arrangement begins with.
 func starting(entries []Entry) []saved.Line {
-	out := make([]saved.Line, 0, len(entries))
+	var out []saved.Line // nil for none, as a saved one reads
 	for _, e := range entries {
 		if e.section {
 			out = append(out, saved.Line{Section: e.id(), Lines: starting(e.entries)})
@@ -38,7 +38,7 @@ func (n *Nav) fresh(m saved.Menu) []saved.Line {
 	for _, key := range m.Out {
 		known[key] = true
 	}
-	every(m.Lines, func(l saved.Line) { known[l.ID()] = true })
+	every(m.Lines, func(l saved.Line) { known[l.Page] = true })
 	var out []saved.Line
 	every(starting(n.entries), func(l saved.Line) {
 		if l.Page != "" && !known[l.Page] {

@@ -31,6 +31,10 @@ func id(label i18n.TKer, from string) handlers.Param {
 	return handlers.Param{Name: "id", Label: label, Kind: handlers.KindInt, Bits: 64, From: from}
 }
 
+func word(name string, rest bool) handlers.Param {
+	return handlers.Param{Name: name, Label: i18n.Key("route_param.word", "Word"), Kind: handlers.KindString, Rest: rest}
+}
+
 // Routes is the shop's table.
 var Routes = func() []handlers.Route {
 	payouts := page("payouts.list", "/payouts", i18n.Key("route.payouts.list", "Payouts"))
@@ -47,6 +51,9 @@ var Routes = func() []handlers.Route {
 		page("toys.list", "/toys", i18n.Key("route.toys.list", "Toys")),
 		page("toys.view", "/toys/{id}", i18n.Key("route.toys.view", "Toy"), id(i18n.Key("route_param.toys.view.id", "Toy"), "toys.list")),
 		edit,
+		page("payslips.view", "/payslips/{id}", i18n.Key("route.payslips.view", "Payslip"), id(i18n.Key("route_param.payslips.view.id", "Payslip"), "payouts.list")),
+		page("cards.view", "/cards/{id}/{word}", i18n.Key("route.cards.view", "Card"), id(i18n.Key("route_param.cards.view.id", "Card"), ""), word("word", false)),
+		page("files.view", "/files/{path...}", i18n.Key("route.files.view", "File"), word("path", true)),
 		page("stock.list", "/stock", i18n.Key("route.stock.list", "What the shop has in stock")),
 		page("staff.list", "/staff", i18n.Key("route.staff.list", "Staff")),
 		page("menu.show", "/menu", i18n.Key("route.menu.show", "Side menu")),

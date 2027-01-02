@@ -1,7 +1,9 @@
 package saved
 
 import (
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -31,6 +33,12 @@ func TestText(t *testing.T) {
 		"a page and a section":    `{"lines":[{"page":"a","section":"b"}]}`,
 		"a page that holds lines": `{"lines":[{"page":"a","lines":[{"page":"b"}]}]}`,
 		"a page with names":       `{"lines":[{"page":"a","names":{"en":"b"}}]}`,
+		"a name of spaces":        `{"lines":[{"section":"a","names":{"en":" \u00a0"}}]}`,
+		"no name in one language": `{"lines":[{"section":"a","names":{"en":"b","de":""}}]}`,
+		"a key of spaces":         `{"lines":[{"section":"  "}]}`,
+		"too deep":                deep(17),
+		"too many lines":          many(501),
+		"too long":                `{"lines":[{"section":"a","names":{"en":"` + strings.Repeat("x", 60_000) + `"}}]}`,
 		"twice":                   `{"lines":[{"page":"a"},{"section":"b","lines":[{"page":"a"}]}]}`,
 	} {
 		kept := m
@@ -40,4 +48,27 @@ func TestText(t *testing.T) {
 			t.Errorf("%s: refused, and the menu changed", name)
 		}
 	}
+	for name, most := range map[string]string{"deep": deep(16), "many": many(500)} {
+		if err := got.UnmarshalText([]byte(most)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// deep is a page in n sections, each in another.
+func deep(n int) string {
+	s := `{"page":"home"}`
+	for i := range n {
+		s = fmt.Sprintf(`{"section":"own-%d","lines":[%s]}`, i, s)
+	}
+	return `{"lines":[` + s + `]}`
+}
+
+// many is a menu of n pages.
+func many(n int) string {
+	var s []string
+	for i := range n {
+		s = append(s, fmt.Sprintf(`{"page":"p%d"}`, i))
+	}
+	return `{"lines":[` + strings.Join(s, ",") + `]}`
 }

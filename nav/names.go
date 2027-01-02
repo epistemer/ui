@@ -15,6 +15,10 @@ import (
 // each page, and its names seldom change.
 const namesFor = time.Minute
 
+// mostNames is how many are kept at most, so that nobody fills the memory by
+// asking for many.
+const mostNames = 10_000
+
 // names keeps records' names for a minute, each for who read it, since two
 // people may see two things, and in their language.
 type names struct {
@@ -32,11 +36,13 @@ type name struct {
 
 // of is the name that l gives the record id of source. A source that fails is
 // logged, and its record goes by its id: a menu is on every page, so one table
-// that can't be read would otherwise take all of them down.
+// that can't be read would otherwise take all of them down. It is asked again
+// after a minute, as any other: a table that answers slowly with an error would
+// hold up each page otherwise, once for each bookmark.
 func (n *names) of(ctx context.Context, who, source, id string, l listing.Labeler) (name, error) {
 	key := nameKey{who, i18n.Code(ctx).Code, source, id}
 	n.mu.Lock()
-	if n.all == nil || time.Since(n.from) > namesFor {
+	if n.all == nil || time.Since(n.from) > namesFor || len(n.all) >= mostNames {
 		n.all, n.from = map[nameKey]name{}, time.Now()
 	}
 	got, kept := n.all[key]

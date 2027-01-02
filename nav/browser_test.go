@@ -69,6 +69,11 @@ func serve(t *testing.T, s *shop) (address string, result chan string, at *atomi
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'")
+		// Somebody whose session ended is sent to another page, which has no editor.
+		if _, err := r.Cookie("out"); err == nil && r.Method == http.MethodPost && r.URL.Path == toys.MenuSave().URL() {
+			http.Redirect(w, r, toys.Staff().URL(), http.StatusSeeOther)
+			return
+		}
 		if in := r.FormValue("in"); in != "" { // a page to look at, in this language
 			r.Header.Set("Accept-Language", in)
 		}

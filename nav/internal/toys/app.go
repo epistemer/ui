@@ -65,8 +65,13 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 	a := &App{Settings: &Settings{Bookmarks: 20, Recent: 5}, Names: &Names{}, Viewer: "mona"}
 	a.Nav = nav.New(db, handlers.NewTable(Routes), Menu, a.Settings, func(context.Context) string { return a.Viewer },
 		nav.Endpoints{Bookmark: MenuBookmark(), Visit: MenuVisit(), Show: MenuShow(), Edit: MenuEdit(), Save: MenuSave()},
-		nav.Labels(Toys(), a.Names),
-		nav.Arrange(func(_ context.Context, m saved.Menu) error { a.Settings.Menu = m; return a.Settings.Err }),
+		nav.Labels(Toys(), a.Names), nav.Labels(Payouts(), a.Names),
+		nav.Arrange(func(_ context.Context, m saved.Menu) error {
+			if a.Settings.Err == nil {
+				a.Settings.Menu = m
+			}
+			return a.Settings.Err
+		}),
 		nav.Page(func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component {
 			return shopPage(a.Nav, look, r, title, body)
 		}))

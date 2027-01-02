@@ -88,17 +88,25 @@ var ErrFull = errors.Key1[int]("errors.ui.nav.full", …) // Conflict
 - **`Menu`** draws, in this order: `ui.nav.bookmarks`, `ui.nav.recent`, a line where either is
   there, the app's entries as they are arranged, and `ui.nav.new` (§5). A section where the viewer may open nothing isn't drawn.
 - **`Star`** is a button named `ui.nav.bookmark`, or `ui.nav.unbookmark` with its star filled.
-  It posts through the page's `#ui-action-form`, so it works with the script off.
+  It posts through the page's `#ui-action-form`, so it works with the script off. Where nothing can
+  be kept, there is only the star that takes a bookmark away.
+- **An error in the app's frame** is no page: where the gate refuses the route that is shown, no
+  star is there, and the script tells of no visit.
 
 ### What is kept
 
 One record for each person, in the app's bolt file, in the bucket `neozp.nav.people`:
 places, each a route's key and its parameters, such as `toys.view?id=7`.
 
+- **One page is one place,** however its address was typed: the parameters are kept as the route's
+  builder writes them, so `/toys/07` is `toys.view?id=7`. A place is 1 KB at most.
 - **No name is ever kept.** A record's name is read from its source when the menu is drawn:
   `Labels(toyroutes.Toys(), h.toys)` names what a parameter takes with
   `//h:param id from toys.list`, and the entry is `ui.nav.record`, "Toy: Oak castle". Without
-  one it is "Toy: 7". Names stay in memory for a minute, for each viewer and language.
+  one it is "Toy: 7". Names stay in memory for a minute, for each viewer and language, and 10,000
+  of them at most.
+- **The source is the gate's too:** who may open a toy's page and not `toyroutes.Toys()` reads
+  "Toy: 7", and isn't told whether there is a toy 7.
 - A source that fails is logged, and its record goes by its id: the menu is on every page.
 - **Gone:** a place whose route or record is no more isn't drawn, and the next bookmark drops it.
 - **Refused:** one that the gate refuses is hidden, comes back with the permission, and takes
@@ -118,8 +126,8 @@ that ends in a slash, as the home's, marks nothing but itself.
   One bookmark too many is `ErrFull`, through `Reply.Fail`: a toast, on the page as it was.
 - **`Visit`** reads `at` and answers 204. It writes nothing when the page is the newest already,
   or when `NavRecent()` is 0.
-- Both answer `handlers.ErrNotFound` for a place that leads nowhere or that the sender may not
-  open.
+- Both answer `handlers.ErrNotFound` for a place that leads nowhere, whose record is gone, or that
+  the sender may not open. Taking a bookmark away doesn't ask for its record.
 
 **A GET writes nothing** (neozp D9), with no exception: drawing the menu puts
 `<span hidden data-ui-nav-visit="…" data-ui-nav-at="…">` in it, and ui's script tells `Visit`
@@ -168,7 +176,10 @@ those that the admin may not open themselves too: each viewer still sees only wh
   form. Each other press answers with the page again, which htmx puts in the place of the form,
   and the focus stays on the button that was pressed. With the script off it is a page load.
 - **Two at once:** a save over a menu that somebody else saved since is `ErrChanged`, 422, with what
-  was arranged still on the page.
+  was arranged still on the page. `Nav` looks and writes under one lock, so let nothing but `write`
+  change `nav.menu` while the app runs.
+- **An answer with no editor in it,** such as a sign-in page once the session ended, leaves the
+  editor as it is, with a word that the press failed.
 - **Saved as it began,** the menu stays the zero one, so a page of the next release stands where the
   app puts it. `ui.nav.reset` goes back to that one, after a question.
 
@@ -185,7 +196,7 @@ type Menu struct {
 type Line struct {
 	Page    string            // a route's key, or:
 	Section string            // the key of a label that the app declares, or an admin's own, "own-1"
-	Names   map[string]string // of an admin's own section, by language code
+	Names   map[string]string // of an admin's own section, by language code, none of them empty
 	Icon    string            // as icons.Named knows it; "" is the app's own
 	Lines   []Line
 }
@@ -195,6 +206,10 @@ func (m Menu) MarshalText() ([]byte, error)     // JSON, and "" for the zero men
 func (m *Menu) UnmarshalText(text []byte) error // refuses what isn't a menu
 ```
 
+A menu has 500 lines, 16 sections inside each other and 60,000 bytes at most, since every page
+draws it. A press that would go past that is refused with `errors.ui.nav.room`, and the menu stays
+as it was. So is a section with the key of a page, which would leave that page nowhere.
+
 ### An arranged menu and a new release
 
 - **New:** a page of the app's own menu that an admin has neither placed nor taken out is in a
@@ -203,7 +218,8 @@ func (m *Menu) UnmarshalText(text []byte) error // refuses what isn't a menu
 - **Gone:** a page that the release doesn't have isn't drawn. The editor shows it with
   `ui.nav.gone`, so it can be taken out, and it comes back with the page.
 - A section that the app doesn't declare any more keeps its pages, and goes by its key until an
-  admin names it, as one of their own: give a section's label a key that stays.
+  admin names it, as one of their own: give a section's label a key that stays. Where it comes back,
+  it keeps the admin's name until that is taken off.
 - An icon that `Named` doesn't know is the app's own again.
 
 ## 6. The settings
@@ -265,7 +281,8 @@ nav.Arrange(func(ctx context.Context, m saved.Menu) error {
 | `ui.nav.unnamed` | A section without a name |
 | `ui.nav.save` | Save the menu |
 | `ui.nav.leave` | Leave it as it was |
-| `errors.ui.nav.full` | you have %d bookmarks, the most there can be: remove one first |
+| `errors.ui.nav.full` | you can have %d bookmarks at most: remove one first |
 | `errors.ui.nav.changed` | somebody else saved the menu meanwhile: open it again, and arrange theirs |
 | `errors.ui.nav.no_name` | give this section a name, in one language at least |
 | `errors.ui.nav.menu` | that isn't a menu |
+| `errors.ui.nav.room` | the menu has no room for that: take something out first, or put it less deep |

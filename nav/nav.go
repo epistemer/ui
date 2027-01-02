@@ -37,7 +37,7 @@ var (
 )
 
 // ErrFull refuses one bookmark more than a person may keep.
-var ErrFull = errors.Key1[int]("errors.ui.nav.full", "you have %d bookmarks, the most there can be: remove one first", errors.Conflict)
+var ErrFull = errors.Key1[int]("errors.ui.nav.full", "you can have %d bookmarks at most: remove one first", errors.Conflict)
 
 // Config is the menu's settings, read each time it is drawn.
 // navschema.Group declares them for a cfgx app.
@@ -63,12 +63,19 @@ type Option func(*Nav)
 // Labels names the records of a source, which a route's parameter says it comes
 // from (//h:param id from toys.list): a page kept with such a parameter is
 // "Toy: Bear" in the menu, and not "Toy: 7". One whose record is gone isn't
-// drawn.
+// drawn. Who may not open the source reads the number: a name is the source's
+// to tell, and so is which records there are.
 func Labels(source handlers.Link, l listing.Labeler) Option {
 	if source.Route().Key == "" || l == nil {
 		panic("nav: Labels needs a source and what names its records")
 	}
-	return func(n *Nav) { n.labels[source.Route().Key] = l }
+	return func(n *Nav) { n.labels[source.Route().Key] = labels{source, l} }
+}
+
+// labels is what names a source's records, for who may open the source.
+type labels struct {
+	source handlers.Link
+	by     listing.Labeler
 }
 
 // Arrange lets admins arrange the menu, at the endpoints Show, Edit and Save.
@@ -96,7 +103,7 @@ type Nav struct {
 	who      func(context.Context) string
 	to       Endpoints
 	people   people
-	labels   map[string]listing.Labeler
+	labels   map[string]labels
 	names    names
 
 	// Of Arrange and Page; nil where nobody arranges the menu.
@@ -121,7 +128,7 @@ func New(db *bolt.DB, t *handlers.Table, starting []Entry, cfg Config, who func(
 		panic("nav: New needs the Bookmark and Visit endpoints, each a POST route")
 	}
 	n := &Nav{table: t, entries: starting, declared: declared(t, starting), cfg: cfg, who: who, to: to,
-		people: people{db}, labels: map[string]listing.Labeler{}}
+		people: people{db}, labels: map[string]labels{}}
 	for _, o := range opts {
 		o(n)
 	}
@@ -246,7 +253,7 @@ func (o own) T(ctx context.Context, _ ...any) string {
 		codes = append(codes, tr.Default().Code, tr.Source().Code)
 	}
 	for _, c := range append(codes, slices.Sorted(maps.Keys(o.names))...) {
-		if s := o.names[c]; s != "" {
+		if s := o.names[c]; strings.TrimSpace(s) != "" {
 			return s
 		}
 	}
@@ -311,8 +318,8 @@ func (n *Nav) look(ctx context.Context, p place) (line, state, error) {
 	records := make([]string, 0, len(rt.Params))
 	for _, param := range rt.Params {
 		text := v.Get(param.Name)
-		if l := n.labels[param.From]; l != nil {
-			got, err := n.names.of(ctx, n.who(ctx), param.From, text, l)
+		if l, ok := n.labels[param.From]; ok && actions.Allowed(ctx, l.source) {
+			got, err := n.names.of(ctx, n.who(ctx), param.From, text, l.by)
 			if err != nil {
 				return line{}, gone, err
 			}
@@ -326,13 +333,22 @@ func (n *Nav) look(ctx context.Context, p place) (line, state, error) {
 	return line{to: link, label: i18n.With(recordLabel, label, strings.Join(records, ", "))}, there, nil
 }
 
-// here is the page that r shows, or "" when its route doesn't answer with one.
+// here is the page that r shows, or "" when its route doesn't answer with one,
+// or refuses r: an error is drawn in the app's frame too.
 func (n *Nav) here(r *http.Request) place {
 	rt, ok := handlers.From(r.Context())
-	if !ok || !isPage(rt) {
+	if !ok {
 		return ""
 	}
-	return placeOf(rt, r)
+	v := url.Values{}
+	for _, p := range rt.Params {
+		v.Set(p.Name, r.PathValue(p.Name))
+	}
+	at, page, ok := pageAt(n.table, rt.Key, v)
+	if !ok || !actions.Allowed(r.Context(), page) {
+		return ""
+	}
+	return at
 }
 
 // current is the route key of the menu's page that r's is, or else of the one
@@ -373,20 +389,36 @@ func (n *Nav) Star(r *http.Request) templ.Component {
 			return err
 		}
 		v, label, kept := url.Values{"at": {string(here)}}, keepLabel, slices.Contains(mine.Bookmarks, here)
-		if kept {
+		switch {
+		case kept:
 			label = dropLabel
 			v.Set("drop", "1")
+		case n.cfg.NavBookmarks() <= 0:
+			return nil
 		}
 		return star(n.to.Bookmark.With(v), label, kept).Render(ctx, w)
 	})
 }
 
-// asked is the place that r names, and its page. One that its sender may not
-// open is ErrNotFound, as a page that isn't there.
+// asked is the place that r names, as placeOf writes it, and its page. One that
+// its sender may not open is ErrNotFound, as a page that isn't there.
 func (n *Nav) asked(r *http.Request) (at place, page handlers.Link, who string, err error) {
-	at, who = place(r.FormValue("at")), n.who(r.Context())
-	page, _, ok := at.link(n.table)
-	if !ok || who == "" || !actions.Allowed(r.Context(), page) {
+	page, _, ok := place(r.FormValue("at")).link(n.table)
+	if who = n.who(r.Context()); !ok || who == "" || !actions.Allowed(r.Context(), page) {
+		return "", handlers.Link{}, "", handlers.ErrNotFound
+	}
+	return placeOf(page), page, who, nil
+}
+
+// toKeep is asked for a place that is to be kept: one whose record is gone is
+// ErrNotFound too.
+func (n *Nav) toKeep(r *http.Request) (at place, page handlers.Link, who string, err error) {
+	if at, page, who, err = n.asked(r); err != nil {
+		return at, page, who, err
+	}
+	if _, state, err := n.look(r.Context(), at); err != nil {
+		return "", handlers.Link{}, "", err
+	} else if state != there {
 		return "", handlers.Link{}, "", handlers.ErrNotFound
 	}
 	return at, page, who, nil
@@ -395,7 +427,11 @@ func (n *Nav) asked(r *http.Request) (at place, page handlers.Link, who string, 
 // Bookmark answers Star: it keeps the page or lets it go, and goes back to it.
 // A page over Config's NavBookmarks is refused with ErrFull, in a toast.
 func (n *Nav) Bookmark(w http.ResponseWriter, r *http.Request) error {
-	at, page, who, err := n.asked(r)
+	drop, ask := r.FormValue("drop") != "", n.toKeep
+	if drop {
+		ask = n.asked
+	}
+	at, page, who, err := ask(r)
 	if err != nil {
 		return err
 	}
@@ -403,7 +439,6 @@ func (n *Nav) Bookmark(w http.ResponseWriter, r *http.Request) error {
 	if from, err := url.Parse(r.Referer()); err == nil && from.EscapedPath() == page.URL() {
 		back = page.With(from.Query()) // a table stays as it was filtered
 	}
-	drop := r.FormValue("drop") != ""
 	// Before the write, which holds up every other: names come from elsewhere.
 	mine, err := n.people.load(who)
 	if err != nil {
@@ -421,7 +456,8 @@ func (n *Nav) Bookmark(w http.ResponseWriter, r *http.Request) error {
 		if drop || slices.Contains(it.Bookmarks, at) {
 			return nil
 		}
-		// Only those that they can see and so remove.
+		// Only those that they can see and so remove. One that came since the
+		// names were read was looked at by the request that kept it: it is there.
 		seen := 0
 		for _, p := range it.Bookmarks {
 			if states[p] == there {
@@ -429,7 +465,7 @@ func (n *Nav) Bookmark(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		if seen >= most {
-			return ErrFull.With(seen)
+			return ErrFull.With(most)
 		}
 		it.Bookmarks = append(it.Bookmarks, at)
 		return nil
@@ -446,7 +482,7 @@ func (n *Nav) Bookmark(w http.ResponseWriter, r *http.Request) error {
 // Visit answers ui's script, once a page is open: the page is the viewer's
 // newest recent one.
 func (n *Nav) Visit(w http.ResponseWriter, r *http.Request) error {
-	at, _, who, err := n.asked(r)
+	at, _, who, err := n.toKeep(r)
 	if err != nil {
 		return err
 	}
