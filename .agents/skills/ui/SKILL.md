@@ -1,11 +1,11 @@
 ---
 name: ui
-description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, FactsOf for a record's page, ActionTabs, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, ExportAs, WriteFile, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
+description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go and templ. An app on it writes no HTML: pages declare tables, forms and actions. Its kernel (package ui) gives typed context values (Provider), element ids that never collide across fragments (ID, Scope, Key), and named slots for inline content (Slot, SlotOf, Slotted, Place, Filled); ui/uitest renders components with stable ids, golden HTML and id-reference checks. ui/forms declares, binds, validates and describes HTML forms (Field[T], typed rules in ui/forms/rule, conditions with When, groups, lists, Control for renderers) and ui/forms/formstest tests them. The visual packages render pages in ui's own CSS: ui/theme (tokens, the stylesheet and script, run-time accent colours, font and radius through cfgx's themeschema), ui/icons, ui/elements (Button, Badge, Alert, Card, Tooltip, value renderers, Merge), ui/inputs (Field for a forms Control), ui/components (Dialog, Confirm, Menu, Tabs, Toast, DetailList, FactsOf for a record's page, ActionTabs, Form, TableOf with Page and Rows), ui/layout (Document, App shell with drawer, colour scheme and locale menus, Auth shell, PageHeader), ui/actions (declared actions resolved against the request's gate), ui/components' Reply (toasts and the flash), ui/tables (tables over models' columns: search, filters, sort, pages, bulk actions, Serve, CSV export with Exportable, WriteCSV, ExportAs, WriteFile, CSVWriter, SafeCell), ui/remote (a remote select's source and search handler), uploads (Upload, Uploads), time fields in a zone (TimeIn), QR codes, the command palette (components.Palette, and ui/palette over handlers' route table), the side menu made of routes (ui/nav, with bookmarks and recent pages), and ui/catalog with catalogtest for stories. Use it when writing or filling a templ component with slots, wiring ids for labels/aria/htmx, providing values to a subtree, testing components, declaring a form and handling its submission, adding a rule, rendering a form, building an app's navigation, building a page with ui's elements, components or shells, declaring actions or a table, exporting a table as CSV, theming an app, or writing stories.
 ---
 
 # Using ui
 
-Written for **ui v0.13.1** (2026-12-23, A22 to A27), with models v0.8.0,
+Written for **ui v0.17.0** (2027-01-02, up to A38), with models v0.9.0, `nav/v0.2.0`,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
@@ -21,16 +21,17 @@ one form), docs/d13-interface.md A14 (toned replies, localized stories, QR) and
 docs/export-interface.md A16 and A22 (CSV export), docs/pages-interface.md A17
 (pages without HTML), docs/many-filter-interface.md A24 (a filter on an
 array), docs/facts-interface.md A26 (a record's page),
-and docs/filtered-link-interface.md A29 (a link to a filtered table); docs/brief.md,
+docs/filtered-link-interface.md A29 (a link to a filtered table),
+and docs/nav-interface.md A37 and A38 (the side menu, `ui/nav`); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
 `errors`, `i18n` and `models` skills too: forms reports errors declarations,
 labels are i18n keys, choices are models' `option.SelectOption`, and tables
 and remote sources take models' generated columns and `List<Type>`. Load
-`handlers` for route links, the gate, the flash and `ui/palette` (which
-requires it), `cfgx` for `theme/themeschema`, and `htmz` for what theme's
+`handlers` for route links, the gate, the flash, `ui/palette` and `ui/nav` (which
+require it), `cfgx` for `theme/themeschema` and `nav/navschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.15.0`, `palette/v0.10.1`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.17.0`, `palette/v0.10.1`, `nav/v0.2.0`, `nav/navschema/v0.2.0`, `theme/themeschema/v0.2.0`.
 
 ## An app writes no HTML
 
@@ -423,6 +424,9 @@ default aria-hidden), `.Attrs(…)`. Decorative by default;
 `icons.Labelled(icon, label)` wraps any component. A variable holding
 icons and other components must be declared `templ.Component`. The set is
 generated (`go generate ./icons`, ADR 0014) from vendored, checked shapes.
+`icons.Named("truck")` and `icons.Names()` (A38) are for an icon that somebody
+chooses at run time, and put every icon in the program: anywhere else call the
+icon's own function.
 `elements.Button()` (`Variant`, `Size`, `Tone`, `Href`, `Submit`,
 `Disabled`, `Label` for icon-only), `Badge`, `Alert`, `Card` (slots
 `CardHeader`, `CardBody`, `CardFooter`), `Avatar`, `Spinner`, `Tooltip`
@@ -863,6 +867,64 @@ p := palette.New(handlers.NewTable(adminroutes.Routes), guard, tr, palette.Endpo
   item.
 
 
+## The side menu (A37, A38; nav/v0.2.0)
+
+The contract is docs/nav-interface.md (ADRs 0029 and 0030). `github.com/epistemer/ui/nav`, a nested
+module that requires handlers (v0.10.0), draws an app's navigation from its route table, so an
+app writes no `NavItem` and never works out which entry is current.
+
+```go
+var startingMenu = []nav.Entry{ // pages with //h:search and no parameter
+	nav.To(adminroutes.Home()).Icon(icons.House()),
+	nav.Section(l10nSales,
+		nav.To(adminroutes.Orders()),
+		nav.Section(l10nDelivery, nav.To(adminroutes.Returns())), // to any depth
+	).Icon(icons.Receipt()),
+}
+
+h.nav = nav.New(db, table, startingMenu, settings, staffID, nav.Endpoints{
+	Bookmark: adminroutes.MenuBookmark(), Visit: adminroutes.MenuVisit(),
+}, nav.Labels(adminroutes.Toys(), h.toys)) // names the records of a source
+
+// in the shell: @layout.AppNav { @h.nav.Menu(r) }
+//               @layout.PageHeader(title) { @h.nav.Star(r) }
+// two app routes (auth session), POST /menu/bookmark and /menu/visit, each
+// calling h.nav.Bookmark(w, r) or h.nav.Visit(w, r)
+```
+
+- `db` is the app's bolt file (cfgx's `s.Store().DB()`), `settings` is `nav.Config`, which
+  `navschema.Group()` gives a cfgx app (`nav.bookmarks` 20, `nav.recent` 5, 0 for none), and
+  `staffID` names the viewer by an id that stays theirs, `""` for nobody.
+- `New` panics on a page that is there twice, takes a parameter, isn't a GET page or has no
+  `//h:search`, with its key. Construct it in a test.
+- What is kept is a route's key and parameters, never a name. Without `nav.Labels` for the source
+  in `//h:param id from toys.list`, and for who may not open that source, a record's page is
+  "Toy: 7". One whose record is gone isn't drawn; a refused one is hidden and comes back.
+- A GET writes nothing (neozp D9): ui's script posts the visit once the page is open. Set
+  `actions.Gate` for the two POST routes too.
+- Call `Forget(ctx, id)` where the app erases a person.
+
+**Admins arrange it** (A38): the order, sections of their own up to 16 inside each other, icons.
+Give all five or none, or `New` panics:
+
+```go
+nav.Endpoints{ // beside Bookmark and Visit
+	Show: adminroutes.Menu(), Edit: adminroutes.MenuEdit(), Save: adminroutes.MenuSave(),
+}, nav.Arrange(func(ctx context.Context, m saved.Menu) error { // ui/nav/saved
+	return s.Update(ctx, func(u *settings.Update) error { u.SetNavMenu(m); return nil }, cfgx.By(staffID(ctx)))
+}), nav.Page(h.page) // func(r, title, body) templ.Component: the app's shell
+
+// GET /menu calls h.nav.Show(w, r), GET /menu/edit h.nav.Edit, POST /menu/edit h.nav.Save
+```
+
+- Let nothing but `Save` change `nav.menu` while the app runs: two admins at once are told of each
+  other there alone.
+- The permission of those routes says who arranges it. Save answers every press in the editor and
+  writes only on "Save the menu", so let it through a fresh-sign-in rule only if you want that
+  rule on each press.
+- `nav.Config` has `NavMenu() saved.Menu`, from `navschema`'s key `nav.menu`; the zero Menu is the
+  app's `startingMenu`. Once one is saved, a page that you add to `startingMenu` is in "New".
+- Keep route keys and the keys of sections' labels as they are: both are in the saved menu.
 
 ## v0.7.0's other parts (A11 §6)
 
@@ -885,6 +947,7 @@ p := palette.New(handlers.NewTable(adminroutes.Routes), guard, tr, palette.Endpo
   closes; the browser keeps how it was left, by the label's key (A36, v0.15.0), and the
   one with the page shown is open. Give it a label with a key, and for a menu that is all
   open at first `.Attrs(templ.Attributes{"open": true})`.
+  `.Icon(icons.Receipt())` draws an icon before its name, and a section can hold sections (A37).
   `App().Counts(waiting, time.Minute)` (A31) puts how much waits on
   the navigation's entries: its route answers `NavCounts(w, r, NavCount{To: theEntrysLink,
   Waiting: n}, …)`, only of what the viewer may see. Read again only when the page

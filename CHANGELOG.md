@@ -6,6 +6,24 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.17.0] - 2027-01-02
+
+### Added
+
+- **Admins arrange the side menu** (`nav/v0.2.0`, `nav/navschema/v0.2.0`; amendment A38,
+  [docs/nav-interface.md](docs/nav-interface.md) §5,
+  [ADR 0030](docs/adr/0030-a-menu-that-admins-arrange.md)): the order, sections of their own, up to 16
+  inside each other, with a name in each language, and icons. `nav.Arrange`, `nav.Page` and three routes of the
+  app that call `Show`, `Edit` and `Save`. It is kept in the setting `nav.menu`. A page that a
+  release brings is in a section called "New" until somebody places it.
+- `icons.Named(name)` and `icons.Names()`: an icon by its Lucide name, for one that is chosen while
+  the app runs. Only a program that calls `Named` has every icon in it.
+
+### Changed
+
+- `nav.Config` has one more method, `NavMenu() saved.Menu`. An app that takes its settings from
+  `navschema.Group()` gets it when it generates them again; another returns `saved.Menu{}`.
+
 ### Fixed
 
 - **A page's title keeps its room beside many actions**: they stand under it where they
@@ -15,6 +33,24 @@ All notable changes to this module. The format follows
   menu is its icon there, and a button with an avatar is that alone, with their texts
   kept for a screen reader; the page search is its icon until it has the focus; a long
   brand is cut. Any other button keeps its text.
+
+## [v0.16.0] - 2027-01-02
+
+### Added
+
+- **A side menu made of routes**, the new nested module `ui/nav` (`nav/v0.1.0`; amendment
+  A37, [docs/nav-interface.md](docs/nav-interface.md), [ADR 0029](docs/adr/0029-a-menu-of-routes.md)).
+  The app declares its pages and sections once, from handlers' generated links. People
+  bookmark a page with a star in its header, and see the last ones they opened. A page that
+  the gate refuses isn't there, and the one shown is marked. Its two settings are in
+  `ui/nav/navschema` (`nav/navschema/v0.1.0`), for cfgx.
+- `NavSectionSpec.Icon`: an icon before a section's name.
+- `visits.js`: tells the app which page was opened, where its menu asks for it.
+
+### Changed
+
+- A section of the navigation inside another is set in from it, along a line, and an entry
+  that follows a section stands apart from it.
 
 ## [v0.15.0] - 2026-12-28
 

@@ -14,6 +14,7 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/icons"
 	"github.com/epistemer/ui/internal/links"
 )
 
@@ -144,12 +145,20 @@ var navSectionID = ui.NewID("nav-section")
 // items.
 type NavSectionSpec struct {
 	label       i18n.Ter
+	icon        templ.Component // nil for none
 	collapsible bool
 	attrs       templ.Attributes
 }
 
-// NavSection starts a group named label.
+// NavSection starts a group named label. A section can hold sections, to any
+// depth: each is set in from the one around it.
 func NavSection(label i18n.Ter) NavSectionSpec { return NavSectionSpec{label: label} }
+
+// Icon draws i before the section's name (amendment A37).
+func (n NavSectionSpec) Icon(i icons.IconSpec) NavSectionSpec {
+	n.icon = i.Attrs(templ.Attributes{"class": "ui-nav-section-icon"})
+	return n
+}
 
 // Collapsible makes the section a disclosure (<details>) that is open when
 // one of its items is Current (A11 §6.1). The script keeps in the browser which
@@ -193,7 +202,7 @@ func (n NavSectionSpec) Render(ctx context.Context, w io.Writer) error {
 			own["open"], own["data-ui-current"] = true, ""
 			owned = append(owned, "open", "data-ui-current")
 		}
-		return navDisclosure(elements.Merge(own, owned, n.attrs), n.label, templ.Raw(buf.String())).Render(ctx, w)
+		return navDisclosure(elements.Merge(own, owned, n.attrs), n, templ.Raw(buf.String())).Render(ctx, w)
 	}
 	return navSection(n, templ.Raw(buf.String())).Render(ctx, w)
 }

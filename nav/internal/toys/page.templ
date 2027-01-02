@@ -1,0 +1,30 @@
+package toys
+
+import (
+	"net/http"
+
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui/layout"
+	"github.com/epistemer/ui/nav"
+	"github.com/epistemer/ui/theme"
+)
+
+templ shopPage(n *nav.Nav, look *theme.Theme, r *http.Request, title i18n.Ter, body templ.Component) {
+	@layout.Document(title).Head(look.Head()).BodyAttrs(templ.Attributes{"hx-boost": "true"}) {
+		@layout.App() {
+			@layout.AppBrand {
+				Bricks & Co
+			}
+			@layout.AppNav {
+				@n.Menu(r)
+			}
+			@layout.AppMain {
+				@layout.PageHeader(title) {
+					@n.Star(r)
+				}
+				@body
+			}
+		}
+	}
+}

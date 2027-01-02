@@ -20,6 +20,7 @@ import "./extras.js";
 import "./left.js";
 import "./counts.js";
 import "./tabicon.js";
+import "./visits.js";
 import "./failed.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no
