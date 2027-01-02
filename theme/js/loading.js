@@ -52,12 +52,12 @@ function wait(button, since = performance.now()) {
 const busy = "[data-ui-busy]";
 const ours = `${busy}, .ui-form [type="submit"]`; // not one by hand, whose form may answer with a file
 
-// held are the elements that sent something, each until when a press of it is one too
-// many. hx-sync drops a second press of ui's own while htmx waits for the answer; this
-// has the rest: a Busy button's form, an answer that leads to another page, and a
-// form that the browser sends itself.
+// A second press of ui's own is dropped by hx-sync while htmx waits for the answer. This
+// has the rest. held are the elements that lead to another page, by an answer or a form
+// that the browser sends itself, each until when a press of it is one too many.
 const held = new Map();
 const hold = (el, ms) => held.set(el, performance.now() + ms);
+const asking = new WeakSet(); // a Busy button's, until htmx has the answer, whatever page comes
 
 // The page that the browser is loading, of which there is one at a time: what begins
 // another ends this. Only the browser knows when an answer turns out to be a file and the
@@ -76,6 +76,7 @@ function stay() {
 // The page stays, or something else begins: all that waited for the next one is free.
 function back() {
 	held.clear();
+	coming = false;
 	stay();
 }
 
@@ -111,11 +112,11 @@ document.addEventListener("htmx:beforeSend", (e) => {
 	const button = by.matches(".ui-button") && !(boosted && by.matches("a")) ? by : undefined;
 	// Behind an open dialog nobody sees the table dim.
 	if (target.matches("ui-table, .ui-table-results") && !button?.closest("dialog")) return;
-	if (button?.matches(busy)) hold(elt, Infinity);
+	if (button?.matches(busy)) asking.add(elt);
 	sent.set(xhr, { button, since: performance.now() });
 	const end = wait(button);
 	xhr.addEventListener("loadend", () => {
-		if (held.get(elt) === Infinity) held.delete(elt);
+		asking.delete(elt);
 		end();
 	});
 });
@@ -146,7 +147,8 @@ document.addEventListener("htmx:beforeOnLoad", (e) => {
 document.addEventListener(
 	"htmx:confirm",
 	(e) => {
-		if (!(performance.now() < held.get(e.detail.elt))) return;
+		const { elt } = e.detail;
+		if (!asking.has(elt) && !(performance.now() < held.get(elt))) return;
 		e.preventDefault();
 		e.stopImmediatePropagation();
 	},

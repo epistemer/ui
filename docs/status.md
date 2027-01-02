@@ -33,6 +33,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   link to a mail while its page is on its way. Each came from one thing, that the lock had no end and only
   some events took it away. Now there is one page at a time: what begins another ends all that
   waited for the one before. And nothing waits without an end: a `Busy` form is free after a minute.
+  The third look found that this freed too much: a `Busy` form that htmx sends was held by the same
+  list, so what ended the wait for a page let it be sent twice while its answer was still to come. Two
+  different things were in one list. It has one of its own now, which only the answer ends.
 - **Not looked at:** Firefox, Safari, and a screen reader.
 - **The script's budget:** 37,694 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
