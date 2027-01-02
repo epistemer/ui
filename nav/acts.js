@@ -157,10 +157,11 @@ async function arrange() {
 	await press("open:home");
 	want(button("open:home").getAttribute("aria-expanded") === "true" && form().querySelector(".ui-nav-edit-panel"), "the line's panel isn't open");
 
-	// Enter in the field looks for an icon, and doesn't press the first button of the form.
+	// Enter in the field looks for an icon, and moves no line.
 	const find = form().querySelector('[name="find"]'), old = form();
+	find.focus();
 	find.value = "truck";
-	form().requestSubmit(form().querySelector("button[type=submit]"));
+	form().querySelector("button[type=submit]").click(); // as a browser does for Enter
 	await until(() => form() !== old && button("icon:truck"), "the icons named truck");
 	want(names() === "Home, Sales, Shop", `Enter moved a line: ${names()}`);
 	want(doc().activeElement.name === "find", `after Enter the focus is at ${focus()}`);
