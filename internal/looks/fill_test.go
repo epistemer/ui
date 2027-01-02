@@ -8,6 +8,7 @@ import (
 	"crypto/sha1"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -85,7 +86,11 @@ func TestASavedLoginStaysOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := make(chan string, len(filled))
+	type said struct {
+		page int
+		in   string
+	}
+	got := make(chan said, len(filled))
 	mux := http.NewServeMux()
 	mux.Handle("/ui/", th)
 	mux.HandleFunc("GET /fill.js", func(w http.ResponseWriter, _ *http.Request) {
@@ -107,7 +112,7 @@ func TestASavedLoginStaysOut(t *testing.T) {
 		})
 		mux.HandleFunc(fmt.Sprintf("POST /filled/%d", i), func(_ http.ResponseWriter, r *http.Request) {
 			b, _ := io.ReadAll(r.Body)
-			got <- string(b)
+			got <- said{i, string(b)}
 		})
 	}
 	srv := httptest.NewServer(mux)
@@ -121,11 +126,14 @@ func TestASavedLoginStaysOut(t *testing.T) {
 	defer os.RemoveAll(dir)
 	saveLogin(t, browser, dir, srv.URL)
 	defer browse(t, browser, dir, srv.URL+"/0")()
-	for _, page := range filled {
+	for i, page := range filled {
 		select {
 		case was := <-got:
-			if was != page.want {
-				t.Errorf("%s: the browser filled in %q, want %q", page.name, was, page.want)
+			if was.page != i {
+				t.Fatalf("page %d told of what was filled in, and it was page %d's turn", was.page, i)
+			}
+			if was.in != page.want {
+				t.Errorf("%s: the browser filled in %q, want %q", page.name, was.in, page.want)
 			}
 		case <-time.After(30 * time.Second):
 			t.Fatalf("%s: the page didn't say what was filled in", page.name)
@@ -156,12 +164,17 @@ func saveLogin(t *testing.T, browser, dir, site string) {
 	t.Helper()
 	file := filepath.Join(dir, "Default", "Login Data")
 	sql := func(args ...string) ([]byte, error) {
-		return exec.CommandContext(t.Context(), "sqlite3", args...).Output()
+		out, err := exec.CommandContext(t.Context(), "sqlite3", args...).Output()
+		if bad, ok := errors.AsType[*exec.ExitError](err); ok {
+			err = fmt.Errorf("%w: %s", err, bad.Stderr)
+		}
+		return out, err
 	}
 	var columns []struct {
 		Name, Type string
 		PK         int
 	}
+	var unread error
 	for range 3 {
 		stop := browse(t, browser, dir, site+"/empty")
 		for range 100 {
@@ -172,16 +185,16 @@ func saveLogin(t *testing.T, browser, dir, site string) {
 		}
 		time.Sleep(time.Second) // for the rest of what it writes
 		stop()
-		out, err := sql("-json", file, "pragma table_info(logins)")
-		if err != nil {
-			t.Fatalf("the browser's saved logins can't be read: %v", err)
+		var out []byte
+		if out, unread = sql("-json", file, "pragma table_info(logins)"); unread == nil && len(out) > 0 {
+			unread = json.Unmarshal(out, &columns)
 		}
-		if json.Unmarshal(out, &columns) == nil && len(columns) > 0 {
+		if len(columns) > 0 {
 			break
 		}
 	}
 	if len(columns) == 0 {
-		t.Fatal("the browser made no place for saved logins")
+		t.Fatalf("the browser made no place for saved logins that can be read: %v", unread)
 	}
 	const when = "13380000000000000" // in 2024, in microseconds since 1601
 	text := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
@@ -197,11 +210,12 @@ func saveLogin(t *testing.T, browser, dir, site string) {
 			continue
 		}
 		v, ok := given[c.Name]
+		kind := strings.ToUpper(c.Type)
 		switch {
 		case ok:
-		case strings.Contains(c.Type, "INT"):
+		case strings.Contains(kind, "INT"):
 			v = "0"
-		case strings.Contains(c.Type, "BLOB"):
+		case strings.Contains(kind, "BLOB"):
 			v = "X''"
 		default:
 			v = "''"

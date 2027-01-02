@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 	"github.com/epistemer/i18n"
 
 	"github.com/epistemer/ui"
@@ -144,12 +145,14 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 			own["hx-encoding"] = "multipart/form-data"
 		}
 	}
+	if off, err := saysOff(ctx, s.attrs); err != nil {
+		return err
+	} else if off {
+		ctx = nofill.With(ctx)
+	}
 	// The fields first: what they show as wrong stands above them.
 	var fields bytes.Buffer
 	fctx, wrong := errlist.With(ctx)
-	if v, ok := s.attrs["autocomplete"].(string); ok && strings.EqualFold(strings.TrimSpace(v), "off") {
-		fctx = nofill.With(fctx)
-	}
 	if err := children.Render(fctx, &fields); err != nil {
 		return err
 	}
@@ -180,6 +183,19 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		d.cancel = s.cancel
 	}
 	return formTmpl(d).Render(ctx, w)
+}
+
+// saysOff reports whether a form with attributes a is written with
+// autocomplete="off". It goes by what templ writes, since a value may be
+// one of several types, and some leave the attribute out.
+func saysOff(ctx context.Context, a templ.Attributes) (bool, error) {
+	v, ok := a["autocomplete"] // elements.Merge has every name in lower case
+	if !ok {
+		return false, nil
+	}
+	var b strings.Builder
+	err := templruntime.RenderAttributes(ctx, &b, io.Discard, "form", templ.Attributes{"autocomplete": v})
+	return strings.EqualFold(strings.Join(strings.Fields(b.String()), ""), `autocomplete="off"`), err
 }
 
 type formData struct {

@@ -29,6 +29,10 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   browser out.
 - **Not looked at:** other browsers, and other password managers. `new-password` is the standard's
   word for it in each. Chrome may still offer to save the key that somebody types.
+- **The other model family read it** and found that `off` given as `templ.KV` or `*string` was on the
+  form and not on its passwords: the mend asked for a `string`, and templ writes three kinds of
+  it. It goes by what templ writes now, and the test has each. A field in `Before` was outside of it
+  too.
 - **Waiting on epistemer:** whether a password field is left alone unless it says that it is the
   reader's own. A form that forgets `off` is filled in until then. That needs a new name, for a
   sign-in form to say it.

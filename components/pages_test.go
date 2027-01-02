@@ -180,18 +180,34 @@ func TestForm(t *testing.T) {
 			})
 			return f
 		}
-		for value, want := range map[string]int{"off": 2, " OFF": 2, "on": 0} {
-			got := rendered(t, refusing(), Form(saveToy.To(post), key()).Attrs(templ.Attributes{"autocomplete": value}))
-			if n := strings.Count(got, fresh); n != want {
-				t.Errorf("autocomplete=%q: %d passwords are safe from a saved login, want %d: %s", value, n, want, got)
+		off := "off"
+		for _, c := range []struct {
+			value any
+			want  int
+		}{{off, 2}, {" OFF", 2}, {&off, 2}, {templ.KV(off, true), 2}, {templ.KV(off, false), 0}, {"on", 0}, {(*string)(nil), 0}, {true, 0}} {
+			for _, dialog := range []bool{false, true} {
+				got := rendered(t, refusing(), Form(saveToy.To(post), key()).InDialog(dialog).Attrs(templ.Attributes{"autocomplete": c.value}))
+				if n := strings.Count(got, fresh); n != c.want {
+					t.Errorf("autocomplete=%#v: %d passwords are safe from a saved login, want %d: %s", c.value, n, c.want, got)
+				}
 			}
+		}
+		// In the rows of a list, the blank one that a script adds too, and above the fields.
+		rows := forms.New()
+		rows.List("keys", func(g *forms.Form) *forms.Field[string] {
+			return g.Text("key").Label(i18n.Static("Key")).Hint(forms.KindPassword)
+		}).Label(i18n.Static("Keys")).MinItems(1)
+		above := inputs.Field(slices.Collect(key().Controls())[1])
+		got := rendered(t, refusing(), Form(saveToy.To(post), rows).Before(above).Attrs(templ.Attributes{"autocomplete": "off"}))
+		if n, all := strings.Count(got, fresh), strings.Count(got, `type="password"`); n != all || all != 3 {
+			t.Errorf("%d of %d passwords are safe from a saved login, want 3 of 3: %s", n, all, got)
 		}
 		// A sign-in form is for the browser to fill.
 		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), key())), "autocomplete")
 		// A field that says it itself keeps what it says.
 		f := key()
 		own := templ.WithChildren(refusing(), inputs.Field(slices.Collect(f.Controls())[1]).Attrs(templ.Attributes{"autocomplete": "one-time-code"}))
-		got := rendered(t, own, Form(saveToy.To(post), f).Attrs(templ.Attributes{"autocomplete": "off"}))
+		got = rendered(t, own, Form(saveToy.To(post), f).Attrs(templ.Attributes{"autocomplete": "off"}))
 		wants(t, got, `autocomplete="one-time-code"`)
 		lacks(t, got, fresh)
 	})
