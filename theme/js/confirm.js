@@ -64,6 +64,7 @@ document.addEventListener(
 		if (el.closest('[aria-disabled="true"]') || el.disabled) return;
 		event.preventDefault();
 		event.stopImmediatePropagation();
+		if (el.hasAttribute("data-ui-waits")) return; // asked and sent already
 		closeMenu(el);
 		const init = {
 			bubbles: true,

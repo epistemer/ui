@@ -3,6 +3,65 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: what somebody pressed shows while it is on its way (A40)
+
+- **Landed on a branch,** on top of A39: `loading.js`, which takes the place of `once.js`; the bar
+  and the ring in CSS; the status line `#ui-loading`
+  ([#136](https://github.com/epistemer/ui/issues/136),
+  [ADR 0031](adr/0031-what-shows-while-it-waits.md)). epistemer locked the design today: no API.
+- **Decided by Claude while building:** a button isn't made `aria-disabled`, as the trial had it, since a second
+  press is dropped anyway and `aria-busy` says enough; an icon-only button has the ring in place
+  of its icon, so it keeps its width; the plus of a picker has the ring too; a link that looks like
+  a button and leads to a page has the bar; behind a `Busy` button the
+  wait may take a minute, where the browser says that the person stopped it.
+- **How it is checked:** `TestActs` has a server that takes 1.5 seconds, and goes through a page that
+  htmx brings, back to one, a dialog from a button and from a menu, its form, an action, one that
+  fails, one that leads on, an export, a table, and a page and a form that the browser loads. Each
+  shows nothing at once, then its one sign, then nothing. `TestAWaitShows` has the rest.
+- **The other model family read it** and found four faults that hold a merge, all true:
+  - *The plus of a picker could open two dialogs.* The picker kept its own lock in `aria-busy`, which
+    the script takes away with the ring. Nobody looked at who else writes that attribute. The lock
+    is the picker's own now, and the ring stays until something shows.
+  - *Behind `Busy`, a form could be locked for good* in a browser without the Navigation API, since nothing
+    says there that the person pressed Stop. It has the 10 seconds there, and a row's Save isn't `Busy` any more.
+  - *A press on something else had the sign of the press before it.* A page load took over any wait that
+    was there. Only one that a submit or an answer leads to does now.
+  - *A press before the page's last picture lost its sign,* with the first `pageshow` (A39 has the same mend).
+  And two smaller ones: a question was asked again of a button that waits, and a row's action had no
+  sign while its table dimmed. The tests had each part by itself, and not one after another.
+  Its second look found three more ways to lock a `Busy` form for good: a file, another form or a
+  link to a mail while its page is on its way. Each came from one thing, that the lock had no end and only
+  some events took it away. Now there is one page at a time: what begins another ends all that
+  waited for the one before. And nothing waits without an end: a `Busy` form is free after a minute.
+  The third look found that this freed too much: a `Busy` form that htmx sends was held by the same
+  list, so what ended the wait for a page let it be sent twice while its answer was still to come. Two
+  different things were in one list. It has one of its own now, which only the answer ends.
+- **Not looked at:** Firefox, Safari, and a screen reader.
+- **The script's budget:** 37,743 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **Next:** it goes out with `v0.17.0`, which has A38 to A41.
+
+## 2027-01-02: a header with many actions, and the bar on a phone
+
+- **Landed on a branch:** the changelog has the two mends. No exported name is new or changed.
+- **The faults, how they got in:**
+  - *A page's title squeezed to nothing beside its actions:* the header was a grid that gave the
+    actions all the width they asked for, and the title the rest. Every story and the measured page
+    had two actions at most, and the title's track may be 0 wide, so nothing ran over an edge.
+  - *The bar's parts over each other on a phone:* A32 let the search shrink to nothing so that the
+    bar holds, and the rest can't shrink. `TestLooks` had a search, one icon and one avatar in the
+    bar, which fit; an app has a language, a help button and an account's name too.
+- **What catches them now:** the measured page has five actions, a language and an account with its
+  name, and `TestLooks` checks that no two parts of the bar share a place, that none is outside of
+  it, and that the title has its 240 px, at four widths and in both directions.
+- **The other model family read it** and found one fault that holds a merge, mended: the first rule
+  made every button with an icon that icon alone, so a menu with a chevron was a chevron without a
+  name. Only the locale menu and a button with an avatar lose their text now. Smaller ones, mended
+  too: the search's input is all over its icon, so a tap opens it without the script. The next look
+  found that the rule for it took in the fields of the search's dialog, which stands inside the search:
+  a field there lost its place and its text once the focus left the dialog. The rule names the
+  search's own input now, and `TestLooks` puts a field in that dialog.
+- **Next:** it goes out with `v0.17.0` and `nav/v0.2.0`, which have A38, A39 and A41 too.
+
 ## 2027-01-02: a saved login stays out of other people's fields (A41)
 
 - **Landed on a branch,** from `main`.

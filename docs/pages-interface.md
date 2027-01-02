@@ -67,7 +67,7 @@ func (s FormSpec) Attrs(a templ.Attributes) FormSpec
   tick (§3), or `inputs.Field` in an order of the page's own.
 - With an `Unless` reason, Enter in a field sends nothing either.
 - `Attrs` can't change method, action, enctype or novalidate, nor say them
-  htmx's way (`hx-post`, `hx-encoding`; in a dialog `hx-target` and `hx-swap`).
+  htmx's way (`hx-post`, `hx-encoding`; in a dialog `hx-target`, `hx-swap` and `hx-sync` too).
 - `Attrs(templ.Attributes{"autocomplete": "off"})` is for a form that asks for a secret which
   isn't the reader's own password, such as a service's key (A41). Without it the
   browser puts the login that it has saved for the app into the secret and the field

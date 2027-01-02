@@ -5,7 +5,7 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.17.0** (2027-01-02, up to A38), with models v0.9.0, `nav/v0.2.0`,
+Written for **ui v0.17.0** (2027-01-03, up to A41), with models v0.9.0, `nav/v0.2.0`,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
@@ -464,7 +464,10 @@ script, `ErrQRTooLong`. `Toast(text).Tone(…)`; `ToastSwap(toasts...)` answers 
 toasts out of band into `#ui-toasts`. A request that fails (a 4xx but 422, a 5xx,
 no answer) shows a toast of ui's own (A30): answer 422 to say it in your words. Two presses on an
 action or a form are one request (A39), with nothing to declare; the server still guards a
-request that comes twice, from a page that is open twice for instance. `DetailList()` of `DetailRow(label)`
+request that comes twice, from a page that is open twice for instance. What somebody pressed shows
+while it is on its way (A40), also with nothing to declare: after 300 ms a ring on the button, or a
+bar along the top of the page. Don't add an `htmx-indicator` or a spinner for it, and don't write
+`.Busy()` on a button that ui draws: it is for a form written by hand that answers with a page. `DetailList()` of `DetailRow(label)`
 is what `FactsOf` writes: a page declares `FactsOf`.
 
 **A key shown one time** (A20, docs/secret-interface.md):

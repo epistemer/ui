@@ -141,12 +141,14 @@
           </li>
         </ol>
       </nav>
-      <h1 class="ui-page-title">
-        Orders
-      </h1>
-      <p class="ui-page-description">
-        Every order placed in the last 30 days.
-      </p>
+      <div class="ui-page-heading">
+        <h1 class="ui-page-title">
+          Orders
+        </h1>
+        <p class="ui-page-description">
+          Every order placed in the last 30 days.
+        </p>
+      </div>
       <div class="ui-page-actions">
         <button class="ui-button" data-tone="neutral" data-variant="outline" type="button">
           Export
@@ -192,6 +194,7 @@
     <div class="ui-action-dialog-body" id="ui-action-dialog-body"></div>
   </dialog>
   <ui-toasts aria-live="polite" class="ui-toasts" id="ui-toasts" popover="manual"></ui-toasts>
+  <p class="ui-visually-hidden" data-ui-text="Loading" id="ui-loading" role="status"></p>
   <template id="ui-failed">
     <ui-toast class="ui-toast" data-tone="danger" data-ui-failed="">
       <svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">

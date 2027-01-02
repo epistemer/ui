@@ -33,7 +33,9 @@ import (
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/files"
 	"github.com/epistemer/ui/forms/rule"
+	"github.com/epistemer/ui/internal/toyshop"
 	"github.com/epistemer/ui/layout"
+	"github.com/epistemer/ui/tables"
 	"github.com/epistemer/ui/theme"
 )
 
@@ -86,6 +88,7 @@ func TestActs(t *testing.T) {
 	mux.HandleFunc("/seen.js", script(`window.seen = new Set(); const look = () => { for (const s of document.querySelectorAll("nav details")) seen.add(s.querySelector("summary").firstChild.data.trim() + (s.open ? " open" : " closed")); requestAnimationFrame(look); }; look();`))
 	menus(t, th, serve)
 	sent(th, mux, serve)
+	waits(th, mux, serve)
 	result, at := make(chan string, 1), new(atomic.Value)
 	mux.HandleFunc("POST /result", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -97,7 +100,7 @@ func TestActs(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates", "a menu": "/menu", "two presses": "/sent"} {
+	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates", "a menu": "/menu", "two presses": "/sent", "a wait": "/wait"} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 			defer cancel()
@@ -168,18 +171,19 @@ func menus(t *testing.T, th *theme.Theme, serve func(string, func(http.ResponseW
 	})
 }
 
-// sent are pages whose answers take a while, with the count of what reached the
-// server at /sent/count?of=: two presses on a button are one request.
-func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.ResponseWriter, *http.Request) error)) {
-	const wait = 400 * time.Millisecond
+type server = func(pattern string, answer func(w http.ResponseWriter, r *http.Request) error)
+
+// slowly is serve whose answers take wait, with the count of what reached the
+// server at path's /count?of=.
+func slowly(mux *http.ServeMux, serve server, path string, wait time.Duration) server {
 	var mu sync.Mutex
 	counts := map[string]int{}
-	mux.HandleFunc("GET /sent/count", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET "+path+"/count", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
 		fmt.Fprint(w, counts[r.FormValue("of")])
 	})
-	slow := func(pattern string, answer func(w http.ResponseWriter, r *http.Request) error) {
+	return func(pattern string, answer func(w http.ResponseWriter, r *http.Request) error) {
 		serve(pattern, func(w http.ResponseWriter, r *http.Request) error {
 			mu.Lock()
 			counts[r.Method+" "+r.URL.Path]++
@@ -191,12 +195,30 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 			return answer(w, r)
 		})
 	}
-	bound := func(name, path string) actions.Bound { return actions.New(say(name)).To(route(path)) }
-	note := func() *forms.Form {
-		f := forms.New()
-		f.Text("note").Label(say("Note"))
-		return f
-	}
+}
+
+func bound(name, path string) actions.Bound { return actions.New(say(name)).To(route(path)) }
+
+func note() *forms.Form {
+	f := forms.New()
+	f.Text("note").Label(say("Note"))
+	return f
+}
+
+func broken(w http.ResponseWriter, _ *http.Request) error {
+	http.Error(w, "broken", http.StatusInternalServerError)
+	return nil
+}
+
+func csv(w http.ResponseWriter, _ *http.Request) error {
+	w.Header().Set("Content-Disposition", `attachment; filename="toys.csv"`)
+	_, err := io.WriteString(w, "Name\nBear\n")
+	return err
+}
+
+// sent are pages on which two presses on a button are one request.
+func sent(th *theme.Theme, mux *http.ServeMux, serve server) {
+	slow := slowly(mux, serve, "/sent", 400*time.Millisecond)
 	serve("GET /sent", func(w http.ResponseWriter, r *http.Request) error {
 		return document(th, "Presses", templ.Raw(`<iframe src="/sent/page" width="1200" height="800"></iframe>`)).Render(r.Context(), w)
 	})
@@ -213,32 +235,21 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 		return layout.Document(say("Boosted")).Head(th.Head()).BodyAttrs(templ.Attributes{"hx-boost": "true"}).
 			Render(templ.WithChildren(r.Context(), shell(components.Form(bound("Refuse", "/sent/refuse"), note()))), w)
 	})
-	slow("POST /sent/refuse", func(w http.ResponseWriter, _ *http.Request) error {
-		http.Error(w, "refused", http.StatusInternalServerError)
-		return nil
-	})
-	slow("GET /sent/file", func(w http.ResponseWriter, _ *http.Request) error {
-		w.Header().Set("Content-Disposition", `attachment; filename="toys.csv"`)
-		_, err := io.WriteString(w, "Name\nBear\n")
-		return err
-	})
+	slow("POST /sent/refuse", broken)
+	slow("GET /sent/file", csv)
 	slow("GET /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
 		return document(th, "New maker", components.Form(bound("Add", "/sent/maker"), note())).Render(r.Context(), w)
 	})
 	slow("POST /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
 		if r.FormValue("note") == "Break" {
-			http.Error(w, "broken", http.StatusInternalServerError)
-			return nil
+			return broken(w, r)
 		}
 		return components.Reply(w, r).Success(say("Added")).Choose(7, makerNames{}).Go(ui.URL("/sent/after"))
 	})
 	slow("POST /sent/ship", func(w http.ResponseWriter, r *http.Request) error {
 		return components.Reply(w, r).Success(say("Shipped")).Else(ui.URL("/sent/page"))
 	})
-	slow("POST /sent/break", func(w http.ResponseWriter, _ *http.Request) error {
-		http.Error(w, "broken", http.StatusInternalServerError)
-		return nil
-	})
+	slow("POST /sent/break", broken)
 	leave := func(w http.ResponseWriter, r *http.Request) error {
 		return components.Reply(w, r).Go(ui.URL("/sent/after"))
 	}
@@ -254,6 +265,78 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.Resp
 	slow("POST /sent/reassign", func(w http.ResponseWriter, r *http.Request) error {
 		return components.Reply(w, r).Success(say("Moved")).Else(ui.URL("/sent/page"))
 	})
+}
+
+// waits are pages whose answers take long enough to see that they are on their way.
+func waits(th *theme.Theme, mux *http.ServeMux, serve server) {
+	slow := slowly(mux, serve, "/wait", 1500*time.Millisecond)
+	page := func(title string, boost bool, main ...templ.Component) templ.Component {
+		return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			return layout.Document(say(title)).Head(templ.Raw(`<script src="/refused.js"></script>`), th.Head()).
+				BodyAttrs(templ.Attributes{"hx-boost": fmt.Sprint(boost)}).Render(templ.WithChildren(ctx, shell(templ.Join(main...))), w)
+		})
+	}
+	serve("GET /wait", func(w http.ResponseWriter, r *http.Request) error {
+		return document(th, "Waits", templ.Raw(`<iframe src="/wait/page" width="1200" height="800"></iframe>`)).Render(r.Context(), w)
+	})
+	table := tables.New("stock", tc.ID, tables.Col(tc.Name).Sortable()).Label(say("Stock")).
+		ExportAs(func(context.Context) actions.Bound { return bound("Export", "/wait/export") })
+	first := func(w http.ResponseWriter, r *http.Request) error {
+		dialog := actions.New(say("Reassign")).Dialog().To(ui.URL("/wait/reassign"))
+		items := actions.Resolve(r.Context(), bound("Ship", "/wait/ship"), bound("Break", "/wait/break"), bound("Leave", "/wait/leave"), dialog)
+		st := table.Bind(r)
+		rows, n, err := toyshop.NewStore().ListToyListView(r.Context(), st)
+		if err != nil {
+			return err
+		}
+		f := note()
+		f.Number[int64]("maker").Label(say("Maker")).Remote(ui.URL("/makers/suggest"), makerNames{}).Add(ui.URL("/wait/maker"))
+		return page("Waits", r.URL.Path == "/wait/page",
+			elements.Link(ui.URL("/wait/after"), say("After")),
+			components.ActionButtons(items), components.ActionMenu(say("More"), actions.Resolve(r.Context(), dialog)),
+			components.TableOf(table).Page(st.Page(rows, n)),
+			components.Form(bound("Save", "/wait/save"), f),
+		).Render(r.Context(), w)
+	}
+	serve("GET /wait/plain", first) // one whose links and forms the browser has
+	// At once as the first page, and slow for what somebody does there.
+	serve("GET /wait/page", func(w http.ResponseWriter, r *http.Request) error {
+		if r.Header.Get("HX-Request") != "" {
+			time.Sleep(1500 * time.Millisecond)
+		}
+		return first(w, r)
+	})
+	slow("GET /wait/after", func(w http.ResponseWriter, r *http.Request) error {
+		return page("After", true).Render(r.Context(), w)
+	})
+	reply := func(text string) func(w http.ResponseWriter, r *http.Request) error {
+		return func(w http.ResponseWriter, r *http.Request) error {
+			return components.Reply(w, r).Success(say(text)).Else(ui.URL("/wait/page"))
+		}
+	}
+	leave := func(to string) func(w http.ResponseWriter, r *http.Request) error {
+		return func(w http.ResponseWriter, r *http.Request) error { return components.Reply(w, r).Go(ui.URL(to)) }
+	}
+	// An app's own redirect: Reply.Go goes nowhere for a picker.
+	slow("GET /wait/maker", func(w http.ResponseWriter, _ *http.Request) error {
+		w.Header().Set("HX-Redirect", "/wait/code")
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	})
+	slow("GET /wait/code", func(w http.ResponseWriter, r *http.Request) error {
+		return bare(th, "Code", components.Form(bound("Check", "/wait/code"), note())).Render(r.Context(), w)
+	})
+	slow("POST /wait/ship", reply("Shipped"))
+	slow("POST /wait/break", broken)
+	slow("POST /wait/leave", leave("/wait/after"))
+	slow("POST /wait/save", leave("/wait/after"))
+	slow("POST /wait/export", leave("/wait/file"))
+	slow("GET /wait/file", csv)
+	slow("GET /wait/reassign", func(w http.ResponseWriter, r *http.Request) error {
+		body := components.Form(bound("Move", "/wait/reassign"), note())
+		return components.DialogOrPage(w, r, http.StatusOK, say("Reassign"), body, func(int, templ.Component) error { return nil })
+	})
+	slow("POST /wait/reassign", reply("Moved"))
 }
 
 // makerNames names the makers that an order may be for: the seventh, and not

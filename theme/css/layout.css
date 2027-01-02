@@ -71,6 +71,44 @@
 	gap: var(--ui-space-2);
 }
 
+/* On a narrow screen the bar has little room: the button of the languages is its
+   icon, and one with an avatar is that, with their texts kept for a screen reader.
+   Any other button keeps its text, which may be all that says what it opens. The
+   brand takes the rest. */
+@media (width < 48rem) {
+	.ui-app-bar {
+		gap: var(--ui-space-2);
+		padding-inline: var(--ui-space-2);
+	}
+
+	.ui-app-brand {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		font-size: var(--ui-text-m);
+		white-space: nowrap;
+		overflow: clip;
+		overflow-clip-margin: var(--ui-space-1);
+	}
+
+	.ui-app-bar-end {
+		flex: 1 0 auto;
+		gap: var(--ui-space-1);
+
+		& .ui-button:not([popover] *, dialog *) {
+			gap: var(--ui-space-1);
+			min-inline-size: var(--ui-control-height);
+			padding-inline: var(--ui-space-1);
+		}
+
+		& :is(.ui-button:has(> .ui-avatar), .ui-locale-menu .ui-button):not([popover] *, dialog *) {
+			gap: 0;
+			font-size: 0;
+
+			& > .ui-icon, &::after { font-size: var(--ui-text-s); }
+		}
+	}
+}
+
 /* The toggle shows only on narrow screens once the script runs. */
 .ui-app-nav-toggle {
 	display: none;
@@ -370,17 +408,23 @@
 }
 
 /* The page header (§8.4): breadcrumbs above, the title and description at
-   the start, the actions at the end. */
+   the start, the actions at the end. Actions that leave the title less than
+   15rem stand under it. */
 .ui-page-header {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "crumbs crumbs" "title actions" "description actions";
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-2) var(--ui-space-4);
 	margin-block-end: var(--ui-space-5);
 }
 
+.ui-page-heading {
+	flex: 1 1 calc(var(--ui-control-height) * 6);
+	min-inline-size: 0;
+}
+
 .ui-breadcrumbs {
-	grid-area: crumbs;
-	margin-block-end: var(--ui-space-2);
+	flex: 0 0 100%;
 	font-size: var(--ui-text-s);
 }
 
@@ -410,24 +454,17 @@
 }
 
 .ui-page-title {
-	grid-area: title;
 	margin: 0;
 	font-size: var(--ui-text-xl);
 }
 
-/* Spacing by margins, not gaps: a missing part leaves an empty track,
-   which a gap would still space. */
 .ui-page-description {
-	grid-area: description;
 	margin: 0;
 	margin-block-start: var(--ui-space-1);
 	color: var(--ui-color-text-muted);
 }
 
 .ui-page-actions {
-	grid-area: actions;
-	align-self: center;
-	margin-inline-start: var(--ui-space-4);
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--ui-space-2);

@@ -370,7 +370,7 @@ func rowFormButtons(id string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = elements.Button().Submit().Size(elements.Small).Busy().Attrs(templ.Attributes{"form": id, "id": id + "-save"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = elements.Button().Submit().Size(elements.Small).Attrs(templ.Attributes{"form": id, "id": id + "-save"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

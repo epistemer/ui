@@ -7,6 +7,7 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/icons"
 	"github.com/epistemer/ui/layout"
 )
 
@@ -22,11 +23,39 @@ templ shell(main templ.Component) {
 		}
 		@layout.AppBar {
 			@components.Palette(ui.URL("/palette"))
+			<form class="ui-locale-menu">
+				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral) {
+					@icons.Languages()
+					<span class="ui-visually-hidden">Language:</span>
+					<span>Deutsch</span>
+				}
+			</form>
+			@components.Menu(say("Go")) {
+				@components.MenuItems {
+					@components.MenuItem().Href(ui.URL("/orders")) {
+						Orders
+					}
+				}
+			}
 			@layout.ColorSchemeMenu(layout.SystemScheme)
-			@elements.Avatar(say("Mona Adel"))
+			@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral) {
+				@elements.Avatar(say("Mona Adel")).Size(elements.Small).Decorative()
+				Mona Adel
+			}
 		}
 		@layout.AppMain {
 			@main
+		}
+	}
+}
+
+// header is a page's, with more actions than stand beside its title.
+templ header() {
+	@layout.PageHeader(say("Orders")).Description(say("Of the last 30 days.")) {
+		for _, text := range []string{"Export this list", "Print the slips", "Close the month", "Merge two customers", "Make an order by hand"} {
+			@elements.Button().Variant(elements.Outline).Tone(elements.Neutral) {
+				{ text }
+			}
 		}
 	}
 }
