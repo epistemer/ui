@@ -26,9 +26,8 @@ jobs:
         env:
           UI_BROWSER: google-chrome
         run: go test ./internal/looks
-      - uses: actions/upload-artifact@v7
+      - name: The pictures, as text
         if: always()
-        with:
-          name: shots
-          path: ${{ runner.temp }}/shots
-          retention-days: 3
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          for f in *.png; do echo "PICTURE $f $(base64 -w0 "$f")"; done
