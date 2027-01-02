@@ -594,8 +594,9 @@ Defaults: `Text`, `Parsed` → `KindText`; `Int`, `Float`, `Number` →
 else the formatted value (`nil` for file and upload fields). `Attrs` come
 from the field's rules (`maxlength`, `minlength`, `min`, `max`, `pattern`,
 `accept`, `type`, `data-ui-max-size`), plus `inputmode="numeric"` for an
-integer `KindRemote` field *(A7)* and `step="any"` for a `KindNumber` that takes
-decimals *(A33)*.
+integer `KindRemote` field *(A7)*, `step="any"` for a `KindNumber` that takes
+decimals *(A33)* and `autocomplete="new-password"` for a `KindPassword` that `SameAs`
+has typed twice, on both fields *(A41)*.
 
 - `Remote()` *(amendment A7)* gives a remote field's search link and
   `Labeler`, and `id`: the value formatted, or `""` when the field is
@@ -921,6 +922,7 @@ entry in status.md.
 | A35 | 2026-12-27 | rich-inputs-interface.md §3.1, §6, §7; server-state-interface.md §4.4; visual-interface.md §6 | No exported name is new. A date has a calendar of ui's own, `<ui-calendar>`, in the page's language, and its field shows and sends 2006-01-02, however it was typed. A page of `layout.Auth` that a save leads to, such as one that asks for a code, stands in the picker's dialog, and `Reply.Choose` answers it as it does the add form (`HX-Target` beginning `ui-picker-step-`). [ADR 0027](adr/0027-a-calendar.md) |
 | A36 | 2026-12-27 | visual-interface.md §8.2, §10.1, §10.2; w-interface.md §4 | No exported name is new. A collapsible section of the navigation stays as it was left, on every page and from the first drawing on: `Head` loads `sections.js` before the page is read. It has a chevron, and says, while it is closed, that something in it waits. [ADR 0028](adr/0028-sections-as-they-were-left.md) |
 | A37 | 2027-01-02 | visual-interface.md §8.2, §10.2; **nav-interface.md** (new) | A side menu made of routes, in a new nested module, `ui/nav`, with bookmarks and recent pages; its settings in `ui/nav/navschema`. In the root: `NavSectionSpec.Icon`, a section in a section, and `visits.js`. Locked by epistemer on 2027-01-02. Additive. [ADR 0029](adr/0029-a-menu-of-routes.md) |
+| A41 | 2027-01-02 | §5.10; visual-interface.md §6.1; pages-interface.md §2 | A fix: a form with `autocomplete="off"` says `new-password` on its password fields, and so do both fields of a password that `SameAs` has typed twice, so that no browser puts a saved login in. No exported name. Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

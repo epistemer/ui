@@ -6,6 +6,20 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A browser put the reader's own login into forms that ask for somebody else's** (amendment
+  A41): a service's account and key, or a new member's phone and password. It goes by
+  a password field and the text field before it, and sends what it filled in with the next
+  save. Nothing to declare that wasn't there before:
+  - `components.Form(…).Attrs(templ.Attributes{"autocomplete": "off"})` is now kept for its
+    password fields too. Browsers take the word "off" for every field but a password, so
+    each gets `autocomplete="new-password"`, which Chrome does go by. **Put it on each form
+    that asks for a secret which isn't the reader's own password.**
+  - A password that is typed twice (`SameAs`) is a new one, and both of its fields say so.
+  - A sign-in form, and a field for the current password, are filled in as before. A field's own
+    `autocomplete`, given with `inputs.Field(c).Attrs`, wins over both.
+
 ## [v0.16.0] - 2027-01-02
 
 ### Added

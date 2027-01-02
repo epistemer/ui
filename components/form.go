@@ -7,6 +7,7 @@ import (
 	"io"
 	"iter"
 	"slices"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/i18n"
@@ -18,6 +19,7 @@ import (
 	"github.com/epistemer/ui/inputs"
 	"github.com/epistemer/ui/internal/errlist"
 	"github.com/epistemer/ui/internal/links"
+	"github.com/epistemer/ui/internal/nofill"
 )
 
 var (
@@ -90,6 +92,10 @@ func (s FormSpec) Before(parts ...templ.Component) FormSpec {
 // Attrs adds attributes to the <form>, merged as elements.Merge does. The
 // form keeps method, action, enctype and novalidate, and htmx's own ways to
 // say them (hx-post, hx-encoding); in a dialog, hx-target and hx-swap too.
+//
+// autocomplete="off" is for a form that asks for what isn't the reader's own,
+// such as the key of a service or another person's password. The browser then
+// puts no saved login into its fields, a password either (amendment A41).
 func (s FormSpec) Attrs(a templ.Attributes) FormSpec {
 	s.attrs = elements.Merge(s.attrs, nil, a)
 	return s
@@ -141,6 +147,9 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	// The fields first: what they show as wrong stands above them.
 	var fields bytes.Buffer
 	fctx, wrong := errlist.With(ctx)
+	if v, ok := s.attrs["autocomplete"].(string); ok && strings.EqualFold(strings.TrimSpace(v), "off") {
+		fctx = nofill.With(fctx)
+	}
 	if err := children.Render(fctx, &fields); err != nil {
 		return err
 	}

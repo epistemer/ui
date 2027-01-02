@@ -21,6 +21,7 @@ import (
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/inputs"
 	"github.com/epistemer/ui/tables"
 )
 
@@ -167,6 +168,32 @@ func TestForm(t *testing.T) {
 		got = rendered(t, refusing(), Form(saveToy.To(post), nameForm()).InDialog(true).Attrs(at))
 		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
 		lacks(t, got, "/elsewhere", "#other", "data-hx-")
+	})
+	t.Run("off is for a password too", func(t *testing.T) {
+		const fresh = `autocomplete="new-password"`
+		key := func() *forms.Form {
+			f := forms.New()
+			f.Text("account").Label(i18n.Static("Account"))
+			f.Text("key").Label(i18n.Static("Key")).Hint(forms.KindPassword)
+			f.Group("more", func(g *forms.Form) *forms.Field[string] {
+				return g.Text("code").Label(i18n.Static("Code")).Hint(forms.KindPassword)
+			})
+			return f
+		}
+		for value, want := range map[string]int{"off": 2, " OFF": 2, "on": 0} {
+			got := rendered(t, refusing(), Form(saveToy.To(post), key()).Attrs(templ.Attributes{"autocomplete": value}))
+			if n := strings.Count(got, fresh); n != want {
+				t.Errorf("autocomplete=%q: %d passwords are safe from a saved login, want %d: %s", value, n, want, got)
+			}
+		}
+		// A sign-in form is for the browser to fill.
+		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), key())), "autocomplete")
+		// A field that says it itself keeps what it says.
+		f := key()
+		own := templ.WithChildren(refusing(), inputs.Field(slices.Collect(f.Controls())[1]).Attrs(templ.Attributes{"autocomplete": "one-time-code"}))
+		got := rendered(t, own, Form(saveToy.To(post), f).Attrs(templ.Attributes{"autocomplete": "off"}))
+		wants(t, got, `autocomplete="one-time-code"`)
+		lacks(t, got, fresh)
 	})
 	t.Run("what no form can send panics", func(t *testing.T) {
 		mustPanic(t, "GET or POST", func() { rendered(t, refusing(), Form(saveToy.To(methodLink{"/toys/1", "DELETE"}), nameForm())) })

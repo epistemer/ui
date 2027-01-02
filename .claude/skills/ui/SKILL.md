@@ -112,6 +112,10 @@ a time is shown (`ui.Zone`). What ui can't say is a gap: file it on ui.
   for the rows it is about, above its fields; a form that
   opens in the action dialog is answered with `components.DialogOrPage`; children in place of the fields only for a
   layout of the page's own. Not there when the gate refuses the submit.
+  A form with a secret that isn't the reader's own password (a service's key, another
+  person's password) takes `.Attrs(templ.Attributes{"autocomplete": "off"})`, or the
+  browser fills in the reader's saved login and the save stores it (A41). A password typed
+  twice with `SameAs` needs nothing; a sign-in form takes none.
 - **`TableView.Rows(rows)`**: `.Key(k)` for the same table twice on a page,
   `.Label(t)`, `.Selectable(chosen...)` read back with `Table.Selected(r)`. A row action answers with the same declaration: `Replace(rows.RowID(k), rows.Row(r))`.
   `Table.Empty(t)` is what no rows at all says.
