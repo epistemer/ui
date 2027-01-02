@@ -513,6 +513,9 @@ func (b ButtonSpec) Attrs(a templ.Attributes) ButtonSpec
 - Attrs go to the `<button>` or `<a>`. Owned: `type`, `role`, `href`,
   `disabled`, `aria-disabled`, `data-variant`, `data-size`, `data-tone`,
   and `aria-label` when `Label` is set.
+- *(A40)* While what it was pressed for is on its way, after 300 ms, the script gives it
+  `aria-busy="true"` and `data-ui-waits`, which draws a ring after its text, or in place of an
+  icon-only button's icon. `Busy` is for a submit button in a form written by hand.
 - Class `ui-button`. *(`Label` is not spiked; the spike's dialog close
   button passed `aria-label` through `Attrs`.)*
 
@@ -1294,6 +1297,8 @@ their meaning is an amendment.
 - When it has run it sets `<html data-ui-ready>`, which CSS reads to
   hide controls that need it (the password reveal) and to turn the
   narrow-screen navigation into a drawer.
+- *(A40)* `<html data-ui-loading>` is set while something that somebody pressed is on its way and no
+  button shows it; CSS draws the bar for it (§10.2).
 - It emits and needs nothing inline. It listens to htmx's
   `htmx:confirm` and `htmx:afterSwap` when htmx is on the page, and works
   without htmx.
@@ -1322,6 +1327,7 @@ the back-forward cache, *not spiked*) and `htmx:afterSwap` it shows or hides eac
 | `[data-ui-counts]`, `[data-ui-counts-every]` [A31] | on the navigation: reads the address, puts each number on the `a.ui-nav-item` of its `href`, and reads again when the page is used and they are older than so many milliseconds; a page without it makes the tab forget them; a collapsible section that holds a number gets a mark on its name, seen while it is closed *(A36)* |
 | `details[data-ui-collapsible]` *(A36)* | a press on its `<summary>` is kept in the browser's storage (`ui-sections`) under the attribute's value; each section without `data-ui-current` is put as it was kept while the page is read, and on `htmx:afterSwap`, `htmx:afterSettle`, `htmx:historyRestore` and a `pageshow` from the back-forward cache |
 | `[data-ui-nav-visit]`, `[data-ui-nav-at]` *(A37)* | tells the address that the page named by the second was opened, with a POST of `at`: on `pageshow`, when htmx brought a boosted page, and on `htmx:historyRestore`. Nothing waits for the answer |
+| a request that somebody made, and a page that the browser loads *(A40, `loading.js`)* | after 300 ms the `.ui-button` that was pressed has `data-ui-waits` and `aria-busy`, or else `<html>` has `data-ui-loading`; after a second `#ui-loading`, a `role="status"` beside the toasts, says its `data-ui-text`. It goes with the request's `loadend`, or with the next page; where the browser loads that page and it never comes, after 10 seconds, on `navigateerror` and on `pageshow`. None for a table whose results are `aria-busy`, a remote select, a request without a press, or an export's file |
 | `.ui-tooltip` | Esc, while a tooltip shows for the focused or hovered trigger, sets `hidden` on its text until the pointer and focus leave, and stops the key, so a dialog or popover around it stays open (not spiked) |
 
 ### 10.3 Confirmation (spiked; the htmx path not run in a browser)

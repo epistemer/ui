@@ -6,6 +6,24 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **What somebody pressed shows while it is on its way** (amendment A40,
+  [ADR 0031](docs/adr/0031-what-shows-while-it-waits.md)), with nothing to declare. After 300 ms the
+  button that was pressed has a ring. For anything else that leads to a page or a dialog, a thin
+  bar grows along the top of the page, also for pages that the browser loads, where it has the
+  Navigation API. An action that leads to another page shows it until that page is there. After
+  a second, a status line says "Loading". Tables and remote selects keep their own signs, and what the page asks
+  for by itself has none.
+
+### Changed
+
+- `Button().Submit().Busy()` is needed only in a form written by hand, whose answer is a page. It
+  keeps the focus now: the button isn't disabled, and has `aria-busy`. `hx-disabled-elt` is gone
+  from it.
+- The shells have a status line, `#ui-loading`, which tests that compare whole pages see.
+- The script's budget is 37 KB, from 36.
+
 ### Fixed
 
 - **Two presses send one request** (amendment A39). A second press on an action's button or menu

@@ -468,9 +468,10 @@ func ID(id string) templ.Component
 // declarations do.
 func (f *Field[T]) SameAs(other *Field[T]) *Field[T]
 
-// elements: Busy marks a submit button to disable itself, with a spinner,
-// while its form submits without htmz. An htmz request uses
-// hx-disabled-elt="this".
+// elements: Busy says that what its form answers is a page, and not a file:
+// while it is on its way the button shows a ring, and a second press sends
+// nothing. It isn't disabled, so it keeps the focus. For a form written by
+// hand: ui's own buttons have both by themselves (A40).
 func (b ButtonSpec) Busy() ButtonSpec
 ```
 
@@ -527,7 +528,7 @@ keep their pager.
 | `layout.js` | drops the `<html lang dir>` and history code (htmz's `boostDocumentAttributes`) |
 | `actions.js` | drops the forced 422 swap (ui's `responseHandling`) |
 | `<ui-table>` | opens the filter dialog when it holds an error; restores the dialog's controls on Cancel and Esc, with `ui-restore` for ui's own elements; puts focus back on the Filters button after Apply; submits the state form when the size changes |
-| new, stateless | the avatar fallback; `data-ui-same`; `data-ui-dirty`; a Busy submit button; a zoomed image's dialog |
+| new, stateless | the avatar fallback; `data-ui-same`; `data-ui-dirty`; a Busy submit button (`loading.js` since A40); a zoomed image's dialog |
 
 The script's budget (12 kB gzip) is measured without htmz, which gets a
 line of its own in the size test.

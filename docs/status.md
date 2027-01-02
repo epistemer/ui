@@ -3,6 +3,24 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: what somebody pressed shows while it is on its way (A40)
+
+- **Landed on a branch,** on top of A39: `loading.js`, which takes the place of `once.js`; the bar
+  and the ring in CSS; the status line `#ui-loading`
+  ([#136](https://github.com/epistemer/ui/issues/136),
+  [ADR 0031](adr/0031-what-shows-while-it-waits.md)). epistemer locked the design today: no API.
+- **Decided by Claude while building:** a button isn't made `aria-disabled`, as the trial had it, since a second
+  press is dropped anyway and `aria-busy` says enough; an icon-only button has the ring in place
+  of its icon, so it keeps its width; the plus of a picker has the ring too; a link that looks like
+  a button and leads to a page has the bar; behind a `Busy` button the wait has no end of its own, as before.
+- **How it is checked:** `TestActs` has a server that takes 1.5 seconds, and goes through a page that
+  htmx brings, back to one, a dialog from a button and from a menu, its form, an action, one that
+  fails, one that leads on, an export, a table, and a page and a form that the browser loads. Each
+  shows nothing at once, then its one sign, then nothing. `TestAWaitShows` has the rest.
+- **Not looked at:** Firefox, Safari, and a screen reader.
+- **The script's budget:** 37,553 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **Next:** a look by the other model family, then a release with A39.
+
 ## 2027-01-02: two presses are one request (A39)
 
 - **Landed on a branch,** on top of A38.

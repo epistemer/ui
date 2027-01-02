@@ -30,7 +30,7 @@ function say(on) {
 
 // wait begins one, by a button or by none, and returns what ends it. One that goes on
 // from another began when that did.
-export function wait(button, since = performance.now()) {
+function wait(button, since = performance.now()) {
 	const w = { button, shown: false };
 	const show = () => {
 		w.shown = true;
@@ -153,7 +153,6 @@ document.addEventListener(
 window.navigation?.addEventListener("navigate", (e) => {
 	const { sameDocument, url } = e.destination;
 	if (!sameDocument && e.downloadRequest === null && /^https?:/.test(url) && url !== file) leave();
-	file = "";
 });
 // The page stays, or is back: stopped by the person, or from the back-forward cache.
 const back = () => {
