@@ -572,6 +572,13 @@ func (a AvatarSpec) Size(s Size) AvatarSpec
 func (a AvatarSpec) Decorative() AvatarSpec
 func (a AvatarSpec) Attrs(at templ.Attributes) AvatarSpec
 
+type LogoSpec struct{ /* unexported */ } // A44
+
+func Logo(name i18n.Ter, src ui.Link) LogoSpec
+func (l LogoSpec) Size(s Size) LogoSpec
+func (l LogoSpec) Decorative() LogoSpec
+func (l LogoSpec) Attrs(at templ.Attributes) LogoSpec
+
 type SpinnerSpec struct{ /* unexported */ }
 
 func Spinner() SpinnerSpec
@@ -602,6 +609,11 @@ func (h HeadingSpec) Attrs(a templ.Attributes) HeadingSpec
   to the name it shows) renders `alt=""`, or `aria-hidden="true"` on the
   span. Attrs go to the img or span; owned: `alt`, `role`, `aria-label`,
   `aria-hidden`, `src`, `data-size`.
+- **Logo** (A44): `<img class="ui-logo" alt="name">` as high as a button of its size and as
+  wide as the picture is, up to five times its usual height, and never cut. For `AppBrand`,
+  an `Auth` page and wherever a brand is shown. With no address, the name as text, or
+  nothing with `Decorative`, which is for a logo beside the name (`alt=""`). Owned: `alt`, `src`,
+  `data-size`.
 - **Spinner**: `<span class="ui-spinner" role="status">` holding a
   visually hidden label, `ui.elements.spinner.loading` ("Loading") unless
   `Label` gives one. Its animation reads the duration tokens, so it stops
@@ -699,6 +711,17 @@ func (f FieldSpec) Attrs(a templ.Attributes) FieldSpec
 | `KindHidden` | `<input type="hidden">`, wrapped only when it carries a condition |
 | `KindGroup` | `<fieldset class="ui-group">` with `<legend class="ui-group-legend">` and its children's fields |
 | `KindList` | not in this lock: `Render` returns an error naming the path. Lists come with `<ui-repeat>` in D7 |
+
+**A help text that follows what is typed** (A43). `Field.HelpFrom(link, of...)` names
+the fields that a field's help text is worked out from. Once one of them changes,
+the browser asks `link`, a GET, with their values and no others, and puts the answer,
+`inputs.Help(text)`, in the place of the text. `Help` is the text that the page opens
+with, and the one that stays without script, and for who may not open the link. Of two
+changes the last one's answer stays; a page that isn't an answer, such as one for
+signing in, is never shown. The element is `aria-live="polite"`. The values are in the
+address, so a password or a file can't be one of them, and a field in a list can't
+have it, since its rows are renumbered in the browser: each panics where the form is
+declared.
 
 ### 6.2 Structure and wiring
 

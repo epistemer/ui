@@ -429,7 +429,9 @@ chooses at run time, and put every icon in the program: anywhere else call the
 icon's own function.
 `elements.Button()` (`Variant`, `Size`, `Tone`, `Href`, `Submit`,
 `Disabled`, `Label` for icon-only), `Badge`, `Alert`, `Card` (slots
-`CardHeader`, `CardBody`, `CardFooter`), `Avatar`, `Spinner`, `Tooltip`
+`CardHeader`, `CardBody`, `CardFooter`), `Avatar` (a person), `Logo(name, link)`
+(a brand's picture, in `AppBrand` or on an `Auth` page; `Decorative` beside the name; next release,
+A44), `Spinner`, `Tooltip`
 (`TooltipTrigger`), `Separator`, `Heading(level)`, and value renderers for
 tables and detail lists: `Text`, `Bool`, `Date`, `DateTime`, `Enum`, `Link`,
 `Image`, `Amount`, `Code` (a code in fixed-width letters), `Empty`. An `Enum`
@@ -632,6 +634,7 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   check as the page:
   ```go
   tables.Col(c.Total).Amount(money).CSV(exactTotal), // an integer Amount needs CSV, else Check fails
+  tables.Col(c.Reason).Cell(reason).CSVContext(reasonText), // words in the reader's language (next release, A42)
   …
   st := Orders.Bind(r)
   if st.Exporting() {
@@ -758,6 +761,18 @@ f.Lines = f.List("lines", buildLine).MinItems(1).MaxItems(20)
   with `HX-Redirect`, such as one that asks for a code, stands in the dialog too (A35);
   an app that keeps the request and sends it again after the code copies `HX-Request` and
   `HX-Target` from the request that brought the code.
+- **A help text that is worked out from what is typed** (next release, A43), such as how
+  many days count: no script and no endpoint of JSON.
+  ```go
+  until := f.Date("until").Help(daysOf(saved)).
+  	HelpFrom(adminroutes.HolidayDays(), from.Control(), until.Control())
+
+  // GET, with the same form: it gets the named fields alone
+  in.Bind(src)
+  return inputs.Help(text).Render(ctx, w) // inputs.Help(nil) while there is nothing to say
+  ```
+  The GET changes nothing and has its own permission; without it the first text stays. Work
+  the text out with the function that the page opens with. Never name a field that mustn't be in an address.
 - **A date field needs nothing** (A35, v0.15.0): it has a calendar in the page's
   language and shows, takes and sends `2006-01-02`. In a browser test type that, and
   not the browser's order. Never write a date picker or a format hint.

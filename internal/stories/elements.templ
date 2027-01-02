@@ -216,6 +216,19 @@ templ avatars() {
 	</div>
 }
 
+templ logos() {
+	<div class="catalog-row">
+		@elements.Logo(i18n.Static("Toy Shop"), ui.URL("/static/wide.png")).Size(elements.Small)
+		@elements.Logo(i18n.Static("Toy Shop"), ui.URL("/static/wide.png"))
+		@elements.Logo(i18n.Static("Toy Shop"), ui.URL("/static/wide.png")).Size(elements.Large)
+		@elements.Logo(i18n.Static("Toy Shop"), nil)
+		<span class="catalog-row">
+			@elements.Logo(i18n.Static("Toy Shop"), ui.URL("/static/wide.png")).Decorative()
+			Toy Shop
+		</span>
+	</div>
+}
+
 templ spinners() {
 	<div class="catalog-row">
 		@elements.Spinner().Size(elements.Small)

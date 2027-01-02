@@ -46,6 +46,7 @@ func All() []catalog.Story {
 		{Name: "elements/code", Variants: []catalog.Variant{variant("inline", codes())}},
 		{Name: "elements/image", Variants: []catalog.Variant{variant("zoom", zoomImages())}},
 		{Name: "elements/avatar", Variants: []catalog.Variant{variant("kinds", avatars())}},
+		{Name: "elements/logo", Variants: []catalog.Variant{variant("kinds", logos())}},
 		{Name: "elements/spinner", Variants: []catalog.Variant{variant("sizes", spinners())}},
 		{Name: "elements/tooltip", Variants: []catalog.Variant{variant("icon-button", tooltips())}},
 		{Name: "elements/separator", Variants: []catalog.Variant{variant("both", separators())}},

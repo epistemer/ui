@@ -6,6 +6,19 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Column.CSVContext` (amendment A42): the text of a cell in an exported file, in the reader's
+  language. `CSV` gets the row alone.
+- `Field.HelpFrom` and `inputs.Help` (A43): a help text that follows what is typed in the fields
+  that it is worked out from, such as how many days a holiday has.
+- `elements.Logo` (A44): a brand's picture, as wide as it is. An `Avatar` cuts it round.
+
+### Fixed
+
+- `tables.SafeCell`, and so each exported file: a formula after spaces gets an apostrophe before it,
+  as one without them does.
+
 ## [v0.17.0] - 2027-01-02
 
 ### Added

@@ -409,7 +409,7 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 	if f.c.Kind() == forms.KindRemote {
 		described = append(described, fieldID.Part(ctx, "chosen"))
 	}
-	if f.c.Help() != nil {
+	if f.helped() {
 		described = append(described, fieldID.Part(ctx, "help"))
 	}
 	if f.isUpload() && f.takes(ctx) != "" {
@@ -605,6 +605,64 @@ func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 	return a
 }
 
+// helped reports whether the field has a place for a help text: with HelpFrom
+// the text may come later.
+func (f FieldSpec) helped() bool {
+	link, _ := formhook.HelpFrom(f.c)
+	return f.c.Help() != nil || link != nil
+}
+
+// helpAttrs are the help text's, with what asks for it again (HelpFrom).
+func (f FieldSpec) helpAttrs(ctx context.Context) templ.Attributes {
+	a := templ.Attributes{"class": "ui-field-help", "id": fieldID.Part(ctx, "help")}
+	link, names := formhook.HelpFrom(f.c)
+	if link == nil || !actions.Allowed(ctx, link) {
+		return a
+	}
+	if m, ok := link.(interface{ Method() string }); ok && m.Method() != "" && !strings.EqualFold(m.Method(), "GET") {
+		panic(fmt.Sprintf("inputs: HelpFrom on %q with a %s link: it asks a question and changes nothing, so give it a GET route", f.c.Path(), m.Method()))
+	}
+	href := links.Href(link)
+	if href == "" {
+		return a
+	}
+	a["aria-live"] = "polite"
+	a["hx-get"] = string(href)
+	a["hx-trigger"] = "change delay:100ms from:closest form"
+	a["hx-include"] = "closest form"
+	// The comma at the end keeps htmx from taking a field called "none" for its
+	// word for no fields at all.
+	a["hx-params"] = strings.Join(names, ",") + ","
+	a["hx-target"] = "this"
+	a["hx-select"] = "[data-ui-help]"
+	a["hx-swap"] = "innerHTML"
+	a["hx-sync"] = "this:replace" // the last change's answer is the one that stays
+	// A sign-in page or an error page is never shown as help.
+	a["hx-expect"] = "[data-ui-help]"
+	a["hx-push-url"] = "false"
+	return a
+}
+
+// Help is the answer to the link of a field's HelpFrom: text, or nothing for a
+// nil one, where what is typed so far says nothing yet.
+//
+//	func (h *Handler) holidayDays(w http.ResponseWriter, r *http.Request) error {
+//		in := newHolidayForm()
+//		if !in.Bind(forms.FromRequest(r)) {
+//			return inputs.Help(nil).Render(r.Context(), w)
+//		}
+//		return inputs.Help(L10nDays.With(in.days())).Render(r.Context(), w)
+//	}
+func Help(text i18n.Ter) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		said := ""
+		if text != nil {
+			said = text.T(ctx)
+		}
+		return helpText(said).Render(ctx, w)
+	})
+}
+
 // addHref is the page that Add names, or "" for none and for one that the
 // gate refuses.
 func (f FieldSpec) addHref(ctx context.Context) string {
@@ -716,7 +774,7 @@ func (f FieldSpec) listTexts(ctx context.Context) string {
 func (f FieldSpec) fieldsetAttrs(ctx context.Context, wrapper templ.Attributes) templ.Attributes {
 	own := elements.Merge(wrapper, nil, nil)
 	var described []string
-	if f.c.Help() != nil {
+	if f.helped() {
 		described = append(described, fieldID.Part(ctx, "help"))
 	}
 	if f.c.Err() != nil {

@@ -30,6 +30,7 @@ package tables
 
 func (t *Table[R]) Exportable() *Table[R]            // offer the table as a CSV file
 func (c Column[R]) CSV(f func(R) string) Column[R]   // the cell's text in the file, in place of its value
+func (c Column[R]) CSVContext(f func(context.Context, R) string) Column[R] // A42: the same in the reader's language; the last of the two wins
 
 func (st *State[R]) Exporting() bool                 // export.as=csv on an Exportable table
 func (st *State[R]) WriteCSV(w http.ResponseWriter,
@@ -94,8 +95,8 @@ gives it the new address.
 | Date | `2006-01-02`; `infinity` or `-infinity` |
 | Time | RFC 3339 with fractions as needed, in the time's own location, as the page shows it |
 | Null | an empty cell |
-| A cell starting `=`, `+`, `-`, `@`, tab, CR or LF | an apostrophe before it, unless it is a plain number such as `-12.50` |
-| A part after a `;` or a tab inside a cell, starting `=`, `+`, `-`, `@`, CR or LF | an apostrophe before that part (`a;=1` is written `a;'=1`), unless it is a plain number: a spreadsheet whose separator is `;`, or tab-separated text, reads it as a new cell |
+| A cell starting `=`, `+`, `-`, `@`, tab, CR or LF, after spaces too (A42) | an apostrophe before it, unless it is a plain number such as `-12.50` |
+| A part after a `;` or a tab inside a cell, starting `=`, `+`, `-`, `@`, CR or LF, after spaces too | an apostrophe before that part (`a;=1` is written `a;'=1`), unless it is a plain number: a spreadsheet whose separator is `;`, or tab-separated text, reads it as a new cell |
 
 # Amendment A22: an export that is an action
 

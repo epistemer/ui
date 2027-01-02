@@ -264,6 +264,18 @@
 	&[data-size="l"] { inline-size: var(--ui-control-height-l); block-size: var(--ui-control-height-l); font-size: var(--ui-text-m); }
 }
 
+/* Logo (A44): its own width, but not a whole bar's, and never cut. */
+.ui-logo {
+	block-size: var(--ui-control-height);
+	inline-size: auto;
+	max-inline-size: calc(var(--ui-control-height) * 5);
+	flex: none;
+	object-fit: contain;
+
+	&[data-size="s"] { block-size: var(--ui-control-height-s); }
+	&[data-size="l"] { block-size: var(--ui-control-height-l); }
+}
+
 /* Spinner (§5.3): stops under reduced motion, whose duration tokens are 0. */
 .ui-spinner {
 	display: inline-flex;

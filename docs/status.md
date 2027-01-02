@@ -3,6 +3,25 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: words in a file, a help text that follows, and a logo (A42 to A44)
+
+- **Landed on a branch:** `Column.CSVContext`, `Field.HelpFrom` with `inputs.Help`, `elements.Logo`, and a
+  fix of `SafeCell`. A39 to A41 are on branches of their own.
+- **The fix:** a cell with spaces before a formula was exported as it was. How it got in: the rule
+  looked at a cell's first character, and the review that added "after a `;`" took a space
+  there for the end of the danger. Its test held that, with no word on why. What a spreadsheet
+  does with the spaces depends on which one it is, so the apostrophe is there now in each case.
+- **Why `CSV` had no language:** the export was written for amounts, whose digits are the same
+  everywhere. ui's own words in a file (an enum, yes and no) were given the reader's language, and
+  nobody asked what an app's would get.
+- **Decided by Claude:** a help text asks when a field is left and not with each key; it sends the
+  fields that were named and no others, since they go into an address; a logo without a picture
+  is the name.
+- **Not run here:** the browser's part of `TestHelpFollowsWhatIsTyped`, for want of a browser. CI runs it.
+- **The script's budget:** unchanged, no script was needed.
+- **Waiting on epistemer:** the names of A42 to A44, before the release.
+- **Next:** a look by the other model family, then a minor release of the root module.
+
 ## 2027-01-02: a menu that admins arrange (A38)
 
 - **Landed on a branch,** on top of A37: `nav.Arrange` and its three pages, `ui/nav/saved`, the

@@ -92,12 +92,39 @@ func TestSafeCell(t *testing.T) {
 		"a;-cmd":              "a;'-cmd",
 		"a;-12.50;b":          "a;-12.50;b",
 		"a;;+x":               "a;;'+x",
-		"a; =1":               "a; =1",
+		"a; =1":               "a;' =1",
+		" =1+1":               "' =1+1",
+		"\u00a0=1":            "'\u00a0=1",
+		"  -12.50":            "  -12.50",
+		"  a=1":               "  a=1",
+		"  ":                  "  ",
 		"a;b=1":               "a;b=1",
 	} {
 		if got := tables.SafeCell(in); got != want {
 			t.Errorf("SafeCell(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// Who reads the file is in the context, as the reader's language is.
+func TestCSVContext(t *testing.T) {
+	type reader struct{}
+	words := tables.New("words", c.ID, tables.Col(c.Email).
+		CSV(func(order) string { return "what CSVContext replaces" }).
+		CSVContext(func(ctx context.Context, o order) string { return fmt.Sprint(o.Email, " for ", ctx.Value(reader{})) })).
+		Label(i18n.Static("Words")).Exportable()
+	if err := words.Check(); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/words?export.as=csv", nil)
+	r = r.WithContext(context.WithValue(r.Context(), reader{}, "Ada"))
+	w := httptest.NewRecorder()
+	l := &lister{rows: []order{{ID: 1, Email: "a@shop.example"}}}
+	if err := words.Bind(r).WriteCSV(w, l.list); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.Body.String(); !strings.HasSuffix(got, "a@shop.example for Ada\r\n") {
+		t.Errorf("%q", got)
 	}
 }
 
