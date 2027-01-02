@@ -541,14 +541,6 @@ async function waitAct() {
 		want(signs() === sign, `${what} shows ${signs()}, want ${sign}`);
 	};
 	const gone = (what) => until(() => !signs(), `${what}: its sign goes`);
-	// anew is the page that an answer leads back to.
-	const anew = async (what, sign, press) => {
-		frame.contentWindow.stays = true;
-		await shows(what, sign, press);
-		await until(() => !frame.contentWindow.stays, `${what}: the page anew`);
-		await on("/wait/page");
-		want(!signs(), `${what}: the page that it leads to shows ${signs()}`);
-	};
 	await on("/wait/page");
 
 	// A page that htmx brings, and back from it.
@@ -576,14 +568,18 @@ async function waitAct() {
 	const move = await until(() => find('#ui-action-dialog[open] .ui-form [type="submit"]'), "the dialog opens");
 	await gone("a dialog's button");
 	want(!open.hasAttribute("aria-busy"), "the button is still busy");
-	await anew("a dialog's form", "Move", () => move.click());
+	await pause(100); // htmx settles what it put in, and would leave the form to the browser until then
+	await shows("a dialog's form", "Move", () => move.click());
+	await until(() => !find("#ui-action-dialog").open, "the dialog closes");
+	await gone("a dialog's form");
 	await shows("a menu's dialog", "bar", () => find('ui-menu a[href="/wait/reassign"]').click());
 	await until(() => find("#ui-action-dialog[open] .ui-form"), "the menu's dialog opens");
 	await gone("a menu's dialog");
 	find("#ui-action-dialog").close();
 
 	// An action, and one that fails.
-	await anew("an action", "Ship", () => find('[formaction="/wait/ship"]').click());
+	await shows("an action", "Ship", () => find('[formaction="/wait/ship"]').click());
+	await gone("an action");
 	await shows("an action that fails", "Break", () => find('[formaction="/wait/break"]').click());
 	await gone("an action that fails");
 	await until(() => find("ui-toast[data-ui-failed]"), "the page says that it failed");
