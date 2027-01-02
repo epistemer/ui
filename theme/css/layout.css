@@ -536,6 +536,15 @@ details.ui-nav-section > summary.ui-nav-section-label {
 	flex-wrap: wrap;
 	align-items: end;
 	gap: var(--ui-space-2);
+
+	.ui-nav-edit + & {
+		margin-block: var(--ui-space-4);
+	}
+}
+
+/* The space between them is the panel's and the row's. */
+:is(.ui-nav-edit-panel, .ui-nav-edit-more) > .ui-field {
+	margin-block-end: 0;
 }
 
 .ui-nav-edit-icons {

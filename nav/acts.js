@@ -133,8 +133,10 @@ async function arrange() {
 	const focus = () => doc().activeElement.value ?? doc().activeElement.tagName;
 	const press = async (what) => {
 		const old = form();
+		let settled = false;
+		doc().addEventListener("htmx:afterSettle", () => (settled = true), { once: true });
 		button(what).click();
-		await until(() => form() && form() !== old && !old.isConnected, `an answer to ${what}`);
+		await until(() => form() && form() !== old && settled, `an answer to ${what}`);
 	};
 	const names = () => [...form().querySelectorAll(":scope > .ui-nav-edit > li > .ui-nav-edit-line .ui-nav-edit-name")].map(text).join(", ");
 	want(names() === "Home, Sales, Shop", `the editor lists ${names()}`);
