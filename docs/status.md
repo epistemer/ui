@@ -39,12 +39,14 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   submit, and sends the form again at once, lost it, since ui heard the submit first and let go a task
   later. ui listens on the window now, after every listener of the page. The tests had such a
   script, and not one that is that quick.
+  The look at A40 found one more here: *a press before the page's last picture was let go*, since the
+  first `pageshow` comes only then. Only one from the back-forward cache counts now.
 - **One more, found by the test of A40 in Chrome:** after a file was downloaded, an action that
   leads on wasn't held. For the browser the file's page is still to come, so the next page that it loads
   first fails the old one (`navigateerror`), which reads like somebody pressing Stop. Each
   test began on a page where nothing had been downloaded. What is held is let go a task later now, and
   not when another page is why.
-- **The script's budget:** 36,652 of 36,864 bytes.
+- **The script's budget:** 36,675 of 36,864 bytes.
 - **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
 
 ## 2027-01-02: a menu that admins arrange (A38)

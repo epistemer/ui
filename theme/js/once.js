@@ -50,4 +50,4 @@ document.addEventListener(
 let stopped;
 window.navigation?.addEventListener("navigateerror", () => (stopped = setTimeout(() => held.clear(), 0)));
 window.navigation?.addEventListener("navigate", () => clearTimeout(stopped));
-window.addEventListener("pageshow", () => held.clear());
+window.addEventListener("pageshow", (e) => e.persisted && held.clear()); // not its first, which waits for the last picture
