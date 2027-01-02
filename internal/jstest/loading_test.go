@@ -52,6 +52,7 @@ const signs = () => [
 const press = (f = form, submitter) => {
 	const e = new Event("submit", { bubbles: true, submitter });
 	f.dispatchEvent(e);
+	left.submit(e);
 	return e.defaultPrevented ? "no" : "sent";
 };
 const post = (f, submitter) => {
@@ -94,7 +95,8 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 		"a form":                          {`post() + " " + post()`, "sent no"},
 		"a form, at once":                 {`press() + " " + press()`, "sent no"},
 		"a busy button, at once":          {`press(long, sure) + " " + press(long, sure)`, "sent no"},
-		"a form for this tab":             {`form.setAttribute("target", "_SELF"); post(form, el("button", { formtarget: "" })) + " " + post()`, "sent no"},
+		"a form for this tab":             {`form.setAttribute("target", "_SELF"); post() + " " + post()`, "sent no"},
+		"a button for this tab":           {`form.setAttribute("target", "_blank"); const by = el("button", { formtarget: "" }); post(form, by) + " " + post(form, by)`, "sent no"},
 		"a form, when the page stayed":    {`post(); pass(10_001); post()`, "sent"},
 		"a form, and the person stops":    {`post(); left.navigateerror(); pass(0); post()`, "sent"},
 		"a form, and back to the page":    {`post(); left.pageshow(); post()`, "sent"},
@@ -104,6 +106,8 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 		"a form for another tab":          {`form.setAttribute("target", "_blank"); post() + " " + post()`, "sent sent"},
 		"a form of a dialog":              {`form.setAttribute("method", "dialog"); post(form, save) + " " + post(form, save) + " " + pass(400)`, "sent sent nothing"},
 		"a form that an app's script has": {`document.addEventListener("submit", (e) => { if (!globalThis.proved) e.preventDefault(); }); const first = post(form, save); const seen = pass(400); globalThis.proved = true; first + " " + seen + " " + post()`, "no nothing sent"},
+		"and that it sends at once":       {`let next = ""; document.addEventListener("submit", (e) => { if (next) return; e.preventDefault(); next = "again"; next = press(form, save); }); post() + " " + next + " " + pass(400)`, "no sent save"},
+		"and that another listener has":   {`const ui = left.submit; left.submit = (e) => { ui(e); if (!globalThis.proved) e.preventDefault(); }; const first = post(form, save); const seen = pass(400); globalThis.proved = true; first + " " + seen + " " + post()`, "no nothing sent"},
 		"a busy button's search":          {`long.setAttribute("method", "get"); post(long, sure) + " " + post(long, sure)`, "sent no"},
 		"a busy button, for long":         {`post(long, sure); goes(); pass(60_000); post(long, sure)`, "no"},
 		"a busy button that htmx has":     {`ask(long, "submit", { submitter: sure }) + " " + ask(long, "submit", { submitter: sure }) + " " + answer(long) + " " + ask(long)`, "sent no nothing sent"},
@@ -152,7 +156,7 @@ func TestAWaitShows(t *testing.T) {
 		"a place on this page":                {`goes("", { destination: { sameDocument: true, url: "https://a.test/toys#last" } }); pass(300)`, "nothing"},
 		"a mail":                              {`goes("mailto:a@a.test"); pass(300)`, "nothing"},
 		"a form that the browser sends":       {`post(form, save); goes(); pass(300)`, "save"},
-		"one that the browser was first with": {`const e = new Event("submit", { bubbles: true, submitter: save }); form.dispatchEvent(e); goes(); pass(300)`, "save"},
+		"one that the browser was first with": {`const e = new Event("submit", { bubbles: true, submitter: save }); form.dispatchEvent(e); left.submit(e); goes(); pass(300)`, "save"},
 		"one written by hand":                 {`post(hand, own); goes(); pass(300)`, "bar"},
 		"one with a busy button":              {`post(long, sure); goes(); pass(60_000)`, "sure Loading"},
 	})

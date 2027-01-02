@@ -21,7 +21,7 @@ import "./left.js";
 import "./counts.js";
 import "./tabicon.js";
 import "./visits.js";
-import "./loading.js"; // after all that may take a submit
+import "./loading.js";
 import "./failed.js";
 
 // A disabled link (aria-disabled, no href) and anything inside it: no

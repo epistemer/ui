@@ -77,16 +77,16 @@ function stay() {
 	page = null;
 }
 
-// The last to hear it, so that whoever takes the submit has: htmx, or a question
-// asked first. The attributes are read, since a control named "method" hides a
-// form's property.
-document.addEventListener("submit", (e) => {
+// On the window, the last to hear it, so that whoever takes the submit has: htmx, a
+// question asked first, or an app's own script, which may send the form again at once.
+// The attributes are read, since a control named "method" hides a form's property.
+window.addEventListener("submit", (e) => {
 	const form = e.target, button = e.submitter;
 	const of = (name) => (button?.getAttribute("form" + name) ?? form.getAttribute(name))?.toLowerCase();
 	if (e.defaultPrevented || of("method") === "dialog" || (of("target") || "_self") !== "_self") return;
 	if (performance.now() < held.get(form)) return e.preventDefault();
-	// At once: a browser may have the next press ready before any timer. An app's own
-	// script may take this one yet, and then it isn't held.
+	// At once: a browser may have the next press ready before any timer. Another listener
+	// of the window may take this one yet, and then it isn't held.
 	if (button?.matches(busy)) hold(form, Infinity);
 	else if (of("method") === "post") hold(form, most);
 	setTimeout(() => {
