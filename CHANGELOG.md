@@ -6,6 +6,24 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+## [v0.16.0] - 2027-01-02
+
+### Added
+
+- **A side menu made of routes**, the new nested module `ui/nav` (`nav/v0.1.0`; amendment
+  A37, [docs/nav-interface.md](docs/nav-interface.md), [ADR 0029](docs/adr/0029-a-menu-of-routes.md)).
+  The app declares its pages and sections once, from handlers' generated links. People
+  bookmark a page with a star in its header, and see the last ones they opened. A page that
+  the gate refuses isn't there, and the one shown is marked. Its two settings are in
+  `ui/nav/navschema` (`nav/navschema/v0.1.0`), for cfgx.
+- `NavSectionSpec.Icon`: an icon before a section's name.
+- `visits.js`: tells the app which page was opened, where its menu asks for it.
+
+### Changed
+
+- A section of the navigation inside another is set in from it, along a line, and an entry
+  that follows a section stands apart from it.
+
 ## [v0.15.0] - 2026-12-28
 
 ### Changed

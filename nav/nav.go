@@ -51,7 +51,7 @@ type Endpoints struct {
 type Option func(*Nav)
 
 // Labels names the records of a source, which a route's parameter says it comes
-// from (//h:param id from=toys.list): a page kept with such a parameter is
+// from (//h:param id from toys.list): a page kept with such a parameter is
 // "Toy: Bear" in the menu, and not "Toy: 7". One whose record is gone isn't
 // drawn.
 func Labels(source handlers.Link, l listing.Labeler) Option {
