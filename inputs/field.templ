@@ -63,8 +63,8 @@ templ field(f FieldSpec, wrapper templ.Attributes) {
 }
 
 templ help(f FieldSpec) {
-	if f.helped(ctx) {
-		<p { f.helpAttrs(ctx)... }>
+	if a := f.helpAttrs(ctx); a != nil {
+		<p { a... }>
 			if f.c.Help() != nil {
 				{ f.c.Help().T(ctx) }
 			}

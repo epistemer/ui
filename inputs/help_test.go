@@ -57,7 +57,7 @@ func TestAHelpTextThatComesLater(t *testing.T) {
 	}
 }
 
-// A field that became a password after HelpFrom is refused all the same, and one
+// A field that becomes a password after HelpFrom is refused there, and one
 // that is named twice is sent once.
 func TestAHelpTextsFields(t *testing.T) {
 	f := forms.New()
@@ -67,16 +67,19 @@ func TestAHelpTextsFields(t *testing.T) {
 		t.Errorf("%s", got)
 	}
 	for _, kind := range []forms.Kind{forms.KindPassword, forms.KindFile} {
-		code.Hint(kind)
 		func() {
 			defer func() {
 				if said, _ := recover().(string); !strings.Contains(said, "can't be in an address") {
 					t.Errorf("%v: %v", kind, said)
 				}
 			}()
-			render(t, Field(until.Control()))
+			code.Hint(kind)
 		}()
 	}
+	// Not one that the text isn't worked out from any more.
+	code = f.Text("other").Label(i18n.Static("Other"))
+	until.HelpFrom(ui.URL("/holidays/days"), code.Control()).HelpFrom(ui.URL("/holidays/days"), until.Control())
+	code.Hint(forms.KindPassword)
 }
 
 func TestHelpAnswer(t *testing.T) {

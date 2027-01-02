@@ -13,6 +13,7 @@ globalThis.CSS = { supports: () => true, escape: String };
 document.documentElement.hasAttribute = () => false;
 Element.prototype.scrollIntoView = () => {};
 globalThis.AbortController = class { abort() {} };
+globalThis.CustomEvent = Event;
 let UI;
 globalThis.customElements = { get: () => undefined, define: (n, c) => { UI = c; } };
 HTMLElement.prototype.showPopover = function () { this.up = true; };
@@ -41,4 +42,8 @@ const asks = (box) => { const e = new Event("htmx:configRequest", { detail: { pa
 	run(`person(empty.querySelector(".ui-input"), "click"); String(searches)`, "1") // asked already
 	run(`person(chosen.querySelector(".ui-input"), "click"); searches + " " + asks(chosen)`, `2 ""`)
 	run(`const typed = chosen.querySelector(".ui-input"); typed.value = "tr"; person(typed, "input"); asks(chosen)`, `"tr"`)
+	// A reset puts the page's record back, unless the page stops it.
+	run(`const form = chosen.closest("form"), sent = chosen.querySelector('[name="toy"]'); let stop = true;
+		form.addEventListener("reset", (e) => stop && e.preventDefault()); sent.value = "9"; person(form, "reset"); tick(); sent.value`, "9")
+	run(`stop = false; person(form, "reset"); tick(); sent.value`, "7")
 }
