@@ -35,7 +35,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     The unit test ran the timers after each press, so it never had two in a row.
   - *An `HX-Refresh: false` held the button,* though htmx doesn't load the page for it. The test
     gave the header a value that no server sends.
-- **The script's budget:** 36,618 of 36,864 bytes.
+- **One more, found by the test of A40 in Chrome:** after a file was downloaded, an action that
+  leads on wasn't held. For the browser the file's page is still to come, so the next page that it loads
+  first fails the old one (`navigateerror`), which reads like somebody pressing Stop. Each
+  test began on a page where nothing had been downloaded. What is held is let go a task later now, and
+  not when another page is why.
+- **The script's budget:** 36,649 of 36,864 bytes.
 - **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
 
 ## 2027-01-02: a menu that admins arrange (A38)

@@ -483,8 +483,12 @@ async function sentAct() {
 	want(!find(".ui-picker-dialog"), "the picker's dialog stays open after its answer");
 
 	// An action that leads to another page: the second press comes while that one
-	// is on its way.
+	// is on its way. A file came before: for the browser its page is still to come, and
+	// it says that it failed once there is another.
 	await fresh();
+	find('a[href="/sent/file"]').click();
+	while (!(await count("GET /sent/file"))) await pause(20);
+	await pause(600);
 	const leave = find('[formaction="/sent/leave"]');
 	leave.click();
 	while (!(await count("GET /sent/after"))) await pause(20);

@@ -45,5 +45,9 @@ document.addEventListener(
 );
 
 // The page stays, or is back: stopped by the person, or from the back-forward cache.
-window.navigation?.addEventListener("navigateerror", () => held.clear());
+// The browser says the first also of a page that another one takes the place of, which
+// it then tells at once, and of one that turned out to be a file long ago.
+let stopped;
+window.navigation?.addEventListener("navigateerror", () => (stopped = setTimeout(() => held.clear(), 0)));
+window.navigation?.addEventListener("navigate", () => clearTimeout(stopped));
 window.addEventListener("pageshow", () => held.clear());
