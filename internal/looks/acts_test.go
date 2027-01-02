@@ -317,7 +317,12 @@ func waits(th *theme.Theme, mux *http.ServeMux, serve server) {
 	leave := func(to string) func(w http.ResponseWriter, r *http.Request) error {
 		return func(w http.ResponseWriter, r *http.Request) error { return components.Reply(w, r).Go(ui.URL(to)) }
 	}
-	slow("GET /wait/maker", leave("/wait/code"))
+	// An app's own redirect: Reply.Go goes nowhere for a picker.
+	slow("GET /wait/maker", func(w http.ResponseWriter, _ *http.Request) error {
+		w.Header().Set("HX-Redirect", "/wait/code")
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	})
 	slow("GET /wait/code", func(w http.ResponseWriter, r *http.Request) error {
 		return bare(th, "Code", components.Form(bound("Check", "/wait/code"), note())).Render(r.Context(), w)
 	})
