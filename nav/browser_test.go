@@ -34,13 +34,14 @@ func browser(t *testing.T) string {
 }
 
 // serve is the shop for a browser, under a CSP that allows nothing but itself,
-// beside /acts and /phone, which hold it in a frame.
+// beside /acts, /phone and /closed, which hold it in a frame: of a phone, with its
+// menu open, in /phone, and closed in /closed.
 func serve(t *testing.T, s *shop) (address string, result chan string, at *atomic.Value) {
 	t.Helper()
 	result, at = make(chan string, 1), new(atomic.Value)
 	frame := func(w http.ResponseWriter, r *http.Request) {
 		to, width := r.FormValue("to"), "1200"
-		if r.URL.Path == "/phone" {
+		if r.URL.Path != "/acts" {
 			width = "390"
 		}
 		if to == "" {
@@ -52,6 +53,7 @@ func serve(t *testing.T, s *shop) (address string, result chan string, at *atomi
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /acts", frame)
 	mux.HandleFunc("GET /phone", frame)
+	mux.HandleFunc("GET /closed", frame)
 	mux.HandleFunc("GET /acts.js", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		io.WriteString(w, acts)
@@ -151,7 +153,8 @@ func TestShots(t *testing.T) {
 		"edit":       "/shop/menu/edit",
 		"edit-rtl":   "/shop/menu/edit?in=ar",
 		"edit-open":  "/arranging",
-		"phone-edit": "/phone?to=/shop/menu/edit",
+		"phone-edit": "/closed?to=/shop/menu/edit",
+		"phone-open": "/closed?to=/arranging",
 		"record":     "/shop/toys/7",
 	} {
 		out, err := exec.CommandContext(t.Context(), name, "--headless", "--disable-gpu", "--no-first-run", "--hide-scrollbars",
