@@ -15,6 +15,9 @@ templ menu(visit handlers.Link, here place, bookmarks, recent, own []line) {
 	}
 	@opened(bookmarksLabel, bookmarks)
 	@opened(recentLabel, recent)
+	if len(bookmarks) + len(recent) > 0 {
+		@elements.Separator()
+	}
 	@lines(own)
 }
 

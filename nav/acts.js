@@ -93,6 +93,8 @@ async function act() {
 			if (box(el).width) want(box(el).left >= box(doc().querySelector("nav")).left && box(el).right <= box(doc().querySelector("nav")).right, `${dir}: ${text(el)} sticks out of the menu`);
 	};
 	places("ltr");
+	const line = doc().querySelector("nav > hr"), home = doc().querySelector('nav > a[href="/shop/"]');
+	want(box(line).width > 100 && box(line).top - box(section("Recently visited")).bottom >= 8 && box(home).top - box(line).bottom >= 8, "no line between what the viewer keeps and the shop's own entries");
 	doc().documentElement.dir = "rtl";
 	places("rtl");
 	doc().documentElement.dir = "ltr";
