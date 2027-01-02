@@ -3,6 +3,41 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: words in a file, a help text that follows, and a logo (A42 to A44)
+
+- **Landed on a branch:** `Column.CSVContext`, `Field.HelpFrom` with `inputs.Help`, `elements.Logo`, and a
+  fix of `SafeCell`. A39 and A40 are on branches of their own.
+- **The fix:** a cell with spaces before a formula was exported as it was. How it got in: the rule
+  looked at a cell's first character, and the review that added "after a `;`" took a space
+  there for the end of the danger. Its test held that, with no word on why. What a spreadsheet
+  does with the spaces depends on which one it is, so the apostrophe is there now in each case.
+- **Why `CSV` had no language:** the export was written for amounts, whose digits are the same
+  everywhere. ui's own words in a file (an enum, yes and no) were given the reader's language, and
+  nobody asked what an app's would get.
+- **Decided by Claude:** a help text asks when a field is left and not with each key; it sends the
+  fields that were named and no others, since they go into an address; a logo without a picture
+  is the name.
+- **Not run here:** the browser's part of `TestHelpFollowsWhatIsTyped`, for want of a browser. CI runs it.
+- **Found by the first look,** all true and mended, each with a test:
+  - *The browser test typed before htmz had looked at the page,* so the answer that comes too late
+    was never asked for. Seen in CI as two asks where three were due. The test says what was asked
+    now, and not how often alone.
+  - *A field of a list's row could be named,* and the browser would have sent another row's value
+    once the rows were renumbered. The rule was checked for the field that has the help text, and
+    its test had that one alone.
+  - *`SafeCell` passed over two kinds of space,* and others, a form feed and a byte-order mark hide a
+    formula as well. How it got in: I listed the two that I had seen in the report.
+  - *A link that isn't a GET was told when the page was rendered,* and only to who may open it. It is
+    told where the form is declared.
+  - *In a form with `Confirm` each change asked the form's question.* A remote select's search did that
+    before this work. How it got in: `htmx:confirm` comes up from whatever asks inside the form, and
+    the pages with a question had no such field.
+  - Smaller: another field's change asked again; a reset didn't; an empty place was left for who may
+    not open the link; a logo wider than what holds it.
+- **The script's budget:** 36,425 of 36,864 bytes, 119 more than before.
+- **Waiting on epistemer:** the names of A42 to A44, before the release.
+- **Next:** a look by the other model family, then a minor release of the root module.
+
 ## 2027-01-02: a saved login stays out of other people's fields (A41)
 
 - **Landed on a branch,** from `main`.

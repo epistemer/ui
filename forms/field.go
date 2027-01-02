@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,6 +47,8 @@ type field struct {
 	set                      bool // Set was called: As would lose the value
 	search                   interface{ URL() string }
 	add                      interface{ URL() string } // Add's page
+	helpFrom                 interface{ URL() string } // HelpFrom's answer
+	helpOf                   []Control                 // and the fields it is worked out from
 	labeler                  listing.Labeler
 	same                     *field // SameAs's other field
 	repeated                 bool   // another field is SameAs this one
@@ -158,6 +161,55 @@ func (h *Field[T]) Help(t i18n.Ter) *Field[T] {
 	}
 	fd.help = t
 	return h
+}
+
+// HelpFrom has the help text follow what is typed (amendment A43): once one of the
+// fields that it is worked out from changes, the browser asks link with their
+// values, and shows the answer in the place of Help's text.
+//
+//	until := f.Date("until").Help(daysOf(saved)).
+//		HelpFrom(routes.HolidayDays(), from.Control(), until.Control())
+//
+// Help is the text that the page opens with, and the one that stays without
+// script. link is a GET, whose handler binds the same fields and answers with
+// inputs.Help. It changes nothing, and its address has the values in it: so a
+// password and a file are refused. Who may not open link keeps the text that the
+// page opened with, by the gate. It panics with no fields, on or with one in a
+// list, with a nil link or one that isn't a GET, and after Bind.
+func (h *Field[T]) HelpFrom(link interface{ URL() string }, of ...Control) *Field[T] {
+	fd := h.builder("HelpFrom")
+	if link == nil {
+		panic(fmt.Sprintf("forms: HelpFrom on field %q with a nil link", fd.name))
+	}
+	if m, ok := link.(interface{ Method() string }); ok && m.Method() != "" && !strings.EqualFold(m.Method(), "GET") {
+		panic(fmt.Sprintf("forms: HelpFrom on field %q with a %s link: it asks a question and changes nothing, so give it a GET route", fd.name, m.Method()))
+	}
+	if fd.form.inListItem() {
+		panic(fmt.Sprintf("forms: HelpFrom on field %q, which is in a list: its rows are renumbered in the browser", fd.name))
+	}
+	if len(of) == 0 {
+		panic(fmt.Sprintf("forms: HelpFrom on field %q with no fields: name those that the text is worked out from", fd.name))
+	}
+	for _, c := range of {
+		switch {
+		case c.fd == nil:
+			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q, which isn't a field", fd.name, c.Path()))
+		case c.fd.unfitForAddress():
+			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q: a password or a file can't be in an address", fd.name, c.fd.name))
+		case c.fd.form.root() != fd.form.root():
+			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q, a field of another form", fd.name, c.fd.name))
+		case c.fd.form.inListItem():
+			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q, which is in a list: its rows are renumbered in the browser", fd.name, c.fd.name))
+		}
+	}
+	fd.helpFrom, fd.helpOf = link, slices.Clone(of)
+	return h
+}
+
+// unfitForAddress reports whether the field's value can't be in a link: a
+// password's, and a file's.
+func (fd *field) unfitForAddress() bool {
+	return fd.base.files || fd.kind == KindPassword || fd.kind == KindFile || fd.kind == KindFiles
 }
 
 // Raw keeps the white space around a Text field's value, for passwords. On

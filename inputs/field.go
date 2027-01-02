@@ -415,7 +415,7 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 	if f.c.Kind() == forms.KindRemote {
 		described = append(described, fieldID.Part(ctx, "chosen"))
 	}
-	if f.c.Help() != nil {
+	if f.helped(ctx) {
 		described = append(described, fieldID.Part(ctx, "help"))
 	}
 	if f.isUpload() && f.takes(ctx) != "" {
@@ -611,6 +611,73 @@ func (f FieldSpec) comboboxAttrs(ctx context.Context) templ.Attributes {
 	return a
 }
 
+// helped reports whether the field has a place for a help text: with HelpFrom
+// the text may come later.
+func (f FieldSpec) helped(ctx context.Context) bool {
+	if f.c.Help() != nil {
+		return true
+	}
+	link, _ := f.helpLink(ctx)
+	return link != ""
+}
+
+// helpLink is where the help text is asked for again (HelpFrom), with the names
+// of the fields that it is worked out from. It is "" for none, and for who may
+// not open it.
+func (f FieldSpec) helpLink(ctx context.Context) (string, []string) {
+	link, names := formhook.HelpFrom(f.c)
+	if link == nil || !actions.Allowed(ctx, link) {
+		return "", nil
+	}
+	return string(links.Href(link)), names
+}
+
+// helpAttrs are the help text's, with what asks for it again (HelpFrom).
+func (f FieldSpec) helpAttrs(ctx context.Context) templ.Attributes {
+	a := templ.Attributes{"class": "ui-field-help", "id": fieldID.Part(ctx, "help")}
+	href, names := f.helpLink(ctx)
+	if href == "" {
+		return a
+	}
+	a["aria-live"] = "polite"
+	a["hx-get"] = href
+	// forms.js passes over the change of another field. A form tells of its reset
+	// before its fields have their values back.
+	a["hx-trigger"] = "change from:closest form, reset delay:1ms from:closest form"
+	a["hx-include"] = "closest form"
+	// The comma at the end keeps htmx from taking a field called "none" for its
+	// word for no fields at all.
+	a["hx-params"] = strings.Join(names, ",") + ","
+	a["hx-target"] = "this"
+	a["hx-select"] = "[data-ui-help]"
+	a["hx-swap"] = "innerHTML"
+	a["hx-sync"] = "this:replace" // the last change's answer is the one that stays
+	// A sign-in page or an error page is never shown as help.
+	a["hx-expect"] = "[data-ui-help]"
+	a["hx-push-url"] = "false"
+	return a
+}
+
+// Help is the answer to the link of a field's HelpFrom: text, or nothing for a
+// nil one, where what is typed so far says nothing yet.
+//
+//	src, err := forms.FromRequest(r)
+//	if err != nil {
+//		return err
+//	}
+//	in := newHolidayForm() // the page's own
+//	in.Bind(src)
+//	return inputs.Help(daysOf(in)).Render(r.Context(), w) // nil while a date is missing
+func Help(text i18n.Ter) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		said := ""
+		if text != nil {
+			said = text.T(ctx)
+		}
+		return helpText(said).Render(ctx, w)
+	})
+}
+
 // addHref is the page that Add names, or "" for none and for one that the
 // gate refuses.
 func (f FieldSpec) addHref(ctx context.Context) string {
@@ -722,7 +789,7 @@ func (f FieldSpec) listTexts(ctx context.Context) string {
 func (f FieldSpec) fieldsetAttrs(ctx context.Context, wrapper templ.Attributes) templ.Attributes {
 	own := elements.Merge(wrapper, nil, nil)
 	var described []string
-	if f.c.Help() != nil {
+	if f.helped(ctx) {
 		described = append(described, fieldID.Part(ctx, "help"))
 	}
 	if f.c.Err() != nil {

@@ -1,6 +1,7 @@
 package forms
 
 import (
+	"fmt"
 	"iter"
 	"slices"
 
@@ -363,5 +364,21 @@ func init() {
 			return fd.add
 		}
 		return nil
+	}
+	formhook.HelpFrom = func(c any) (interface{ URL() string }, []string) {
+		fd := c.(Control).fd
+		if fd == nil || fd.helpFrom == nil {
+			return nil, nil
+		}
+		var names []string
+		for _, of := range fd.helpOf {
+			if of.fd.unfitForAddress() { // by a Hint after HelpFrom
+				panic(fmt.Sprintf("forms: HelpFrom on field %q with %q: a password or a file can't be in an address", fd.name, of.fd.name))
+			}
+			if name := of.Path(); !slices.Contains(names, name) { // one named twice would be sent twice
+				names = append(names, name)
+			}
+		}
+		return fd.helpFrom, names
 	}
 }

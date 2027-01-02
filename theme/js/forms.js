@@ -280,3 +280,12 @@ document.addEventListener("reset", (e) => {
 		}
 	}, 0);
 });
+
+// A help text that is worked out from some of a form's fields (HelpFrom) is asked
+// for again when one of them changes, and not when another does.
+document.addEventListener("htmx:confirm", (event) => {
+	const { elt, triggeringEvent: by } = event.detail;
+	if (by?.type !== "change" || !elt.matches(".ui-field-help")) return;
+	const name = by.target.name;
+	if (name && !elt.getAttribute("hx-params").split(",").includes(name)) event.preventDefault();
+});

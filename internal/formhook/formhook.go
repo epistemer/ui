@@ -11,3 +11,7 @@ var Checks func(control any) map[string]error
 // AddLink is the link that a remote field's Add was given, or nil. ui/forms sets
 // it in init.
 var AddLink func(control any) interface{ URL() string }
+
+// HelpFrom is the link that a field's HelpFrom was given, or nil, and the names of
+// the fields whose values it gets. ui/forms sets it in init.
+var HelpFrom func(control any) (link interface{ URL() string }, names []string)

@@ -63,9 +63,17 @@ templ field(f FieldSpec, wrapper templ.Attributes) {
 }
 
 templ help(f FieldSpec) {
-	if f.c.Help() != nil {
-		<p class="ui-field-help" id={ fieldID.Part(ctx, "help") }>{ f.c.Help().T(ctx) }</p>
+	if f.helped(ctx) {
+		<p { f.helpAttrs(ctx)... }>
+			if f.c.Help() != nil {
+				{ f.c.Help().T(ctx) }
+			}
+		</p>
 	}
+}
+
+templ helpText(text string) {
+	<span data-ui-help>{ text }</span>
 }
 
 // fieldError starts with an icon and a hidden word, so an error isn't

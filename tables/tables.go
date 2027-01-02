@@ -61,7 +61,7 @@ type Column[R any] struct {
 	zoom       bool
 	search     ui.Link
 	labeler    listing.Labeler
-	csv        func(R) string
+	csv        func(context.Context, R) string
 	total      bool
 }
 

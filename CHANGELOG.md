@@ -6,8 +6,21 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Column.CSVContext` (amendment A42): the text of a cell in an exported file, in the reader's
+  language. `CSV` gets the row alone.
+- `Field.HelpFrom` and `inputs.Help` (A43): a help text that follows what is typed in the fields
+  that it is worked out from, such as how many days a holiday has.
+- `elements.Logo` (A44): a brand's picture, as wide as it is. An `Avatar` cuts it round.
+
 ### Fixed
 
+- `tables.SafeCell`, and so each exported file: a formula after spaces, or after anything else that
+  isn't seen, such as a form feed or a byte-order mark, gets an apostrophe before it, as one without
+  them does.
+- A form with `components.Confirm` no longer asks its question when a remote select in it looks for
+  suggestions.
 - **A browser put the reader's own login into forms that ask for somebody else's** (amendment
   A41): a service's account and key, or a new member's phone and password. It goes by
   a password field and the text field before it, and sends what it filled in with the next

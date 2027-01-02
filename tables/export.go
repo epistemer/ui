@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -67,7 +68,21 @@ func (t *Table[R]) ExportAs(f func(context.Context) actions.Bound) *Table[R] {
 // value. An Amount column over an integer (minor units) needs it, since
 // its exact decimal is the app's: an exportable table without it fails
 // Check.
-func (c Column[R]) CSV(f func(R) string) Column[R] { c.csv = f; return c }
+func (c Column[R]) CSV(f func(R) string) Column[R] {
+	c.csv = nil
+	if f != nil {
+		c.csv = func(_ context.Context, r R) string { return f(r) }
+	}
+	return c
+}
+
+// CSVContext is CSV for a text in the reader's language (amendment A42): a code
+// that the page's Cell shows in words is in the same words in the file.
+//
+//	tables.Col(c.Reason).CSVContext(func(ctx context.Context, o Order) string {
+//		return reasons[o.Reason].T(ctx)
+//	})
+func (c Column[R]) CSVContext(f func(context.Context, R) string) Column[R] { c.csv = f; return c }
 
 // exportParam is the parameter that asks for the file: "export.as",
 // which no filter can be named, so no declaration changes meaning.
@@ -236,7 +251,7 @@ func (t *Table[R]) shown() []Column[R] {
 // reader's language, and numbers, dates and times in one fixed format.
 func exportCell[R any](ctx context.Context, c Column[R], r R) string {
 	if c.csv != nil {
-		return c.csv(r)
+		return c.csv(ctx, r)
 	}
 	v := c.c.Get(r)
 	if v.Null {
@@ -332,12 +347,19 @@ func (c *CSVWriter) Flush() error {
 	return c.csv.Error()
 }
 
+// unseen reports whether a cell that starts with r looks as if it didn't: a space
+// of any kind, a control character, a byte-order mark. A tab and a line's end
+// aren't among them, since SafeCell looks for those.
+func unseen(r rune) bool {
+	return !strings.ContainsRune("\t\r\n", r) && (unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r))
+}
+
 var plainNumber = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
 
 // SafeCell is s as the export writes it: with an apostrophe before it
 // when it starts with =, +, -, @, a tab, a carriage return or a line
-// feed and isn't a plain number, so a spreadsheet shows it rather than
-// running it as a formula. A spreadsheet whose list separator is ';', or
+// feed, after spaces too, and isn't a plain number, so a spreadsheet shows
+// it rather than running it as a formula. A spreadsheet whose list separator is ';', or
 // one given tab-separated text, starts a new cell after a ';' or a tab, so
 // each part after one gets the same apostrophe: "a;=1" is written "a;'=1".
 func SafeCell(s string) string {
@@ -345,7 +367,7 @@ func SafeCell(s string) string {
 		return safePart(s)
 	}
 	var b strings.Builder
-	if s[0] == '\t' {
+	if strings.HasPrefix(strings.TrimLeftFunc(s, unseen), "\t") {
 		b.WriteByte('\'') // as a cell that starts with a tab always was
 	}
 	for {
@@ -361,8 +383,10 @@ func SafeCell(s string) string {
 }
 
 // safePart is SafeCell for text with no ';' or tab, or the part before one.
+// Some spreadsheets pass over the spaces before a formula.
 func safePart(s string) string {
-	if s == "" || !strings.ContainsRune("=+-@\r\n", rune(s[0])) || plainNumber.MatchString(s) {
+	said := strings.TrimLeftFunc(s, unseen)
+	if said == "" || !strings.ContainsRune("=+-@\r\n", rune(said[0])) || plainNumber.MatchString(said) {
 		return s
 	}
 	return "'" + s
