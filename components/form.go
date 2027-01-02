@@ -7,8 +7,10 @@ import (
 	"io"
 	"iter"
 	"slices"
+	"strings"
 
 	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 	"github.com/epistemer/i18n"
 
 	"github.com/epistemer/ui"
@@ -18,6 +20,7 @@ import (
 	"github.com/epistemer/ui/inputs"
 	"github.com/epistemer/ui/internal/errlist"
 	"github.com/epistemer/ui/internal/links"
+	"github.com/epistemer/ui/internal/nofill"
 )
 
 var (
@@ -90,6 +93,10 @@ func (s FormSpec) Before(parts ...templ.Component) FormSpec {
 // Attrs adds attributes to the <form>, merged as elements.Merge does. The
 // form keeps method, action, enctype and novalidate, and htmx's own ways to
 // say them (hx-post, hx-encoding); in a dialog, hx-target and hx-swap too.
+//
+// autocomplete="off" is for a form that asks for what isn't the reader's own,
+// such as the key of a service or another person's password. The browser then
+// puts no saved login into its fields, a password either (amendment A41).
 func (s FormSpec) Attrs(a templ.Attributes) FormSpec {
 	s.attrs = elements.Merge(s.attrs, nil, a)
 	return s
@@ -138,6 +145,11 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 			own["hx-encoding"] = "multipart/form-data"
 		}
 	}
+	if off, err := saysOff(ctx, s.attrs); err != nil {
+		return err
+	} else if off {
+		ctx = nofill.With(ctx)
+	}
 	// The fields first: what they show as wrong stands above them.
 	var fields bytes.Buffer
 	fctx, wrong := errlist.With(ctx)
@@ -171,6 +183,19 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		d.cancel = s.cancel
 	}
 	return formTmpl(d).Render(ctx, w)
+}
+
+// saysOff reports whether a form with attributes a is written with
+// autocomplete="off". It goes by what templ writes, since a value may be
+// one of several types, and some leave the attribute out.
+func saysOff(ctx context.Context, a templ.Attributes) (bool, error) {
+	v, ok := a["autocomplete"] // elements.Merge has every name in lower case
+	if !ok {
+		return false, nil
+	}
+	var b strings.Builder
+	err := templruntime.RenderAttributes(ctx, &b, io.Discard, "form", templ.Attributes{"autocomplete": v})
+	return strings.EqualFold(strings.Join(strings.Fields(b.String()), ""), `autocomplete="off"`), err
 }
 
 type formData struct {
