@@ -16,8 +16,11 @@ All notable changes to this module. The format follows
 
 ### Fixed
 
-- `tables.SafeCell`, and so each exported file: a formula after spaces gets an apostrophe before it,
-  as one without them does.
+- `tables.SafeCell`, and so each exported file: a formula after spaces, or after anything else that
+  isn't seen, such as a form feed or a byte-order mark, gets an apostrophe before it, as one without
+  them does.
+- A form with `components.Confirm` no longer asks its question when a remote select in it looks for
+  suggestions.
 
 ## [v0.17.0] - 2027-01-02
 

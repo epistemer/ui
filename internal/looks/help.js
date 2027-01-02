@@ -21,4 +21,9 @@ said.push(help().textContent.trim());
 type("from", "2027-04-01"); // the session ended: a sign-in page
 await new Promise((go) => setTimeout(go, 1000));
 said.push(help().textContent.trim());
+type("none", "a note"); // what the text isn't worked out from
+await new Promise((go) => setTimeout(go, 500));
+help().closest("form").reset();
+await wait(() => help().textContent.includes("reset"));
+said.push(help().textContent.trim());
 await fetch("/result", { method: "POST", body: said.join("|") });

@@ -13,11 +13,6 @@ import (
 	"github.com/epistemer/ui/uitest"
 )
 
-type post string
-
-func (p post) URL() string  { return string(p) }
-func (post) Method() string { return "POST" }
-
 // A help text that follows what is typed asks its link with the named fields and
 // no others, and stays as it is for who may not open the link.
 func TestAHelpTextThatFollows(t *testing.T) {
@@ -53,18 +48,35 @@ func TestAHelpTextThatComesLater(t *testing.T) {
 	if !strings.Contains(got, `aria-describedby`) || !strings.Contains(got, `hx-get="/holidays/days"`) {
 		t.Errorf("%s", got)
 	}
+	// And none for who never gets one.
+	refused := uitest.Render(t, Field(until.Control()), uitest.Context(func(ctx context.Context) context.Context {
+		return actions.Gate.With(ctx, func(ui.Link) bool { return false })
+	}))
+	if strings.Contains(refused, "ui-field-help") || strings.Contains(refused, "aria-describedby") {
+		t.Errorf("who may not open the link: %s", refused)
+	}
 }
 
-func TestAHelpTextAsksByGET(t *testing.T) {
-	defer func() {
-		if said, _ := recover().(string); !strings.Contains(said, "GET route") {
-			t.Errorf("a POST link: %v", said)
-		}
-	}()
+// A field that became a password after HelpFrom is refused all the same, and one
+// that is named twice is sent once.
+func TestAHelpTextsFields(t *testing.T) {
 	f := forms.New()
-	until := f.Date("until")
-	until.HelpFrom(post("/holidays/days"), until.Control())
-	render(t, Field(until.Control()))
+	code, until := f.Text("code").Label(i18n.Static("Code")), f.Date("until").Label(i18n.Static("Until"))
+	until.HelpFrom(ui.URL("/holidays/days"), until.Control(), code.Control(), until.Control())
+	if got := render(t, Field(until.Control())); !strings.Contains(got, `hx-params="until,code,"`) {
+		t.Errorf("%s", got)
+	}
+	for _, kind := range []forms.Kind{forms.KindPassword, forms.KindFile} {
+		code.Hint(kind)
+		func() {
+			defer func() {
+				if said, _ := recover().(string); !strings.Contains(said, "can't be in an address") {
+					t.Errorf("%v: %v", kind, said)
+				}
+			}()
+			render(t, Field(until.Control()))
+		}()
+	}
 }
 
 func TestHelpAnswer(t *testing.T) {

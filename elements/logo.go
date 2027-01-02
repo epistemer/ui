@@ -41,13 +41,13 @@ func (l LogoSpec) Size(s Size) LogoSpec { l.size = s; return l }
 func (l LogoSpec) Decorative() LogoSpec { l.decorative = true; return l }
 
 // Attrs adds attributes to the <img> or <span>, merged as Merge does. The logo
-// keeps alt, src and data-size.
+// keeps alt, role, aria-label, aria-hidden, src and data-size.
 func (l LogoSpec) Attrs(at templ.Attributes) LogoSpec {
 	l.attrs = Merge(l.attrs, nil, at)
 	return l
 }
 
-var logoOwned = []string{"alt", "src", "data-size"}
+var logoOwned = []string{"alt", "role", "aria-label", "aria-hidden", "src", "data-size"}
 
 func (l LogoSpec) Render(ctx context.Context, w io.Writer) error {
 	if l.name == nil || strings.TrimSpace(l.name.T(ctx)) == "" {

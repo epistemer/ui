@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -78,7 +79,7 @@ func (c Column[R]) CSV(f func(R) string) Column[R] {
 // CSVContext is CSV for a text in the reader's language (amendment A42): a code
 // that the page's Cell shows in words is in the same words in the file.
 //
-//	tables.Col(c.Reason).Cell(reasonCell).CSVContext(func(ctx context.Context, o Order) string {
+//	tables.Col(c.Reason).CSVContext(func(ctx context.Context, o Order) string {
 //		return reasons[o.Reason].T(ctx)
 //	})
 func (c Column[R]) CSVContext(f func(context.Context, R) string) Column[R] { c.csv = f; return c }
@@ -346,6 +347,13 @@ func (c *CSVWriter) Flush() error {
 	return c.csv.Error()
 }
 
+// unseen reports whether a cell that starts with r looks as if it didn't: a space
+// of any kind, a control character, a byte-order mark. A tab and a line's end
+// aren't among them, since SafeCell looks for those.
+func unseen(r rune) bool {
+	return !strings.ContainsRune("\t\r\n", r) && (unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r))
+}
+
 var plainNumber = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
 
 // SafeCell is s as the export writes it: with an apostrophe before it
@@ -359,7 +367,7 @@ func SafeCell(s string) string {
 		return safePart(s)
 	}
 	var b strings.Builder
-	if s[0] == '\t' {
+	if strings.HasPrefix(strings.TrimLeftFunc(s, unseen), "\t") {
 		b.WriteByte('\'') // as a cell that starts with a tab always was
 	}
 	for {
@@ -377,7 +385,7 @@ func SafeCell(s string) string {
 // safePart is SafeCell for text with no ';' or tab, or the part before one.
 // Some spreadsheets pass over the spaces before a formula.
 func safePart(s string) string {
-	said := strings.TrimLeft(s, " \u00a0")
+	said := strings.TrimLeftFunc(s, unseen)
 	if said == "" || !strings.ContainsRune("=+-@\r\n", rune(said[0])) || plainNumber.MatchString(said) {
 		return s
 	}

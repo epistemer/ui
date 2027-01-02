@@ -634,7 +634,7 @@ w.WriteHeader(st.Answer(w, r))     // also retargets a rejected results request
   check as the page:
   ```go
   tables.Col(c.Total).Amount(money).CSV(exactTotal), // an integer Amount needs CSV, else Check fails
-  tables.Col(c.Reason).Cell(reason).CSVContext(reasonText), // words in the reader's language (next release, A42)
+  tables.Col(c.Reason).CSVContext(reasonText), // words in the reader's language (next release, A42)
   …
   st := Orders.Bind(r)
   if st.Exporting() {

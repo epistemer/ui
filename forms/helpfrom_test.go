@@ -8,6 +8,11 @@ import (
 
 type address string
 
+type send string
+
+func (s send) URL() string  { return string(s) }
+func (send) Method() string { return "POST" }
+
 func (a address) URL() string { return string(a) }
 
 // What HelpFrom can't be given is told where the form is declared.
@@ -16,7 +21,12 @@ func TestHelpFromRefuses(t *testing.T) {
 		declare func(f *Form, h *Field[string])
 		want    string
 	}{
-		"a nil link":   {func(_ *Form, h *Field[string]) { h.HelpFrom(nil, h.Control()) }, "nil link"},
+		"a nil link":  {func(_ *Form, h *Field[string]) { h.HelpFrom(nil, h.Control()) }, "nil link"},
+		"a POST link": {func(_ *Form, h *Field[string]) { h.HelpFrom(send("/a"), h.Control()) }, "GET route"},
+		"with a field of a row": {func(f *Form, h *Field[string]) {
+			rows := f.List("rows", func(row *Form) *Field[string] { return row.Text("name") })
+			h.HelpFrom(address("/a"), h.Control(), rows.Add().Control())
+		}, "in a list"},
 		"no fields":    {func(_ *Form, h *Field[string]) { h.HelpFrom(address("/a")) }, "no fields"},
 		"a whole form": {func(f *Form, h *Field[string]) { h.HelpFrom(address("/a"), f.Control()) }, "isn't a field"},
 		"a password": {func(f *Form, h *Field[string]) {
@@ -31,7 +41,7 @@ func TestHelpFromRefuses(t *testing.T) {
 		"a row of a list": {func(f *Form, h *Field[string]) {
 			rows := f.List("rows", func(row *Form) *Field[string] {
 				name := row.Text("name")
-				return name.HelpFrom(address("/a"), name.Control())
+				return name.HelpFrom(address("/a"), h.Control())
 			})
 			rows.Add()
 		}, "in a list"},

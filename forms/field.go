@@ -173,12 +173,18 @@ func (h *Field[T]) Help(t i18n.Ter) *Field[T] {
 // script. link is a GET, whose handler binds the same fields and answers with
 // inputs.Help. It changes nothing, and its address has the values in it: so a
 // password and a file are refused. Who may not open link keeps the text that the
-// page opened with, by the gate. It panics with no fields, with one in a
-// list, with a nil link, and after Bind.
+// page opened with, by the gate. It panics with no fields, on or with one in a
+// list, with a nil link or one that isn't a GET, and after Bind.
 func (h *Field[T]) HelpFrom(link interface{ URL() string }, of ...Control) *Field[T] {
 	fd := h.builder("HelpFrom")
 	if link == nil {
 		panic(fmt.Sprintf("forms: HelpFrom on field %q with a nil link", fd.name))
+	}
+	if m, ok := link.(interface{ Method() string }); ok && m.Method() != "" && !strings.EqualFold(m.Method(), "GET") {
+		panic(fmt.Sprintf("forms: HelpFrom on field %q with a %s link: it asks a question and changes nothing, so give it a GET route", fd.name, m.Method()))
+	}
+	if fd.form.inListItem() {
+		panic(fmt.Sprintf("forms: HelpFrom on field %q, which is in a list: its rows are renumbered in the browser", fd.name))
 	}
 	if len(of) == 0 {
 		panic(fmt.Sprintf("forms: HelpFrom on field %q with no fields: name those that the text is worked out from", fd.name))
@@ -187,19 +193,22 @@ func (h *Field[T]) HelpFrom(link interface{ URL() string }, of ...Control) *Fiel
 		switch {
 		case c.fd == nil:
 			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q, which isn't a field", fd.name, c.Path()))
-		case c.fd.kind == KindPassword || c.fd.base.files:
+		case c.fd.unfitForAddress():
 			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q: a password or a file can't be in an address", fd.name, c.fd.name))
 		case c.fd.form.root() != fd.form.root():
 			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q, a field of another form", fd.name, c.fd.name))
-		}
-	}
-	for f := fd.form; f != nil; f = f.parent {
-		if f.item != nil {
-			panic(fmt.Sprintf("forms: HelpFrom on field %q, which is in a list: its rows are renumbered in the browser", fd.name))
+		case c.fd.form.inListItem():
+			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q, which is in a list: its rows are renumbered in the browser", fd.name, c.fd.name))
 		}
 	}
 	fd.helpFrom, fd.helpOf = link, slices.Clone(of)
 	return h
+}
+
+// unfitForAddress reports whether the field's value can't be in a link: a
+// password's, and a file's.
+func (fd *field) unfitForAddress() bool {
+	return fd.base.files || fd.kind == KindPassword || fd.kind == KindFile || fd.kind == KindFiles
 }
 
 // Raw keeps the white space around a Text field's value, for passwords. On

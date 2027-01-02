@@ -364,12 +364,14 @@ func init() {
 		if fd == nil || fd.helpFrom == nil {
 			return nil, nil
 		}
-		names := make([]string, len(fd.helpOf))
-		for i, of := range fd.helpOf {
-			if of.fd.kind == KindPassword { // by a Hint after HelpFrom
-				panic(fmt.Sprintf("forms: HelpFrom on field %q with %q: a password can't be in an address", fd.name, of.fd.name))
+		var names []string
+		for _, of := range fd.helpOf {
+			if of.fd.unfitForAddress() { // by a Hint after HelpFrom
+				panic(fmt.Sprintf("forms: HelpFrom on field %q with %q: a password or a file can't be in an address", fd.name, of.fd.name))
 			}
-			names[i] = of.Path()
+			if name := of.Path(); !slices.Contains(names, name) { // one named twice would be sent twice
+				names = append(names, name)
+			}
 		}
 		return fd.helpFrom, names
 	}

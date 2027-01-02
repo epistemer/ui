@@ -268,7 +268,7 @@
 .ui-logo {
 	block-size: var(--ui-control-height);
 	inline-size: auto;
-	max-inline-size: calc(var(--ui-control-height) * 5);
+	max-inline-size: min(100%, calc(var(--ui-control-height) * 5));
 	flex: none;
 	object-fit: contain;
 

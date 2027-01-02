@@ -96,6 +96,16 @@ func TestSafeCell(t *testing.T) {
 		" =1+1":               "' =1+1",
 		"\u00a0=1":            "'\u00a0=1",
 		"  -12.50":            "  -12.50",
+		" \tfoo":              "' \tfoo",
+		" \t=1":               "' \t'=1",
+		"\f=1+1":              "'\f=1+1",
+		"\v@a":                "'\v@a",
+		"\x00=1":              "'\x00=1",
+		"\u3000=1+1":          "'\u3000=1+1",
+		"\ufeff=1+1":          "'\ufeff=1+1",
+		"\u200b \u202f+a":     "'\u200b \u202f+a",
+		"a;\ufeff=1":          "a;'\ufeff=1",
+		"\ufeffname":          "\ufeffname",
 		"  a=1":               "  a=1",
 		"  ":                  "  ",
 		"a;b=1":               "a;b=1",
@@ -125,6 +135,27 @@ func TestCSVContext(t *testing.T) {
 	}
 	if got := w.Body.String(); !strings.HasSuffix(got, "a@shop.example for Ada\r\n") {
 		t.Errorf("%q", got)
+	}
+}
+
+// CSVContext counts as CSV does wherever a table looks for one.
+func TestCSVContextStandsForCSV(t *testing.T) {
+	words := func(context.Context, order) string { return "words" }
+	priced := func(col tables.Column[order]) error {
+		return tables.New("priced", c.ID, col).Label(i18n.Static("Priced")).Exportable().Check()
+	}
+	amount := tables.Col(c.Total).Amount(func(order) i18n.Ter { return i18n.Static("EGP") })
+	if err := priced(amount); err == nil {
+		t.Error("an integer amount without its text passes")
+	}
+	if err := priced(amount.CSVContext(words)); err != nil {
+		t.Errorf("with CSVContext: %v", err)
+	}
+	if err := priced(amount.CSVContext(words).CSV(nil)); err == nil {
+		t.Error("CSV(nil) left CSVContext's text")
+	}
+	if _, _, err := tables.Col(c.Email).CSVContext(words).Fact(); err == nil || !strings.Contains(err.Error(), "CSV") {
+		t.Errorf("a fact with a file's text: %v", err)
 	}
 }
 

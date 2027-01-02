@@ -95,8 +95,8 @@ gives it the new address.
 | Date | `2006-01-02`; `infinity` or `-infinity` |
 | Time | RFC 3339 with fractions as needed, in the time's own location, as the page shows it |
 | Null | an empty cell |
-| A cell starting `=`, `+`, `-`, `@`, tab, CR or LF, after spaces too (A42) | an apostrophe before it, unless it is a plain number such as `-12.50` |
-| A part after a `;` or a tab inside a cell, starting `=`, `+`, `-`, `@`, CR or LF, after spaces too | an apostrophe before that part (`a;=1` is written `a;'=1`), unless it is a plain number: a spreadsheet whose separator is `;`, or tab-separated text, reads it as a new cell |
+| A cell starting `=`, `+`, `-`, `@`, tab, CR or LF, after spaces and what isn't seen too (A42) | an apostrophe before it, unless it is a plain number such as `-12.50` |
+| A part after a `;` or a tab inside a cell, starting `=`, `+`, `-`, `@`, CR or LF, after the same | an apostrophe before that part (`a;=1` is written `a;'=1`), unless it is a plain number: a spreadsheet whose separator is `;`, or tab-separated text, reads it as a new cell |
 
 # Amendment A22: an export that is an action
 

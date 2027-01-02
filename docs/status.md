@@ -18,7 +18,23 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   fields that were named and no others, since they go into an address; a logo without a picture
   is the name.
 - **Not run here:** the browser's part of `TestHelpFollowsWhatIsTyped`, for want of a browser. CI runs it.
-- **The script's budget:** unchanged, no script was needed.
+- **Found by the first look,** all true and mended, each with a test:
+  - *The browser test typed before htmz had looked at the page,* so the answer that comes too late
+    was never asked for. Seen in CI as two asks where three were due. The test says what was asked
+    now, and not how often alone.
+  - *A field of a list's row could be named,* and the browser would have sent another row's value
+    once the rows were renumbered. The rule was checked for the field that has the help text, and
+    its test had that one alone.
+  - *`SafeCell` passed over two kinds of space,* and others, a form feed and a byte-order mark hide a
+    formula as well. How it got in: I listed the two that I had seen in the report.
+  - *A link that isn't a GET was told when the page was rendered,* and only to who may open it. It is
+    told where the form is declared.
+  - *In a form with `Confirm` each change asked the form's question.* A remote select's search did that
+    before this work. How it got in: `htmx:confirm` comes up from whatever asks inside the form, and
+    the pages with a question had no such field.
+  - Smaller: another field's change asked again; a reset didn't; an empty place was left for who may
+    not open the link; a logo wider than what holds it.
+- **The script's budget:** 36,425 of 36,864 bytes, 119 more than before.
 - **Waiting on epistemer:** the names of A42 to A44, before the release.
 - **Next:** a look by the other model family, then a minor release of the root module.
 
