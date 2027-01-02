@@ -32,6 +32,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Waiting on epistemer:** whether a password field is left alone unless it says that it is the
   reader's own. A form that forgets `off` is filled in until then. That needs a new name, for a
   sign-in form to say it.
+
 ## 2027-01-02: a menu that admins arrange (A38)
 
 - **Landed on a branch,** on top of A37: `nav.Arrange` and its three pages, `ui/nav/saved`, the
