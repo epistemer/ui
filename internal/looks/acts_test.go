@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -84,6 +85,7 @@ func TestActs(t *testing.T) {
 	makers(th, serve)
 	mux.HandleFunc("/seen.js", script(`window.seen = new Set(); const look = () => { for (const s of document.querySelectorAll("nav details")) seen.add(s.querySelector("summary").firstChild.data.trim() + (s.open ? " open" : " closed")); requestAnimationFrame(look); }; look();`))
 	menus(t, th, serve)
+	sent(th, mux, serve)
 	result, at := make(chan string, 1), new(atomic.Value)
 	mux.HandleFunc("POST /result", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -95,7 +97,7 @@ func TestActs(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates", "a menu": "/menu"} {
+	for name, page := range map[string]string{"files": "/", "a picker's add form": "/orders/new", "a date": "/dates", "a menu": "/menu", "two presses": "/sent"} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 			defer cancel()
@@ -163,6 +165,66 @@ func menus(t *testing.T, th *theme.Theme, serve func(string, func(http.ResponseW
 	})
 	serve("GET /menu/waiting", func(w http.ResponseWriter, r *http.Request) error {
 		return layout.NavCounts(w, r, layout.NavCount{To: ui.URL("/menu/toys"), Waiting: 3})
+	})
+}
+
+// sent are pages whose answers take a while, with the count of what reached the
+// server at /sent/count?of=: two presses on a button are one request.
+func sent(th *theme.Theme, mux *http.ServeMux, serve func(string, func(http.ResponseWriter, *http.Request) error)) {
+	const wait = 400 * time.Millisecond
+	var mu sync.Mutex
+	counts := map[string]int{}
+	mux.HandleFunc("GET /sent/count", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		fmt.Fprint(w, counts[r.FormValue("of")])
+	})
+	slow := func(pattern string, answer func(w http.ResponseWriter, r *http.Request) error) {
+		serve(pattern, func(w http.ResponseWriter, r *http.Request) error {
+			mu.Lock()
+			counts[r.Method+" "+r.URL.Path]++
+			mu.Unlock()
+			time.Sleep(wait)
+			return answer(w, r)
+		})
+	}
+	bound := func(name, path string) actions.Bound { return actions.New(say(name)).To(route(path)) }
+	note := func() *forms.Form {
+		f := forms.New()
+		f.Text("note").Label(say("Note"))
+		return f
+	}
+	serve("GET /sent", func(w http.ResponseWriter, r *http.Request) error {
+		return document(th, "Presses", templ.Raw(`<iframe src="/sent/page" width="1200" height="800"></iframe>`)).Render(r.Context(), w)
+	})
+	serve("GET /sent/page", func(w http.ResponseWriter, r *http.Request) error {
+		items := actions.Resolve(r.Context(),
+			bound("Ship", "/sent/ship"), bound("Break", "/sent/break"), bound("Leave", "/sent/leave"),
+			actions.New(say("Reassign")).Dialog().To(ui.URL("/sent/reassign")))
+		return layout.Document(say("Presses")).Head(th.Head()).Render(templ.WithChildren(r.Context(),
+			shell(templ.Join(components.ActionButtons(items), components.Form(bound("Save", "/sent/save"), note())))), w)
+	})
+	slow("POST /sent/ship", func(w http.ResponseWriter, r *http.Request) error {
+		return components.Reply(w, r).Success(say("Shipped")).Else(ui.URL("/sent/page"))
+	})
+	slow("POST /sent/break", func(w http.ResponseWriter, _ *http.Request) error {
+		http.Error(w, "broken", http.StatusInternalServerError)
+		return nil
+	})
+	leave := func(w http.ResponseWriter, r *http.Request) error {
+		return components.Reply(w, r).Go(ui.URL("/sent/after"))
+	}
+	slow("POST /sent/leave", leave)
+	slow("POST /sent/save", leave)
+	slow("GET /sent/after", func(w http.ResponseWriter, r *http.Request) error {
+		return layout.Document(say("After")).Head(th.Head()).Render(templ.WithChildren(r.Context(), shell(templ.Raw(""))), w)
+	})
+	slow("GET /sent/reassign", func(w http.ResponseWriter, r *http.Request) error {
+		body := components.Form(bound("Move", "/sent/reassign"), note())
+		return components.DialogOrPage(w, r, http.StatusOK, say("Reassign"), body, func(int, templ.Component) error { return nil })
+	})
+	slow("POST /sent/reassign", func(w http.ResponseWriter, r *http.Request) error {
+		return components.Reply(w, r).Success(say("Moved")).Else(ui.URL("/sent/page"))
 	})
 }
 
