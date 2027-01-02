@@ -5,7 +5,7 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.13.1** (2026-12-23, A22 to A27), with models v0.8.0,
+Written for **ui v0.16.0** (2027-01-02, up to A37), with models v0.9.0, `nav/v0.1.0`,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
