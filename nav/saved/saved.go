@@ -78,15 +78,14 @@ func (m *Menu) UnmarshalText(b []byte) error {
 	seen := map[string]bool{}
 	var check func([]Line, int) error
 	check = func(lines []Line, depth int) error {
-		if len(lines) > 0 && depth > deepest {
-			return fmt.Errorf("saved: more than %d sections inside each other", deepest)
-		}
 		for _, l := range lines {
 			switch id := l.ID(); {
 			case strings.TrimSpace(id) == "", l.Page != "" && (l.Section != "" || len(l.Lines) > 0 || len(l.Names) > 0):
 				return errors.New("saved: a line is either a page or a section")
 			case seen[id]:
 				return fmt.Errorf("saved: %s is twice in the menu", id)
+			case l.Page == "" && depth == deepest:
+				return fmt.Errorf("saved: more than %d sections inside each other", deepest)
 			case len(seen) == mostLines:
 				return fmt.Errorf("saved: more than %d lines", mostLines)
 			default:

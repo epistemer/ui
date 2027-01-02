@@ -2,6 +2,7 @@ package toys
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"sync/atomic"
 
@@ -54,6 +55,7 @@ type App struct {
 	Settings *Settings
 	Names    *Names
 	Viewer   string
+	PageErr  error // what a page of the menu's own fails with, once half of it is drawn
 }
 
 // New is the shop over db, whose pages guard lets in, in tr's languages.
@@ -73,6 +75,9 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 			return a.Settings.Err
 		}),
 		nav.Page(func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component {
+			if a.PageErr != nil {
+				body = templ.Join(body, templ.ComponentFunc(func(context.Context, io.Writer) error { return a.PageErr }))
+			}
 			return shopPage(a.Nav, look, r, title, body)
 		}))
 

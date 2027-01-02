@@ -904,8 +904,8 @@ h.nav = nav.New(db, table, startingMenu, settings, staffID, nav.Endpoints{
   `actions.Gate` for the two POST routes too.
 - Call `Forget(ctx, id)` where the app erases a person.
 
-**Admins arrange it** (A38): the order, sections of their own in any depth, icons. Give all five
-or none, or `New` panics:
+**Admins arrange it** (A38): the order, sections of their own up to 16 inside each other, icons.
+Give all five or none, or `New` panics:
 
 ```go
 nav.Endpoints{ // beside Bookmark and Visit
@@ -917,6 +917,8 @@ nav.Endpoints{ // beside Bookmark and Visit
 // GET /menu calls h.nav.Show(w, r), GET /menu/edit h.nav.Edit, POST /menu/edit h.nav.Save
 ```
 
+- Let nothing but `Save` change `nav.menu` while the app runs: two admins at once are told of each
+  other there alone.
 - The permission of those routes says who arranges it. Save answers every press in the editor and
   writes only on "Save the menu", so let it through a fresh-sign-in rule only if you want that
   rule on each press.

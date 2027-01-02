@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -576,7 +577,7 @@ func TestASaveThatFails(t *testing.T) {
 	a.press("down:home")
 	form := a.form()
 	form.Set("do", "save")
-	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "<html") {
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "<html") || !s.Settings.Menu.IsZero() {
 		t.Errorf("%d\n%s", w.Code, w.Body)
 	}
 	// Once there is a disk the same press saves it.
@@ -595,20 +596,121 @@ func TestNobodyIsLeftWithoutAMenu(t *testing.T) {
 		nested = fmt.Sprintf(`{"section":"%d","names":{"en":"a"},"lines":[%s]}`, i, nested)
 	}
 	for name, lines := range map[string]string{
-		"a name of spaces":            `{"section":"own-1","names":{"en":"   "}}`,
-		"a key of spaces":             `{"section":"   ","names":{"en":"A"}}`,
-		"900 sections in each other":  nested,
-		"a section with a page's key": `{"section":"home","names":{"en":"A"},"lines":[{"page":"orders.list"}]}`,
+		"a name of spaces":           `{"section":"own-1","names":{"en":"   "}}`,
+		"a key of spaces":            `{"section":"   ","names":{"en":"A"}}`,
+		"900 sections in each other": nested,
 	} {
 		w := s.post(toys.MenuSave(), url.Values{"do": {"save"}, "was": {was}, "menu": {`{"lines":[` + lines + `]}`}})
 		if w.Code != http.StatusBadRequest || !s.Settings.Menu.IsZero() {
 			t.Errorf("%s: %d, and the menu is %+v", name, w.Code, s.Settings.Menu)
 		}
 	}
-	// Were one there all the same, the page is where it can be added again.
-	s.Settings.Menu = saved.Menu{Lines: []saved.Line{{Section: "home", Names: map[string]string{"en": "A"}}}}
+	// A name of spaces that an app's own store gave back is none.
+	s.Settings.Menu = saved.Menu{Lines: []saved.Line{{Section: "own-1", Names: map[string]string{"en": " "}, Lines: []saved.Line{{Page: "home"}}}}}
+	if got := drawn(s.get("/shop/")); !strings.HasPrefix(got, "[own-1]") {
+		t.Errorf("a section with a name of spaces:\n%s", got)
+	}
+}
+
+// A section with a page's key doesn't stand in that page's way: not in what is sent, nor in
+// what was kept before a release brought the page, and not for a page that the app's own menu
+// hasn't got.
+func TestASectionWithAPagesKey(t *testing.T) {
+	menu := saved.Menu{Lines: []saved.Line{
+		{Section: "home", Names: map[string]string{"en": "A"}, Lines: []saved.Line{{Page: "orders.list"}, {Section: "menu.show", Names: map[string]string{"en": "B"}}}},
+		{Section: "own-1", Names: map[string]string{"en": "C"}},
+	}}
+	s := open(t)
+	s.Settings.Menu = menu
 	if got := drawn(s.get("/shop/stock")); !strings.Contains(got, "[New]\n  Home") {
 		t.Errorf("no Home in:\n%s", got)
+	}
+	a := s.edit()
+	if s.Settings.Menu.Lines[0].Section != "home" || s.Settings.Menu.Lines[0].Lines[1].Section != "menu.show" {
+		t.Errorf("opening the editor changed the setting: %+v", s.Settings.Menu)
+	}
+	a.press("open:home")
+	a.press("into:home", "into", "own-1")
+	a.press("page", "page", "menu.show")
+	a.press("open:own-2")
+	a.press("out:own-2")
+	a.press("save")
+	if a.code != http.StatusSeeOther {
+		t.Fatalf("%d\n%s", a.code, a.page)
+	}
+	got := drawn(s.get("/shop/stock"))
+	if got, _, _ = strings.Cut(got, "[New]"); got != "Orders\n[C]\n  Home\nSide menu\n" {
+		t.Errorf("arranged:\n%s", got)
+	}
+
+	// The same as it is sent by hand.
+	s = open(t)
+	text, err := menu.MarshalText()
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := s.edit().form()
+	form.Set("menu", string(text))
+	form.Set("do", "save")
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusSeeOther || s.Settings.Menu.Lines[0].Section != "own-2" || s.Settings.Menu.Lines[0].Lines[1].Section != "own-3" {
+		t.Errorf("%d, saved %+v", w.Code, s.Settings.Menu)
+	}
+}
+
+// Whatever a press is refused for, the page holds a menu that the next one can send.
+func TestTheEditorHoldsAMenuThatItCanRead(t *testing.T) {
+	// A menu with room for a few letters more, a section without a name, and another.
+	full := func() *admin {
+		s := open(t)
+		a := s.edit()
+		a.press("section")
+		m := saved.Menu{Lines: []saved.Line{{Section: "own-1"}, {Section: "own-2", Names: map[string]string{"en": "B"}}}}
+		for i := 3; ; i++ {
+			more := saved.Menu{Lines: append(slices.Clone(m.Lines), saved.Line{Section: fmt.Sprintf("own-%d", i), Names: map[string]string{"en": strings.Repeat("x", 60), "de": strings.Repeat("x", 60)}})}
+			if text, _ := more.MarshalText(); len(text) > 60_000-20 {
+				break
+			}
+			m = more
+		}
+		text, _ := m.MarshalText()
+		m.Lines[1].Names["fr"] = strings.Repeat("y", 60_000-20-len(text))
+		text, err := m.MarshalText()
+		if err != nil || len(text) > 60_000 {
+			t.Fatalf("a menu of %d bytes, %v", len(text), err)
+		}
+		v := a.form()
+		v.Set("menu", string(text))
+		v.Del("names")
+		v.Set("open", "")
+		v.Set("do", "open:own-2")
+		w := s.post(toys.MenuSave(), v)
+		a.code, a.page = w.Code, w.Body.String()
+		return a
+	}
+	for name, typed := range map[string]string{
+		"a good name, and another section has none": strings.Repeat("n", 50),
+		"a name that is too long":                   strings.Repeat("n", 90),
+	} {
+		a := full()
+		a.press("save", "name_en", typed)
+		if a.code != http.StatusUnprocessableEntity || !strings.Contains(a.page, "the menu has no room for that") || !strings.Contains(a.page, typed) {
+			t.Errorf("%s: %d", name, a.code)
+		}
+		a.press("open:own-2", "name_en", "B")
+		if a.code != http.StatusOK {
+			t.Errorf("after %s the next press is %d", name, a.code)
+		}
+	}
+}
+
+// A page that fails to draw is an error, and not the first half of a page.
+func TestAPageThatFails(t *testing.T) {
+	s := open(t)
+	s.PageErr = errors.New("no page")
+	r := httptest.NewRequest("GET", "/shop/menu/edit", nil)
+	w := httptest.NewRecorder()
+	if s.ServeHTTP(w, r); w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "ui-nav-editor") {
+		t.Errorf("%d\n%s", w.Code, w.Body)
 	}
 }
 

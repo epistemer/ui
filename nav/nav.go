@@ -168,7 +168,7 @@ func (n *Nav) Menu(r *http.Request) templ.Component {
 		if err != nil {
 			return err
 		}
-		here, recent := n.here(r), n.cfg.NavRecent()
+		here, recent := n.here(ctx, r), n.cfg.NavRecent()
 		bookmarks, err := n.kept(ctx, mine.Bookmarks, here, len(mine.Bookmarks))
 		if err != nil {
 			return err
@@ -334,8 +334,10 @@ func (n *Nav) look(ctx context.Context, p place) (line, state, error) {
 }
 
 // here is the page that r shows, or "" when its route doesn't answer with one,
-// or refuses r: an error is drawn in the app's frame too.
-func (n *Nav) here(r *http.Request) place {
+// or refuses it: an error is drawn in the app's frame too. The gate is that of
+// what is drawn, as layout asks it: an app that writes an error may have set none
+// on r.
+func (n *Nav) here(ctx context.Context, r *http.Request) place {
 	rt, ok := handlers.From(r.Context())
 	if !ok {
 		return ""
@@ -345,7 +347,7 @@ func (n *Nav) here(r *http.Request) place {
 		v.Set(p.Name, r.PathValue(p.Name))
 	}
 	at, page, ok := pageAt(n.table, rt.Key, v)
-	if !ok || !actions.Allowed(r.Context(), page) {
+	if !ok || !actions.Allowed(ctx, page) {
 		return ""
 	}
 	return at
@@ -380,7 +382,7 @@ func (n *Nav) current(ctx context.Context, r *http.Request, menus ...[]saved.Lin
 // nothing where there is no page to keep, or nobody to keep it.
 func (n *Nav) Star(r *http.Request) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		here, who := n.here(r), n.who(ctx)
+		here, who := n.here(ctx, r), n.who(ctx)
 		if here == "" || who == "" || !actions.Allowed(ctx, n.to.Bookmark) {
 			return nil
 		}

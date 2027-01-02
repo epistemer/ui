@@ -307,6 +307,10 @@ func TestBookmarksFollowTheirPage(t *testing.T) {
 	s.Names.Gone = "8"
 	s.Nav.Later()
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Toy: Oak castle")
+	// Its bookmark can still be taken away, by whoever has the page open.
+	if w := s.post(toys.MenuBookmark(), at("toys.view?id=8", "drop")); w.Code != http.StatusSeeOther || strings.Contains(s.stored(), "id=8") {
+		t.Errorf("a sold toy's taken away: %d\n%s", w.Code, s.stored())
+	}
 	s.Viewer = "omar"
 	want(t, kept(s.get("/shop/")), "")
 }
@@ -420,13 +424,16 @@ func TestARefusedPageIsNotVisited(t *testing.T) {
 	rt := handlers.NewTable(toys.Routes)
 	payouts, _ := rt.ByKey("payouts.list")
 	for granted, asks := range map[bool]bool{true: true, false: false} {
+		// The gate is in what is drawn alone: handlers refuses a request before the
+		// app's middleware could set one on it.
 		r := httptest.NewRequest("GET", "/shop/payouts", nil)
-		ctx := actions.Gate.With(handlers.WithRoute(r.Context(), payouts), handlers.Gate(func(rt handlers.Route) bool { return granted || rt.Key != "payouts.list" }))
+		r = r.WithContext(handlers.WithRoute(r.Context(), payouts))
+		ctx := actions.Gate.With(r.Context(), handlers.Gate(func(rt handlers.Route) bool { return granted || rt.Key != "payouts.list" }))
 		var b strings.Builder
-		if err := s.Nav.Menu(r.WithContext(ctx)).Render(ctx, &b); err != nil {
+		if err := s.Nav.Menu(r).Render(ctx, &b); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.Nav.Star(r.WithContext(ctx)).Render(ctx, &b); err != nil {
+		if err := s.Nav.Star(r).Render(ctx, &b); err != nil {
 			t.Fatal(err)
 		}
 		if got := strings.Contains(b.String(), "data-ui-nav-at"); got != asks || strings.Contains(b.String(), "/menu/bookmark") != asks {
@@ -441,7 +448,7 @@ func TestNamesAreNotKeptWithoutEnd(t *testing.T) {
 	for i := range nav.MostNames + 10 {
 		s.post(toys.MenuVisit(), at(fmt.Sprintf("toys.view?id=%d", 100+i)))
 	}
-	if got := s.Nav.Names(); got > nav.MostNames {
+	if got := s.Nav.Names(); got == 0 || got > nav.MostNames {
 		t.Errorf("%d names are kept", got)
 	}
 }
@@ -457,8 +464,10 @@ func TestTwoBookmarksAtOnce(t *testing.T) {
 			switch w := s.post(toys.MenuBookmark(), at(p), "HX-Request", "true"); w.Code {
 			case http.StatusUnprocessableEntity:
 				full.Add(1)
-			default:
+			case http.StatusOK, http.StatusNoContent:
 				kept.Add(1)
+			default:
+				t.Errorf("%s: %d", p, w.Code)
 			}
 		})
 	}
@@ -623,6 +632,9 @@ func TestNobody(t *testing.T) {
 	}
 }
 
+// pagesKey is a section's label with the key of a page.
+var pagesKey = i18n.Key("orders.list", "Orders")
+
 func TestMistakesStopTheAppAtItsStart(t *testing.T) {
 	db, table, cfg := database(t), handlers.NewTable(toys.Routes), &toys.Settings{}
 	who := func(context.Context) string { return "mona" }
@@ -636,6 +648,7 @@ func TestMistakesStopTheAppAtItsStart(t *testing.T) {
 	}{
 		"a page twice":            {menu(nav.To(toys.Orders()), nav.Section(toys.Sales, nav.To(toys.Orders()))), "orders.list is twice"},
 		"a section twice":         {menu(nav.Section(toys.Sales), nav.Section(toys.Sales)), "shop.menu.sales is twice"},
+		"a page's key":            {menu(nav.Section(pagesKey)), "orders.list is the key of a section"},
 		"a page with a parameter": {menu(nav.To(toys.Toy(7))), "toys.view can't be in a menu"},
 		"a POST":                  {menu(nav.To(toys.MenuVisit())), "menu.visit can't be in a menu"},
 		"no page":                 {menu(nav.To(handlers.Link{})), "no label"},

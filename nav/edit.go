@@ -137,7 +137,7 @@ func (n *Nav) Edit(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if m.IsZero() {
+	if m.Lines = n.apart(m.Lines); m.IsZero() {
 		m.Lines = starting(n.entries)
 	}
 	return n.edit(w, r, editor{menu: m, was: was})
@@ -157,19 +157,26 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || !r.PostForm.Has("menu") {
 		return errMenu
 	}
-	every(e.menu.Lines, func(l saved.Line) {
-		if d, is := n.declared[l.Section]; is && !d.section {
-			err = errMenu // a page's key, so the page could be nowhere
+	e.menu.Lines = n.apart(e.menu.Lines)
+	// again is the page with what was pressed, or as it was sent where the menu has no
+	// room for that: one that can't be read again would stop each press after it.
+	var typed *forms.Form
+	again := func() error {
+		if !fits(e.menu) {
+			e.menu, e.open, e.names, e.err = saved.Menu{}, r.FormValue("open"), typed, errRoom
+			if err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil {
+				return err
+			}
+			e.menu.Lines = n.apart(e.menu.Lines)
 		}
-	})
-	if err != nil {
-		return err
+		return n.edit(w, r, e)
 	}
 	// The name of a section that goes may be as it likes.
 	if (do != "out" || id != e.open) && !n.rename(r, &e) {
-		e.wrong, e.focus = true, "name"
-		return n.edit(w, r, e)
+		typed, e.wrong, e.focus = e.names, true, "name"
+		return again()
 	}
+	typed = e.names
 	opened := func(id string) { e.open, e.find, e.names = id, "", nil }
 	switch do {
 	case "save":
@@ -220,13 +227,27 @@ func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error {
 	case "find", "enter": // Enter in a field
 		e.focus = "find"
 	}
-	if e.err == nil && !fits(e.menu) {
-		e.menu, e.open, e.err = saved.Menu{}, r.FormValue("open"), errRoom
-		if err := e.menu.UnmarshalText([]byte(r.PostForm.Get("menu"))); err != nil { // as it was before the press
-			return err
+	return again()
+}
+
+// apart are lines with no section that has a page's key: it gets one of an admin's own. The
+// editor knows a line by its key alone, so the two would be one to it, and the page could be
+// nowhere. A release can bring a page with the key of a section that an older one declared.
+func (n *Nav) apart(lines []saved.Line) []saved.Line {
+	e := editor{menu: saved.Menu{Lines: lines}}
+	var copied func([]saved.Line) []saved.Line
+	copied = func(lines []saved.Line) []saved.Line {
+		out := slices.Clone(lines)
+		for i, l := range out {
+			if _, is := n.table.ByKey(l.Section); is {
+				out[i].Section = e.section()
+				e.menu.Lines = append(slices.Clip(e.menu.Lines), saved.Line{Section: out[i].Section}) // taken now
+			}
+			out[i].Lines = copied(l.Lines)
 		}
+		return out
 	}
-	return n.edit(w, r, e)
+	return copied(lines)
 }
 
 // fits reports whether a menu is one that can be read again.

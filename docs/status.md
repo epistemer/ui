@@ -21,10 +21,16 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     spaces off a name, so none could come from it, and only a request made by hand could send one.
     The rule stood in the form and not where the menu is read.
   - *A menu had no most,* so one that was nested 1,000 deep would have been drawn on each page with
-    the work of a million. Tests had menus as somebody arranges them.
+    the work of a million. Tests had menus as somebody arranges them. The mend looked at the menu
+    after a press that went well, and not after one that was refused for another reason: the
+    second look found that the page could then hold a menu that no press could send. Every answer
+    of the editor goes the same way now.
   - *A section could have a page's key,* and the page was nowhere then, not even among those that
     can be added. Pages and sections are in one list of what the app declares, and three places
-    looked a line up in it without asking which of the two it found.
+    looked a line up in it without asking which of the two it found. The first mend refused such a
+    menu, for the pages of the app's own menu alone: the second look found that it left all others
+    out, and shut the editor where a menu like that was kept already. The editor gives the section
+    another key now.
   - *A session that ended took the editor off the page,* with all that was arranged: the answer was
     a sign-in page, and htmx put its empty part in the editor's place. ui's own pickers ask for
     `hx-expect`; the editor didn't.
@@ -65,6 +71,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     in the file, and not for what is kept in memory.
   - Smaller ones: the message told how many bookmarks there are and not how many there can be, a
     star where none can be kept, and a visit told for a page that was refused.
+  - In the mends, its second look found that the page shown was held against the request's gate and
+    not against that of what is drawn. An app that writes a refused page's error has set no gate on
+    the request yet, so it would have stopped there. The test gave both.
   - Not taken: a source that fails is still asked once a minute and not with each page, since one
     that is slow to fail would hold up every page.
 - **Next:** the tags, and then what an admin arranges

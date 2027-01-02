@@ -208,7 +208,8 @@ func (m *Menu) UnmarshalText(text []byte) error // refuses what isn't a menu
 
 A menu has 500 lines, 16 sections inside each other and 60,000 bytes at most, since every page
 draws it. A press that would go past that is refused with `errors.ui.nav.room`, and the menu stays
-as it was. So is a section with the key of a page, which would leave that page nowhere.
+as it was. A section whose key is a route's gets one of an admin's own in the editor, so that the
+page with that key has its place; `New` panics where the app declares such a section.
 
 ### An arranged menu and a new release
 

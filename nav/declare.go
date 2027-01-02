@@ -71,6 +71,9 @@ func declared(t *handlers.Table, entries []Entry) map[string]Entry {
 				panic(fmt.Sprintf("nav: %s is twice in the starting menu", id))
 			}
 			all[id] = e
+			if _, page := t.ByKey(id); e.section && page {
+				panic(fmt.Sprintf("nav: %s is the key of a section in the starting menu, and of a page", id))
+			}
 			if e.section {
 				walk(e.entries)
 			} else if rt, ok := t.ByKey(id); !ok || !inMenu(rt) {
