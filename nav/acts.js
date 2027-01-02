@@ -114,7 +114,6 @@ async function act() {
 	want(doc().activeElement === section("Bookmarks").querySelector("summary") || doc().activeElement === section("Bookmarks").querySelector("a"), `the drawer opens at ${doc().activeElement.outerHTML.slice(0, 80)}`);
 	places("ltr");
 	want(doc().documentElement.scrollWidth <= 390, `the page is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
-	for (const b of form().querySelectorAll(".ui-nav-edit-panel button")) want(box(b).right <= box(form()).right, `${text(b)} goes past the editor's edge`);
 
 	frame.width = 1200;
 	await arrange();
@@ -183,6 +182,7 @@ async function arrange() {
 	await press("section");
 	want(doc().activeElement.name === "name_en", `a new section's focus is at ${focus()}`);
 	want(doc().documentElement.scrollWidth <= 390, `the editor is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
+	for (const b of form().querySelectorAll(".ui-nav-edit-panel button")) want(box(b).right <= box(form()).right, `${text(b)} goes past the editor's edge`);
 	doc().activeElement.value = "Every day";
 	frame.width = 1200;
 	await press("open:orders.list");

@@ -1,21 +1,24 @@
-# The side menu: interface (amendment A37)
+# The side menu: interface (amendments A37 and A38)
 
 > **Status: locked by epistemer on 2027-01-02**
-> ([#131](https://github.com/epistemer/ui/issues/131); what an admin arranges is
-> [#132](https://github.com/epistemer/ui/issues/132), the second part).
-> The reasons are in [ADR 0029](adr/0029-a-menu-of-routes.md).
+> ([#131](https://github.com/epistemer/ui/issues/131) is A37; what an admin arranges, §5, is
+> [#132](https://github.com/epistemer/ui/issues/132), A38).
+> The reasons are in [ADR 0029](adr/0029-a-menu-of-routes.md) and
+> [ADR 0030](adr/0030-a-menu-that-admins-arrange.md).
 
 An app's side menu is made of its routes. A route in handlers already has a translated
 label, a permission and typed parameters, so the app says only which pages stand where.
-People bookmark the pages that they use, and see the last ones they opened.
+People bookmark the pages that they use, and see the last ones they opened. Admins arrange
+the menu for everybody, where the app lets them.
 
 ## 1. Modules
 
 | Module | Requires | What |
 |---|---|---|
-| `github.com/epistemer/ui` (root) | unchanged | `NavSectionSpec.Icon`, CSS for a section in a section, `visits.js` |
+| `github.com/epistemer/ui` (root) | unchanged | `NavSectionSpec.Icon`, CSS for a section in a section, `visits.js`, `icons.Named` |
 | `github.com/epistemer/ui/nav` (new, nested, tagged `nav/v…`) | ui, handlers v0.10.0, i18n, models, errors, bbolt | the menu |
-| `github.com/epistemer/ui/nav/navschema` (new, nested, tagged `nav/navschema/v…`) | cfgx | `Group()`, its settings |
+| `…/ui/nav/saved` (a package of `ui/nav`) | the standard library | `Menu`, an arranged menu as a setting keeps it |
+| `github.com/epistemer/ui/nav/navschema` (new, nested, tagged `nav/navschema/v…`) | cfgx, `ui/nav/saved` | `Group()`, its settings |
 
 ui's root still never imports handlers.
 
@@ -50,13 +53,18 @@ func New(db *bolt.DB, t *handlers.Table, starting []Entry, cfg Config,
 	who func(context.Context) string, to Endpoints, opts ...Option) *Nav
 
 type Config interface {
-	NavBookmarks() int // the most bookmarks that one person keeps
-	NavRecent() int    // how many recent pages show; 0 shows none
+	NavMenu() saved.Menu // as an admin arranged it; zero is the one that the app starts with (A38)
+	NavBookmarks() int   // the most bookmarks that one person keeps
+	NavRecent() int      // how many recent pages show; 0 shows none
 }
 
 type Endpoints struct {
 	Bookmark handlers.Link // POST
 	Visit    handlers.Link // POST
+	// Where admins arrange the menu (§5). Left out, nobody does.
+	Show handlers.Link // GET
+	Edit handlers.Link // GET
+	Save handlers.Link // POST
 }
 
 type Option func(*Nav)
@@ -78,7 +86,7 @@ var ErrFull = errors.Key1[int]("errors.ui.nav.full", …) // Conflict
   `""` is a viewer who keeps nothing: they have the app's entries, and no star.
 - **The gate** (`actions.Gate`) decides what is drawn, so it is set for the two POST routes too.
 - **`Menu`** draws, in this order: `ui.nav.bookmarks`, `ui.nav.recent`, a line where either is
-  there, and the app's own entries. A section where the viewer may open nothing isn't drawn.
+  there, the app's entries as they are arranged, and `ui.nav.new` (§5). A section where the viewer may open nothing isn't drawn.
 - **`Star`** is a button named `ui.nav.bookmark`, or `ui.nav.unbookmark` with its star filled.
   It posts through the page's `#ui-action-form`, so it works with the script off.
 
@@ -127,19 +135,96 @@ once the page is open. With the script off there are no recent pages, and bookma
 - `[data-ui-nav-visit]`, `[data-ui-nav-at]` (visual-interface.md §10.2): `visits.js` posts `at` to
   the address on `pageshow`, when htmx brought a page, and on `htmx:historyRestore`. 197 bytes of
   the script's budget.
+- `func Named(name string) (IconSpec, bool)` and `func Names() []string` in `icons` (A38): an icon
+  by its Lucide name, for one that somebody chooses while the app runs. `Names` are today's;
+  `Named` also knows those that Lucide renamed. Only a program that calls `Named` has every icon
+  in it, about 1 MB.
 
-## 5. The settings
+## 5. What an admin arranges (A38)
+
+```go
+func Arrange(write func(context.Context, saved.Menu) error) Option
+func Page(shell func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component) Option
+
+func (n *Nav) Show(w http.ResponseWriter, r *http.Request) error // the menu, to read
+func (n *Nav) Edit(w http.ResponseWriter, r *http.Request) error // the page that arranges it
+func (n *Nav) Save(w http.ResponseWriter, r *http.Request) error // each press in that page
+
+var ErrChanged = errors.Key("errors.ui.nav.changed", …) // Conflict
+var ErrNoName = errors.Key("errors.ui.nav.no_name", …)  // Invalid
+```
+
+Three routes, `Arrange` and `Page`: an app gives all five or none, or `New` panics. Who may
+arrange the menu is the permission of those routes. `write` keeps the menu in the setting that
+`NavMenu` reads, and `Page` is the app's own page around the body that `Show`, `Edit` and `Save`
+answer with.
+
+An admin moves a line up or down, puts it in another section, gives it another icon, takes it out,
+adds a page that the menu doesn't have, and makes sections with a name in each language that the
+app offers. A page's name stays its route's label. The choice has all pages that a menu can hold,
+those that the admin may not open themselves too: each viewer still sees only what the gate admits.
+
+- **Nothing changes for anybody until `Save the menu`.** What is arranged so far is in the page's
+  form. Each other press answers with the page again, which htmx puts in the place of the form,
+  and the focus stays on the button that was pressed. With the script off it is a page load.
+- **Two at once:** a save over a menu that somebody else saved since is `ErrChanged`, 422, with what
+  was arranged still on the page.
+- **Saved as it began,** the menu stays the zero one, so a page of the next release stands where the
+  app puts it. `ui.nav.reset` goes back to that one, after a question.
+
+### What is saved
+
+```go
+package saved
+
+type Menu struct {
+	Lines []Line
+	Out   []string // pages of the app's own menu that were taken out
+}
+
+type Line struct {
+	Page    string            // a route's key, or:
+	Section string            // the key of a label that the app declares, or an admin's own, "own-1"
+	Names   map[string]string // of an admin's own section, by language code
+	Icon    string            // as icons.Named knows it; "" is the app's own
+	Lines   []Line
+}
+
+func (m Menu) IsZero() bool
+func (m Menu) MarshalText() ([]byte, error)     // JSON, and "" for the zero menu
+func (m *Menu) UnmarshalText(text []byte) error // refuses what isn't a menu
+```
+
+### An arranged menu and a new release
+
+- **New:** a page of the app's own menu that an admin has neither placed nor taken out is in a
+  section called `ui.nav.new`, after all others, for everybody who may open it. It stays there
+  until an admin moves it or takes it out.
+- **Gone:** a page that the release doesn't have isn't drawn. The editor shows it with
+  `ui.nav.gone`, so it can be taken out, and it comes back with the page.
+- A section that the app doesn't declare any more keeps its pages, and goes by its key until an
+  admin names it, as one of their own: give a section's label a key that stays.
+- An icon that `Named` doesn't know is the app's own again.
+
+## 6. The settings
 
 `navschema.Group()` is the cfgx group `nav`, pinned with `GoName("Nav")`:
 
 | Key | Default | Range |
 |---|---|---|
+| `nav.menu` | empty: the menu that the app starts with | a `saved.Menu`; `Save` writes it |
 | `nav.bookmarks` | 20 | 1 to 100 |
 | `nav.recent` | 5 | 0 to 20 |
 
-Both are mutable. An app without cfgx gives its own `Config`.
+All are mutable. An app without cfgx gives its own `Config`. With it, `write` is
 
-## 6. Texts
+```go
+nav.Arrange(func(ctx context.Context, m saved.Menu) error {
+	return s.Update(ctx, func(u *settings.Update) error { u.SetNavMenu(m); return nil }, cfgx.By(staffID(ctx)))
+})
+```
+
+## 7. Texts
 
 | Key | English |
 |---|---|
@@ -147,5 +232,40 @@ Both are mutable. An app without cfgx gives its own `Config`.
 | `ui.nav.recent` | Recently visited |
 | `ui.nav.bookmark` | Bookmark this page |
 | `ui.nav.unbookmark` | Remove the bookmark |
+| `ui.nav.new` | New |
 | `ui.nav.record` | %s: %s |
+| `ui.nav.show` | Side menu |
+| `ui.nav.edit` | Arrange the side menu |
+| `ui.nav.starts` | Nobody has changed it: it is the menu that the app starts with. |
+| `ui.nav.edit_note` | Nothing changes for anybody until you save. |
+| `ui.nav.reset` | Back to the first menu |
+| `ui.nav.reset_question` | Go back to the menu that the app starts with? How it is arranged now is lost. |
+| `ui.nav.saved` | The side menu was saved |
+| `ui.nav.new_note` | Pages that came with a new version. Each stays here until you move it or take it out. |
+| `ui.nav.gone` | This version doesn't have it |
+| `ui.nav.up` | Move %s up |
+| `ui.nav.down` | Move %s down |
+| `ui.nav.change` | Change %s |
+| `ui.nav.name` | Name (%s) |
+| `ui.nav.into` | Section |
+| `ui.nav.top` | None: in the menu itself |
+| `ui.nav.move` | Move to the section |
+| `ui.nav.find` | Find an icon |
+| `ui.nav.find_help` | By its English name, such as truck or chart. |
+| `ui.nav.find_button` | Find |
+| `ui.nav.none_found` | No icon has that in its name. |
+| `ui.nav.more_found` | %d more: type more of the name. |
+| `ui.nav.icon` | Take the icon %s |
+| `ui.nav.no_icon` | Take this icon off |
+| `ui.nav.out` | Take it out of the menu |
+| `ui.nav.unwrap` | Remove the section, not its pages |
+| `ui.nav.section` | Add a section |
+| `ui.nav.page` | A page that isn't in the menu |
+| `ui.nav.add` | Add the page |
+| `ui.nav.unnamed` | A section without a name |
+| `ui.nav.save` | Save the menu |
+| `ui.nav.leave` | Leave it as it was |
 | `errors.ui.nav.full` | you have %d bookmarks, the most there can be: remove one first |
+| `errors.ui.nav.changed` | somebody else saved the menu meanwhile: open it again, and arrange theirs |
+| `errors.ui.nav.no_name` | give this section a name, in one language at least |
+| `errors.ui.nav.menu` | that isn't a menu |

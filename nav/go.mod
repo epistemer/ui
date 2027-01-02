@@ -10,7 +10,7 @@ require (
 	github.com/epistemer/handlers v0.10.0
 	github.com/epistemer/i18n v0.7.0
 	github.com/epistemer/models v0.9.0
-	github.com/epistemer/ui v0.16.0
+	github.com/epistemer/ui v0.17.0
 	go.etcd.io/bbolt v1.5.0
 )
 

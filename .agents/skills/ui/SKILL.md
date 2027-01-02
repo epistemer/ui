@@ -5,7 +5,7 @@ description: How to use ui (github.com/epistemer/ui), neozp's UI module for Go a
 
 # Using ui
 
-Written for **ui v0.16.0** (2027-01-02, up to A37), with models v0.9.0, `nav/v0.1.0`,
+Written for **ui v0.17.0** (2027-01-02, up to A38), with models v0.9.0, `nav/v0.2.0`,
 `palette/v0.10.1`, `theme/themeschema` v0.2.0, Go 1.27, templ v0.3.1118,
 htmz/embed v0.1.0. Look at the version in the app's go.mod; if it's newer,
 read the repo's CHANGELOG.md. The source is https://github.com/epistemer/ui.
@@ -22,7 +22,7 @@ docs/export-interface.md A16 and A22 (CSV export), docs/pages-interface.md A17
 (pages without HTML), docs/many-filter-interface.md A24 (a filter on an
 array), docs/facts-interface.md A26 (a record's page),
 docs/filtered-link-interface.md A29 (a link to a filtered table),
-and docs/nav-interface.md A37 (the side menu, `ui/nav`); docs/brief.md,
+and docs/nav-interface.md A37 and A38 (the side menu, `ui/nav`); docs/brief.md,
 docs/forms-design.md and docs/visual-design.md are the designs. Load the
 `errors`, `i18n` and `models` skills too: forms reports errors declarations,
 labels are i18n keys, choices are models' `option.SelectOption`, and tables
@@ -31,7 +31,7 @@ and remote sources take models' generated columns and `List<Type>`. Load
 require it), `cfgx` for `theme/themeschema` and `nav/navschema`, and `htmz` for what theme's
 script loads.
 
-Release tags this skill is written for: `v0.16.0`, `palette/v0.10.1`, `nav/v0.1.0`, `nav/navschema/v0.1.0`, `theme/themeschema/v0.2.0`.
+Release tags this skill is written for: `v0.17.0`, `palette/v0.10.1`, `nav/v0.2.0`, `nav/navschema/v0.2.0`, `theme/themeschema/v0.2.0`.
 
 ## An app writes no HTML
 
@@ -424,6 +424,9 @@ default aria-hidden), `.Attrs(…)`. Decorative by default;
 `icons.Labelled(icon, label)` wraps any component. A variable holding
 icons and other components must be declared `templ.Component`. The set is
 generated (`go generate ./icons`, ADR 0014) from vendored, checked shapes.
+`icons.Named("truck")` and `icons.Names()` (A38) are for an icon that somebody
+chooses at run time, and put every icon in the program: anywhere else call the
+icon's own function.
 `elements.Button()` (`Variant`, `Size`, `Tone`, `Href`, `Submit`,
 `Disabled`, `Label` for icon-only), `Badge`, `Alert`, `Card` (slots
 `CardHeader`, `CardBody`, `CardFooter`), `Avatar`, `Spinner`, `Tooltip`
@@ -864,9 +867,9 @@ p := palette.New(handlers.NewTable(adminroutes.Routes), guard, tr, palette.Endpo
   item.
 
 
-## The side menu (A37; nav/v0.1.0)
+## The side menu (A37, A38; nav/v0.2.0)
 
-The contract is docs/nav-interface.md (ADR 0029). `github.com/epistemer/ui/nav`, a nested
+The contract is docs/nav-interface.md (ADRs 0029 and 0030). `github.com/epistemer/ui/nav`, a nested
 module that requires handlers (v0.10.0), draws an app's navigation from its route table, so an
 app writes no `NavItem` and never works out which entry is current.
 
@@ -900,6 +903,26 @@ h.nav = nav.New(db, table, startingMenu, settings, staffID, nav.Endpoints{
 - A GET writes nothing (neozp D9): ui's script posts the visit once the page is open. Set
   `actions.Gate` for the two POST routes too.
 - Call `Forget(ctx, id)` where the app erases a person.
+
+**Admins arrange it** (A38): the order, sections of their own in any depth, icons. Give all five
+or none, or `New` panics:
+
+```go
+nav.Endpoints{ // beside Bookmark and Visit
+	Show: adminroutes.Menu(), Edit: adminroutes.MenuEdit(), Save: adminroutes.MenuSave(),
+}, nav.Arrange(func(ctx context.Context, m saved.Menu) error { // ui/nav/saved
+	return s.Update(ctx, func(u *settings.Update) error { u.SetNavMenu(m); return nil }, cfgx.By(staffID(ctx)))
+}), nav.Page(h.page) // func(r, title, body) templ.Component: the app's shell
+
+// GET /menu calls h.nav.Show(w, r), GET /menu/edit h.nav.Edit, POST /menu/edit h.nav.Save
+```
+
+- The permission of those routes says who arranges it. Save answers every press in the editor and
+  writes only on "Save the menu", so let it through a fresh-sign-in rule only if you want that
+  rule on each press.
+- `nav.Config` has `NavMenu() saved.Menu`, from `navschema`'s key `nav.menu`; the zero Menu is the
+  app's `startingMenu`. Once one is saved, a page that you add to `startingMenu` is in "New".
+- Keep route keys and the keys of sections' labels as they are: both are in the saved menu.
 
 ## v0.7.0's other parts (A11 §6)
 

@@ -3,6 +3,20 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: a menu that admins arrange (A38)
+
+- **Landed on a branch,** on top of A37: `nav.Arrange` and its three pages, `ui/nav/saved`, the
+  setting `nav.menu`, `icons.Named` ([#132](https://github.com/epistemer/ui/issues/132)). The
+  interface is the one that epistemer locked today.
+- **To tag once this is on main,** all three on its one commit: `v0.17.0`, `nav/v0.2.0` and
+  `nav/navschema/v0.2.0`.
+- **Decided by Claude:** buttons and no dragging; a menu that is saved as it began isn't saved; a
+  page that the admin may not open can be placed; a section that the app declared has its own name.
+- **Looked at in Chrome,** wide and on a phone, left to right and right to left. Seen there and
+  mended: a button stood lower than its field, and one with a long text went past a phone's edge.
+  `TestActs` looks at both the edge and the focus after each press.
+- **Next:** a look by the other model family, and the tags.
+
 ## 2027-01-02: a side menu made of routes (A37)
 
 - **Landed on a branch:** `ui/nav` and `ui/nav/navschema`, `NavSectionSpec.Icon`, a section in a
