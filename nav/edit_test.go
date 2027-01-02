@@ -409,6 +409,28 @@ func TestTheEditorKeepsWhatItsAdminMayNotOpen(t *testing.T) {
 	}
 }
 
+// A save leads to the menu's page, and back to the editor for an admin who may not open that one.
+func TestASaveLeadsWhereItsAdminMayGo(t *testing.T) {
+	s := open(t)
+	for refused, want := range map[string]handlers.Link{"": toys.MenuShow(), "menu.show": toys.MenuEdit()} {
+		s.Settings.Menu, s.Refused = saved.Menu{}, refused
+		a := s.edit()
+		if strings.Contains(a.page, `href="`+toys.MenuShow().URL()+`"`) != (refused == "") {
+			t.Errorf("%q refused: the editor's way back", refused)
+		}
+		a.press("down:home")
+		form := a.form()
+		form.Set("do", "save")
+		w := a.post(toys.MenuSave(), form)
+		if got := w.Header().Get("Location"); w.Code != http.StatusSeeOther || got != want.URL() {
+			t.Errorf("%q refused: a save answers %d and leads to %q", refused, w.Code, got)
+		}
+		if s.Settings.Menu.IsZero() {
+			t.Errorf("%q refused: nothing is saved", refused)
+		}
+	}
+}
+
 func TestTwoAdmins(t *testing.T) {
 	s := open(t)
 	one, two := s.edit(), s.edit()

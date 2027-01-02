@@ -921,7 +921,7 @@ nav.Endpoints{ // beside Bookmark and Visit
   other there alone.
 - The permission of those routes says who arranges it. Save answers every press in the editor and
   writes only on "Save the menu", so let it through a fresh-sign-in rule only if you want that
-  rule on each press.
+  rule on each press. For the save alone, refuse in the func of `Arrange`: Save returns its error.
 - `nav.Config` has `NavMenu() saved.Menu`, from `navschema`'s key `nav.menu`; the zero Menu is the
   app's `startingMenu`. Once one is saved, a page that you add to `startingMenu` is in "New".
 - Keep route keys and the keys of sections' labels as they are: both are in the saved menu.
