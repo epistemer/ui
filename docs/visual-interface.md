@@ -690,7 +690,7 @@ func (f FieldSpec) Attrs(a templ.Attributes) FieldSpec
 |---|---|
 | `KindText` | `<input type="text">`, or the rule's `type` (`email`, `url`, `tel`), with `dir="ltr"` for those three and `dir="auto"` for text *(A8)* |
 | `KindMultiline` | `<textarea dir="auto">` *(A8)*, with a newline before the value so a leading newline survives the parser; three lines at first, then as tall as its text, to half the window *(A33)* |
-| `KindPassword` | `<input type="password">`, never with its value, and a reveal button (§6.3) |
+| `KindPassword` | `<input type="password">`, never with its value, and a reveal button (§6.3). With `autocomplete="new-password"` in a `components.Form` that has `autocomplete="off"`, and where `SameAs` has it typed twice, so that the browser leaves a saved login out *(A41)* |
 | `KindNumber` | `<input type="number">`, with `step="any"` where it takes decimals and without the two small arrows *(A33)* |
 | `KindDate`, `KindDateTime` | `<input type="date">`, `"datetime-local"` |
 | `KindCheckbox` | `<input type="checkbox" value="true">` before its label, `checked` by the server's ticked rule |

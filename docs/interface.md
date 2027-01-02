@@ -594,8 +594,9 @@ Defaults: `Text`, `Parsed` → `KindText`; `Int`, `Float`, `Number` →
 else the formatted value (`nil` for file and upload fields). `Attrs` come
 from the field's rules (`maxlength`, `minlength`, `min`, `max`, `pattern`,
 `accept`, `type`, `data-ui-max-size`), plus `inputmode="numeric"` for an
-integer `KindRemote` field *(A7)* and `step="any"` for a `KindNumber` that takes
-decimals *(A33)*.
+integer `KindRemote` field *(A7)*, `step="any"` for a `KindNumber` that takes
+decimals *(A33)* and `autocomplete="new-password"` for a `KindPassword` that `SameAs`
+has typed twice, on both fields *(A41)*.
 
 - `Remote()` *(amendment A7)* gives a remote field's search link and
   `Labeler`, and `id`: the value formatted, or `""` when the field is
@@ -924,6 +925,7 @@ entry in status.md.
 | A38 | 2027-01-02 | nav-interface.md §3, §5 to §7; visual-interface.md §4 | Admins arrange the side menu: `nav.Arrange`, `nav.Page`, the handlers `Show`, `Edit` and `Save`, the package `ui/nav/saved` and the setting `nav.menu`. What a release brings is in "New". In the root: `icons.Named` and `icons.Names`. `nav.Config` has one more method, `NavMenu`; otherwise additive. [ADR 0030](adr/0030-a-menu-that-admins-arrange.md) |
 | A39 | 2027-01-02 | server-state-interface.md §4.2, §7 | A fix: two presses on an action, a dialog's form, a row's form or a page's form are one request. htmx kept the second until the first was answered, and sent it then. No exported name. Additive |
 | A40 | 2027-01-02 | visual-interface.md §5.1, §10.1, §10.2; w-interface.md §6.3; server-state-interface.md §7 | What somebody pressed shows while it is on its way: a ring on the button, or a bar along the top of the page, after 300 ms ([ADR 0031](adr/0031-what-shows-while-it-waits.md), [#136](https://github.com/epistemer/ui/issues/136)). `Busy` keeps the focus. The script's budget is 37 KB. No exported name. Additive |
+| A41 | 2027-01-02 | §5.10; visual-interface.md §6.1; pages-interface.md §2 | A fix: a form with `autocomplete="off"` says `new-password` on its password fields, and so do both fields of a password that `SameAs` has typed twice, so that no browser puts a saved login in. No exported name. Additive |
 
 **The visual packages.** Their contract is
 [visual-interface.md](visual-interface.md), locked by epistemer on

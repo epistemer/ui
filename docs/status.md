@@ -37,6 +37,40 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **The script's budget:** 37,694 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
 
+## 2027-01-02: a saved login stays out of other people's fields (A41)
+
+- **Landed on a branch,** from `main`.
+- **The fault:** an app's page asks for a service's account and its key. Chrome filled in the
+  reader's own email and password for the app, and the save stored them as the service's. It
+  did so though the form said `autocomplete="off"`. A form for a new member, with a phone and
+  a password typed twice, got the reader's email as the phone and their password in the first field.
+- **How it got in:** the contract of the inputs (D6, 2026-11-22) says of a password field that
+  its value is never written and that a button reveals it. What a browser may write in it is in no
+  design, contract or review. An app that thought of it wrote the one word that the HTML standard has for
+  it, `off`, and browsers have not gone by that for passwords for years.
+- **Why nothing caught it:** the tests read HTML, where `off` looks right. The browser tests
+  start with an empty profile, and nobody has a login saved in one.
+- **What catches it now:** `TestASavedLoginStaysOut` saves a made-up login in a profile of its own and
+  opens four forms. The first two have to be filled in, so that an empty one means something.
+  Run on GitHub with each half of the mend taken out, it failed three times of three, on the form that the half is
+  for; with both it passed three of three.
+- **What Chrome 159 does,** seen with 27 forms: it goes by a password field and the nearest text field
+  before it, whatever they are called; `off` on the form or on each input changes nothing;
+  `new-password` on the password alone keeps both empty. A sign-in form with `new-password` isn't filled
+  in any more, so it can't be the word for every password. A form without a password field got
+  nothing.
+- **Decided by Claude:** no new name. What a form says already, `off` or `SameAs`, is enough to keep the
+  browser out.
+- **Not looked at:** other browsers, and other password managers. `new-password` is the standard's
+  word for it in each. Chrome may still offer to save the key that somebody types.
+- **The other model family read it** and found that `off` given as `templ.KV` or `*string` was on the
+  form and not on its passwords: the mend asked for a `string`, and templ writes three kinds of
+  it. It goes by what templ writes now, and the test has each. A field in `Before` was outside of it
+  too.
+- **Waiting on epistemer:** whether a password field is left alone unless it says that it is the
+  reader's own. A form that forgets `off` is filled in until then. That needs a new name, for a
+  sign-in form to say it.
+
 ## 2027-01-02: two presses are one request (A39)
 
 - **Landed on a branch,** on top of A38.
@@ -81,7 +115,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   test began on a page where nothing had been downloaded. What is held is let go a task later now, and
   not when another page is why.
 - **The script's budget:** 36,675 of 36,864 bytes.
-- **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
+- **Next:** it goes out with `v0.17.0` and `nav/v0.2.0`.
 
 ## 2027-01-02: a menu that admins arrange (A38)
 
