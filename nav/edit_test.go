@@ -885,3 +885,15 @@ func TestArrangingIsAllOrNothing(t *testing.T) {
 		})
 	}
 }
+
+// Two presses are one request: what the first one answers has the menu that the
+// second would be about.
+func TestTheEditorSendsOnce(t *testing.T) {
+	a := open(t).edit()
+	form, _, _ := strings.Cut(formOf.FindString(a.page), ">")
+	for name, want := range map[string]string{"hx-sync": "this:drop", "hx-disinherit": "hx-sync"} {
+		if got := attrs(form)[name]; got != want {
+			t.Errorf("the editor's %s is %q, want %q", name, got, want)
+		}
+	}
+}

@@ -92,7 +92,7 @@ func (s FormSpec) Before(parts ...templ.Component) FormSpec {
 
 // Attrs adds attributes to the <form>, merged as elements.Merge does. The
 // form keeps method, action, enctype and novalidate, and htmx's own ways to
-// say them (hx-post, hx-encoding); in a dialog, hx-target and hx-swap too.
+// say them (hx-post, hx-encoding); in a dialog, hx-target, hx-swap and hx-sync too.
 //
 // autocomplete="off" is for a form that asks for what isn't the reader's own,
 // such as the key of a service or another person's password. The browser then
@@ -128,13 +128,16 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		own["method"] = "get"
 	case "POST":
 		own["method"] = "post"
+		// The submit's alone: a boosted link in the form would inherit it. On a page
+		// too, whose body may be boosted.
+		own["hx-sync"] = once
+		own["hx-disinherit"] = "hx-sync"
 		if dialog {
 			own["hx-post"] = string(it.URL)
 			own["hx-target"] = "#" + actionDialogBodyID
 			own["hx-swap"] = "innerHTML"
-			// They are the submit's alone: a boosted link in the form would
-			// inherit them, and put the page it leads to in the dialog.
-			own["hx-disinherit"] = "hx-target hx-swap"
+			// A link would put the page it leads to in the dialog.
+			own["hx-disinherit"] = "hx-target hx-swap hx-sync"
 		}
 	default:
 		panic(fmt.Sprintf("components: Form submits %q by %s: a form sends GET or POST, so give the change a POST route", it.Label.T(ctx), it.Method))
@@ -167,7 +170,7 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 	wrong.Entries = append(wrong.Entries, unseen(ctx, s.form.Controls(), wrong.Entries)...)
 	owned := formOwned
 	if dialog && it.Method == "POST" {
-		owned = append(slices.Clone(owned), "hx-target", "hx-swap", "hx-disinherit", "data-hx-target", "data-hx-swap", "data-hx-disinherit")
+		owned = append(slices.Clone(owned), "hx-target", "hx-swap", "hx-sync", "hx-disinherit", "data-hx-target", "data-hx-swap", "data-hx-sync", "data-hx-disinherit")
 	}
 	d := formData{
 		attrs:  elements.Merge(own, owned, s.attrs),

@@ -6,7 +6,7 @@
     </svg>
     View
   </a>
-  <a class="ui-button" data-tone="neutral" data-variant="outline" href="/demo/reassign" hx-get="/demo/reassign" hx-push-url="false" hx-swap="innerHTML" hx-target="#ui-action-dialog-body">
+  <a class="ui-button" data-tone="neutral" data-variant="outline" href="/demo/reassign" hx-get="/demo/reassign" hx-push-url="false" hx-swap="innerHTML" hx-sync="this:drop" hx-target="#ui-action-dialog-body">
     Reassign
   </a>
   <span class="ui-tooltip">
@@ -17,7 +17,7 @@
       only a paid order can be refunded
     </span>
   </span>
-  <button class="ui-button" data-tone="danger" data-ui-confirm="Delete this order?" data-variant="outline" form="ui-action-form" formaction="/demo/fail" hx-post="/demo/fail" hx-swap="none" type="submit">
+  <button class="ui-button" data-tone="danger" data-ui-confirm="Delete this order?" data-variant="outline" form="ui-action-form" formaction="/demo/fail" hx-post="/demo/fail" hx-swap="none" hx-sync="this:drop" type="submit">
     Delete
   </button>
 </div>

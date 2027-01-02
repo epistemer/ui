@@ -1,4 +1,4 @@
-<form action="/shop/orders/tag" class="ui-form" method="post" novalidate="">
+<form action="/shop/orders/tag" class="ui-form" hx-disinherit="hx-sync" hx-sync="this:drop" method="post" novalidate="">
   <ui-table class="ui-table" data-ui-selected="%d selected" id="chosen">
     <p class="ui-table-status ui-visually-hidden" id="chosen-status" role="status"></p>
     <div aria-labelledby="chosen-caption" class="ui-table-scroll" role="region" tabindex="0">

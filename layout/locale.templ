@@ -9,7 +9,7 @@ import (
 )
 
 templ localeMenu(set templ.SafeURL, codes []i18n.Locale, current string) {
-	<form class="ui-locale-menu" method="post" action={ set } data-ui-locale-menu>
+	<form class="ui-locale-menu" method="post" action={ set } hx-sync="this:drop" data-ui-locale-menu>
 		<input type="hidden" name="back" value=""/>
 		if len(codes) == 2 {
 			{{ o := other(codes, current) }}

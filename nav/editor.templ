@@ -67,7 +67,7 @@ templ held(rows []row) {
 // gets the page back with the change. With the script, only this part of the
 // page is put in its place, so nothing else moves.
 templ editing(p page) {
-	<form id="ui-nav-editor" class="ui-form" method="post" action={ templ.URL(p.save.URL()) } novalidate hx-post={ p.save.URL() } hx-target="#ui-nav-editor" hx-select="#ui-nav-editor" hx-swap="outerHTML" hx-expect="#ui-nav-editor" hx-push-url="false">
+	<form id="ui-nav-editor" class="ui-form" method="post" action={ templ.URL(p.save.URL()) } novalidate hx-post={ p.save.URL() } hx-target="#ui-nav-editor" hx-select="#ui-nav-editor" hx-swap="outerHTML" hx-expect="#ui-nav-editor" hx-push-url="false" hx-sync="this:drop" hx-disinherit="hx-sync">
 		<!-- Enter in a field presses a form's first submit button. -->
 		<button type="submit" name="do" value="enter" hidden></button>
 		<input type="hidden" name="menu" value={ p.menu }/>

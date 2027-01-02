@@ -48,8 +48,8 @@ func TestActionButtons(t *testing.T) {
 	for _, want := range []string{
 		`<a class="ui-button" data-tone="neutral" data-variant="outline" href="/o/1">`,
 		`class="ui-button" href="/o/1/edit"`,
-		`hx-get="/o/1/reassign" hx-push-url="false" hx-swap="innerHTML" hx-target="#ui-action-dialog-body"`,
-		`form="ui-action-form" formaction="/o/1/archive" formmethod="post" hx-put="/o/1/archive" hx-swap="none"`,
+		`hx-get="/o/1/reassign" hx-push-url="false" hx-swap="innerHTML" hx-sync="this:drop" hx-target="#ui-action-dialog-body"`,
+		`form="ui-action-form" formaction="/o/1/archive" formmethod="post" hx-put="/o/1/archive" hx-swap="none" hx-sync="this:drop"`,
 		`data-tone="danger"`, `data-ui-confirm=`,
 	} {
 		if !strings.Contains(html, want) {
@@ -260,7 +260,7 @@ func TestDialogOrPage(t *testing.T) {
 	// A link in the form goes where it leads, not into the dialog, and one that a
 	// boosted body sends anyway gets the page.
 	w, _ = serve(true, actionDialogBodyID, 200, form)
-	wants(t, w.Body.String(), `hx-disinherit="hx-target hx-swap"`)
+	wants(t, w.Body.String(), `hx-disinherit="hx-target hx-swap hx-sync"`)
 	boosted, r := req(true, actionDialogBodyID)
 	r.Header.Set("HX-Boosted", "true")
 	paged := false

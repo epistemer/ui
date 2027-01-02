@@ -38,6 +38,19 @@ All notable changes to this module. The format follows
 - `nav.Config` has one more method, `NavMenu() saved.Menu`. An app that takes its settings from
   `navschema.Group()` gets it when it generates them again; another returns `saved.Menu{}`.
 
+### Fixed
+
+- **Two presses send one request** (amendment A39). A second press on an action's button or menu
+  entry, or on the Save of a form that htmx sends (a dialog's, a row's, a picker's, one on a page whose
+  body is boosted), was kept until the first one's answer and sent then. It is dropped now
+  (`hx-sync="this:drop"`), also on the star and the editor of `ui/nav`.
+  A dialog's action asks once, so no second answer takes the place of the form that somebody
+  types in. So it is while an answer leads to another page, and for a form that the browser
+  sends itself: a second press waits for that page, for 10 seconds at most. An answer, a failure or
+  an abort frees the button at once. Nothing to declare; tests that compare HTML see
+  the new attribute. **The server's own guard against a request that comes twice stays
+  needed**: a page can be open twice, and a script can be off.
+
 ## [v0.16.0] - 2027-01-02
 
 ### Added
