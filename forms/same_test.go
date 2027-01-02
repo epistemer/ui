@@ -113,3 +113,20 @@ func TestSameAsInList(t *testing.T) {
 		}
 	}
 }
+
+// A password that is typed twice is a new one, in both of its fields, so that
+// no browser puts a saved one in. One typed once is not known to be.
+func TestSameAsIsANewPassword(t *testing.T) {
+	f := forms.New()
+	old := f.Text("old").Hint(forms.KindPassword)
+	pw := f.Text("password")
+	again := f.Text("again").SameAs(pw).Hint(forms.KindPassword)
+	pw.Hint(forms.KindPassword)
+	mail := f.Text("mail")
+	mailAgain := f.Text("mail_again").SameAs(mail)
+	for name, want := range map[*forms.Field[string]]string{old: "", pw: "new-password", again: "new-password", mail: "", mailAgain: ""} {
+		if got := collectAttrs(name.Control())["autocomplete"]; got != want {
+			t.Errorf("%s: autocomplete %q, want %q", name.Control().Path(), got, want)
+		}
+	}
+}

@@ -33,6 +33,7 @@ import (
 	"github.com/epistemer/ui/internal/errlist"
 	"github.com/epistemer/ui/internal/formhook"
 	"github.com/epistemer/ui/internal/links"
+	"github.com/epistemer/ui/internal/nofill"
 )
 
 var fieldID = ui.NewID("field")
@@ -391,6 +392,11 @@ func (f FieldSpec) controlAttrs(ctx context.Context) templ.Attributes {
 		case "file":
 			own["multiple"] = f.c.Kind() == forms.KindFiles || f.c.Kind() == forms.KindUploads
 		case "password":
+			if nofill.Asked(ctx) {
+				// "off" doesn't keep a browser from filling in the login that it
+				// has saved for the site; this does.
+				own["autocomplete"] = "new-password"
+			}
 		default:
 			if v := f.value(); v != "" {
 				own["value"] = v

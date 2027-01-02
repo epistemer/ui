@@ -51,6 +51,7 @@ type field struct {
 	helpOf                   []Control                 // and the fields it is worked out from
 	labeler                  listing.Labeler
 	same                     *field // SameAs's other field
+	repeated                 bool   // another field is SameAs this one
 	stored                   []files.Stored
 	keep                     map[string]bool // posted keep keys after Bind; nil before
 
@@ -289,7 +290,7 @@ func (h *Field[T]) SameAs(other *Field[T]) *Field[T] {
 	case fd.same != nil:
 		panic(fmt.Sprintf("forms: SameAs twice on field %q", fd.name))
 	}
-	fd.same = od
+	fd.same, od.repeated = od, true
 	fd.form.Check(func(context.Context) error {
 		// An inactive field is neither checked nor compared with.
 		memo := map[any]bool{}

@@ -183,8 +183,8 @@ func (c Control) Options() iter.Seq[Choice] {
 
 // Attrs yields the HTML attributes a field's rules imply (maxlength, min,
 // max, pattern, accept, type, data-ui-max-size), inputmode="numeric" for an
-// integer remote field and step="any" for a number field that takes
-// decimals. When two rules give one attribute, the later
+// integer remote field, step="any" for a number field that takes decimals
+// and autocomplete="new-password" for a password that SameAs has typed twice. When two rules give one attribute, the later
 // rule's value wins; attributes come in the order they first appear.
 func (c Control) Attrs() iter.Seq2[string, string] {
 	return func(yield func(string, string) bool) {
@@ -205,6 +205,12 @@ func (c Control) Attrs() iter.Seq2[string, string] {
 		if c.fd.same != nil {
 			names = append(names, "data-ui-same")
 			last["data-ui-same"] = c.fd.same.path()
+		}
+		if c.fd.kind == KindPassword && (c.fd.same != nil || c.fd.repeated) {
+			// Typed twice, so it is a new one: a browser that has saved a login
+			// for the site would else put the old one in.
+			names = append(names, "autocomplete")
+			last["autocomplete"] = "new-password"
 		}
 		for _, st := range c.fd.stages {
 			for _, a := range st.attrs {
