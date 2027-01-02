@@ -3,6 +3,43 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: a side menu made of routes (A37)
+
+- **Landed on a branch:** `ui/nav` and `ui/nav/navschema`, `NavSectionSpec.Icon`, a section in a
+  section, and `visits.js` ([#131](https://github.com/epistemer/ui/issues/131)). epistemer locked
+  the interface today.
+- **To tag once this is on main,** all three on its one commit: `v0.16.0`, `nav/v0.1.0` and
+  `nav/navschema/v0.1.0`. Each `go.mod` already requires the other two's versions.
+- **Decided by epistemer:** a visit is a POST of ui's script, and not written while the menu is
+  drawn: a GET writes nothing, with no exception.
+- **Decided by Claude:** a source that fails is logged and its record goes by its id; a hidden
+  bookmark takes no place of the most that a person keeps; the star says what it asks for, so a
+  press that is sent twice changes nothing; a line between what a person keeps and the app's
+  entries, since without it the first of them looked like one of the recent pages.
+- **Looked at in Chrome,** wide and on a phone, left to right and right to left: `nav`'s `TestActs`
+  goes through it, and `TestShots` writes pictures where `UI_SHOTS` says.
+- **The script's budget:** 36,306 of 36,864 bytes.
+- **The other model family read it** and found three faults that hold a merge, all mended, each
+  with a test that fails without its mend:
+  - *One page could be two bookmarks.* What the address held was kept as it was typed, so
+    `/orders/03` was kept beside `/orders/3`, and its star could never take it away. handlers'
+    `Table.Link` writes a parameter one way, and only the link was taken from it, not the
+    place. Every test typed the address as a builder writes it.
+  - *`Labels` didn't ask the gate about its source,* so who may open a record's page and not the
+    list read the record's name there. `ui/palette` asks; the two weren't compared.
+  - *Names were kept without a most,* and a page whose record isn't there could be bookmarked, so
+    one account could fill the memory within a minute. Limits were thought of for what is kept
+    in the file, and not for what is kept in memory.
+  - Smaller ones: the message told how many bookmarks there are and not how many there can be, a
+    star where none can be kept, and a visit told for a page that was refused.
+  - In the mends, its second look found that the page shown was held against the request's gate and
+    not against that of what is drawn. An app that writes a refused page's error has set no gate on
+    the request yet, so it would have stopped there. The test gave both.
+  - Not taken: a source that fails is still asked once a minute and not with each page, since one
+    that is slow to fail would hold up every page.
+- **Next:** the tags, and then what an admin arranges
+  ([#132](https://github.com/epistemer/ui/issues/132)).
+
 ## 2026-12-28: v0.15.0, after a look at A32 to A36
 
 - **To tag once this is on main:** `v0.15.0`, with A32 to A36. The other model family read

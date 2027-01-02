@@ -176,7 +176,36 @@
 	margin-block-start: var(--ui-space-3);
 }
 
+/* A section in a section (A37): set in from it, along a line, so the depth shows. */
+.ui-nav-section .ui-nav-section {
+	margin-block-start: var(--ui-space-1);
+	margin-inline-start: var(--ui-space-3);
+	padding-inline-start: var(--ui-space-1);
+	border-inline-start: var(--ui-border-width) solid var(--ui-color-border);
+}
+
+/* An entry after a section isn't one of it (A37). */
+.ui-app-nav > .ui-nav-section + .ui-nav-item {
+	margin-block-start: var(--ui-space-3);
+}
+
+/* What the viewer keeps, apart from what the app gives everybody (ui/nav). */
+.ui-app-nav > .ui-separator {
+	margin-block: var(--ui-space-3);
+
+	& + .ui-nav-section {
+		margin-block-start: 0;
+	}
+}
+
+.ui-nav-section-icon {
+	flex-shrink: 0;
+}
+
 .ui-nav-section-label {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-2);
 	margin: 0;
 	padding-inline: var(--ui-space-3);
 	font-size: var(--ui-text-xs);
@@ -415,9 +444,7 @@ details.ui-nav-section {
 }
 
 details.ui-nav-section > summary.ui-nav-section-label {
-	display: flex; /* and so without the browser's own triangle */
-	align-items: center;
-	gap: var(--ui-space-2);
+	/* The label's flex also takes the browser's own triangle away. */
 	padding-block: var(--ui-space-2);
 	border-radius: var(--ui-radius-s);
 	cursor: pointer;
@@ -426,14 +453,14 @@ details.ui-nav-section > summary.ui-nav-section-label {
 		background-color: var(--ui-color-brand-subtle);
 	}
 
-	& > .ui-icon {
+	& > .ui-icon:not(.ui-nav-section-icon) {
 		order: 1;
 		margin-inline-start: auto;
 		transition: rotate var(--ui-duration-s) var(--ui-ease);
 	}
 
 	/* Closed, it points to where a line goes on. */
-	:not([open]) > & > .ui-icon {
+	:not([open]) > & > .ui-icon:not(.ui-nav-section-icon) {
 		rotate: -90deg;
 
 		&:dir(rtl) {
@@ -453,6 +480,11 @@ details.ui-nav-section > summary.ui-nav-section-label {
 	[open] > summary > & {
 		display: none;
 	}
+}
+
+/* The star of a page that the viewer bookmarked (ui/nav) is filled. */
+.ui-nav-kept {
+	fill: currentColor;
 }
 
 /* The locale menu (A11 §6.1). */

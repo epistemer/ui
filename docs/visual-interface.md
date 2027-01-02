@@ -1094,6 +1094,7 @@ func (n NavItemSpec) Attrs(a templ.Attributes) NavItemSpec
 type NavSectionSpec struct{ /* unexported */ }
 
 func NavSection(label i18n.Ter) NavSectionSpec
+func (n NavSectionSpec) Icon(i icons.IconSpec) NavSectionSpec // A37
 func (n NavSectionSpec) Attrs(a templ.Attributes) NavSectionSpec
 
 func ColorSchemeMenu(current ColorScheme) templ.Component
@@ -1144,7 +1145,9 @@ func ColorSchemeMenu(current ColorScheme) templ.Component
   only white space *(A9)*. `Collapsible()` makes it `<details class="ui-nav-section"
   data-ui-collapsible="…">`, with the label's key, or its text where it has none, and
   `<summary class="ui-nav-section-label">` with the label and a chevron. With the page
-  shown it is `open` and has `data-ui-current` *(A36)*.
+  shown it is `open` and has `data-ui-current` *(A36)*. `Icon` draws an icon before the
+  label, with the class `ui-nav-section-icon`; a section can hold sections, each set in
+  from the one around it *(A37)*.
 - **`ColorSchemeMenu(current)`** [V13]: a Menu in the bar labelled
   `ui.layout.scheme.label`, with three items, system, light and dark
   (`ui.layout.scheme.*`), each `role="menuitemradio"` with
@@ -1313,6 +1316,7 @@ the back-forward cache, *not spiked*) and `htmx:afterSwap` it shows or hides eac
 | `[data-ui-nav-toggle]` | the app shell's drawer (§8.2): `aria-expanded`, focus, Esc, outside click, choosing an item, `htmx:afterSwap`, and a media query turning wide (not spiked) |
 | `[data-ui-counts]`, `[data-ui-counts-every]` [A31] | on the navigation: reads the address, puts each number on the `a.ui-nav-item` of its `href`, and reads again when the page is used and they are older than so many milliseconds; a page without it makes the tab forget them; a collapsible section that holds a number gets a mark on its name, seen while it is closed *(A36)* |
 | `details[data-ui-collapsible]` *(A36)* | a press on its `<summary>` is kept in the browser's storage (`ui-sections`) under the attribute's value; each section without `data-ui-current` is put as it was kept while the page is read, and on `htmx:afterSwap`, `htmx:afterSettle`, `htmx:historyRestore` and a `pageshow` from the back-forward cache |
+| `[data-ui-nav-visit]`, `[data-ui-nav-at]` *(A37)* | tells the address that the page named by the second was opened, with a POST of `at`: on `pageshow`, when htmx brought a boosted page, and on `htmx:historyRestore`. Nothing waits for the answer |
 | `.ui-tooltip` | Esc, while a tooltip shows for the focused or hovered trigger, sets `hidden` on its text until the pointer and focus leave, and stops the key, so a dialog or popover around it stays open (not spiked) |
 
 ### 10.3 Confirmation (spiked; the htmx path not run in a browser)
