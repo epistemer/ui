@@ -1203,10 +1203,11 @@ func (p PageHeaderSpec) Attrs(a templ.Attributes) PageHeaderSpec
   class="ui-breadcrumbs" aria-label="ui.layout.page.breadcrumb">` holding
   `<ol>` of `<li class="ui-breadcrumbs-item">` links, the last one
   `aria-current="page"`, with directional separators (`ChevronEnd`,
-  mirrored, hidden from assistive technology); then `<h1
-  class="ui-page-title">`, `<p class="ui-page-description">`, and its
-  children, the actions, in `ui-page-actions`, which renders only when
-  the children write something.
+  mirrored, hidden from assistive technology); then
+  `<div class="ui-page-heading">` holding `<h1 class="ui-page-title">` and
+  `<p class="ui-page-description">`; and its children, the actions, in
+  `ui-page-actions`, which renders only when the children write something.
+  Actions that would leave the title less than 15rem stand under it.
 - One content region, so the actions are children, not a slot (review
   0005 found the draft's `PageActions` slot broke §2.1's own rule).
 

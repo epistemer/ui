@@ -3,6 +3,28 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: a header with many actions, and the bar on a phone
+
+- **Landed on a branch:** the changelog has the two mends. No exported name is new or changed.
+- **The faults, how they got in:**
+  - *A page's title squeezed to nothing beside its actions:* the header was a grid that gave the
+    actions all the width they asked for, and the title the rest. Every story and the measured page
+    had two actions at most, and the title's track may be 0 wide, so nothing ran over an edge.
+  - *The bar's parts over each other on a phone:* A32 let the search shrink to nothing so that the
+    bar holds, and the rest can't shrink. `TestLooks` had a search, one icon and one avatar in the
+    bar, which fit; an app has a language, a help button and an account's name too.
+- **What catches them now:** the measured page has five actions, a language and an account with its
+  name, and `TestLooks` checks that no two parts of the bar share a place, that none is outside of
+  it, and that the title has its 240 px, at four widths and in both directions.
+- **The other model family read it** and found one fault that holds a merge, mended: the first rule
+  made every button with an icon that icon alone, so a menu with a chevron was a chevron without a
+  name. Only the locale menu and a button with an avatar lose their text now. Smaller ones, mended
+  too: the search's input is all over its icon, so a tap opens it without the script. The next look
+  found that the rule for it took in the fields of the search's dialog, which stands inside the search:
+  a field there lost its place and its text once the focus left the dialog. The rule names the
+  search's own input now, and `TestLooks` puts a field in that dialog.
+- **Next:** it goes out with `v0.17.0` and `nav/v0.2.0`, which have A38, A39 and A41 too.
+
 ## 2027-01-02: a saved login stays out of other people's fields (A41)
 
 - **Landed on a branch,** from `main`.

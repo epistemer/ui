@@ -1125,16 +1125,37 @@ button.ui-pagination-end {
 	min-inline-size: 0;
 }
 
-/* On a phone the brand and the menus leave it a few letters' room: closed it is
-   its icon, and with the focus in it, it has the whole bar. */
-@media (width < 40rem) {
-	.ui-palette:not(:focus-within) .ui-input::placeholder {
-		color: transparent;
+/* On a narrow screen the brand and the menus leave it a few letters' room: closed
+   it is its icon, with the input all over it, and with the focus in it, it has the
+   whole bar. */
+@media (width < 48rem) {
+	.ui-app-bar .ui-palette:not(:focus-within) {
+		flex: none;
+		inline-size: var(--ui-control-height);
+
+		& .ui-palette-form > .ui-icon {
+			margin-inline-start: calc((var(--ui-control-height) - 1.25em) / 2 - var(--ui-border-width));
+		}
+
+		& .ui-palette-chip { display: none; }
+
+		/* Its own input alone: the fields of its dialog stand in it too. */
+		& .ui-palette-form > .ui-input {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
+			block-size: 100%;
+			padding: 0;
+			color: transparent;
+
+			&::placeholder { color: transparent; }
+			&::-webkit-search-cancel-button { display: none; }
+		}
 	}
 
 	.ui-app-bar .ui-palette:focus-within {
 		position: absolute;
-		inset-inline: var(--ui-space-4);
+		inset-inline: var(--ui-space-2);
 		z-index: 1;
 	}
 }

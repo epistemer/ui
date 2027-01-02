@@ -27,7 +27,6 @@ import (
 	"github.com/epistemer/ui/icons"
 	"github.com/epistemer/ui/inputs"
 	"github.com/epistemer/ui/internal/toyshop"
-	"github.com/epistemer/ui/layout"
 	"github.com/epistemer/ui/tables"
 )
 
@@ -173,7 +172,7 @@ func pairs(n int) []int {
 func page() templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		ctx = inputs.WithLabelCache(actions.Gate.With(ctx, actions.AllowAll))
-		main := []templ.Component{with(layout.PageHeader(say("Orders")).Description(say("Of the last 30 days.")), "")}
+		main := []templ.Component{header()}
 		for i, p := range pairs(len(parts)) {
 			main = append(main, parts[p].make(ctx, i))
 		}
