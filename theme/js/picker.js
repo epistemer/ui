@@ -19,7 +19,7 @@ const selected = wanted + ", " + wantedStep;
 
 let count = 0;
 
-function open(button, box) {
+function open(button, box, event) {
 	if (button.getAttribute("aria-busy") === "true") return;
 	button.setAttribute("aria-busy", "true");
 	const n = ++count;
@@ -64,7 +64,7 @@ function open(button, box) {
 	dialog.addEventListener("close", gone);
 	x.addEventListener("click", close);
 
-	const load = (path, into) => htmx.ajax("GET", path, { source: into, target: into, swap: "innerHTML show:none ignoreTitle:true", select: selected });
+	const load = (path, into, event) => htmx.ajax("GET", path, { event, source: into, target: into, swap: "innerHTML show:none ignoreTitle:true", select: selected });
 	// show puts the add form or the page in between before the person.
 	const names = new Map([[body, title.textContent]]);
 	const show = (part) => {
@@ -200,11 +200,11 @@ function open(button, box) {
 		close();
 	});
 
-	load(button.dataset.uiPickerAdd, body);
+	load(button.dataset.uiPickerAdd, body, event);
 }
 
 document.addEventListener("click", (e) => {
 	const button = e.target instanceof Element ? e.target.closest("button[data-ui-picker-add]") : null;
 	const box = button?.parentElement.querySelector(":scope > ui-combobox");
-	if (box && globalThis.htmx) open(button, box);
+	if (box && globalThis.htmx) open(button, box, e);
 });

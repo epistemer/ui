@@ -1,4 +1,4 @@
-// A11 §6: avatar fallback, Busy, SameAs, dirty rows, zoom, locale back.
+// A11 §6: avatar fallback, SameAs, dirty rows, zoom, locale back.
 
 import { textsOf } from "./listbox.js";
 import { enlarge } from "./zoom.js";
@@ -12,24 +12,6 @@ const failed = (root) => {
 };
 failed(document);
 document.addEventListener("htmx:load", (e) => failed(e.target));
-
-// Busy: disabled a task later (its value is sent), unless htmz took the
-// submit (hx-disabled-elt); bfcache's pageshow enables it again.
-document.addEventListener("submit", (e) => {
-	const b = e.submitter;
-	if (e.defaultPrevented || !b?.hasAttribute("data-ui-busy")) return;
-	setTimeout(() => {
-		if (e.defaultPrevented) return;
-		b.disabled = true;
-		b.setAttribute("aria-busy", "true");
-	}, 0);
-});
-addEventListener("pageshow", () => {
-	for (const b of document.querySelectorAll('[data-ui-busy][aria-busy="true"]')) {
-		b.disabled = false;
-		b.removeAttribute("aria-busy");
-	}
-});
 
 // SameAs: equal to the field data-ui-same names, checked as either changes.
 const otherOf = (el) => el.form?.elements.namedItem(el.dataset.uiSame);

@@ -602,8 +602,9 @@
 	line-height: 1;
 }
 
-/* A Busy button while its form submits: a ring after its text. */
-.ui-button[data-ui-busy]:is([aria-busy="true"], :disabled)::after {
+/* A button whose press is on its way (loading.js): a ring after its text, or in
+   place of its picture. */
+.ui-button[data-ui-waits]::after {
 	content: "";
 	inline-size: 1em;
 	block-size: 1em;
@@ -611,4 +612,8 @@
 	border-block-start-color: transparent;
 	border-radius: var(--ui-radius-full);
 	animation: ui-spin calc(var(--ui-duration-m) * 4) linear infinite;
+}
+
+.ui-button[data-ui-waits][aria-label] > .ui-icon {
+	display: none;
 }

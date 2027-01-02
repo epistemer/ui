@@ -43,3 +43,42 @@
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+
+/* What somebody pressed is on its way (A40): a bar along the top of the page, which
+   loading.js shows on <html> after a moment. It grows slowly and never claims to be
+   there; when the answer is, it is full at once, and fades. */
+:root::before {
+	content: "";
+	position: fixed;
+	inset-block-start: 0;
+	inset-inline: 0;
+	z-index: 5;
+	block-size: var(--ui-space-1);
+	background-color: var(--ui-color-brand-text);
+	opacity: 0;
+	pointer-events: none;
+	transform-origin: left;
+	transition: opacity var(--ui-duration-m) var(--ui-ease);
+
+	@media (forced-colors: active) {
+		background-color: Highlight;
+	}
+}
+
+:root:dir(rtl)::before {
+	transform-origin: right;
+}
+
+:root[data-ui-loading]::before {
+	opacity: 1;
+	animation: ui-loading 15s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes ui-loading {
+	from { transform: scaleX(0); }
+	to { transform: scaleX(0.9); }
+}

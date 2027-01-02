@@ -15,8 +15,11 @@ var (
 	actionDialogLabel = i18n.Key("ui.components.actions.dialog", "Action")
 )
 
-// A toast's hidden level words are Alert's: the same keys, one translation.
+// The page's status line says what a Spinner does, and a toast's hidden level words
+// are Alert's: the same keys, one translation.
 var (
+	toastLoading = i18n.Key("ui.elements.spinner.loading", "Loading")
+
 	toastInfo    = i18n.Key("ui.elements.alert.info", "Information:")
 	toastSuccess = i18n.Key("ui.elements.alert.success", "Success:")
 	toastWarning = i18n.Key("ui.elements.alert.warning", "Warning:")

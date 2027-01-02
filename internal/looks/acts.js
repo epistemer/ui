@@ -14,6 +14,7 @@ const until = async (found, what) => {
 	}
 	throw new Error(`never: ${what}`);
 };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const near = (a, b) => Math.abs(a - b) <= 1;
 const box = (el) => el.getBoundingClientRect();
 
@@ -416,7 +417,6 @@ async function sentAct() {
 	const frame = document.querySelector("iframe");
 	const doc = () => frame.contentDocument;
 	const find = (s) => doc().querySelector(s);
-	const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 	const count = async (of) => Number(await (await fetch(`/sent/count?of=${encodeURIComponent(of)}`, { cache: "no-store" })).text());
 	const on = (path) => until(() => frame.contentWindow.location.pathname === path && doc().readyState === "complete" && doc().documentElement.hasAttribute("data-ui-ready"), `the page ${path}`);
 	const fresh = async () => {
@@ -509,9 +509,112 @@ async function sentAct() {
 	want((await count("POST /sent/save")) === 2, `a page's form, sent again: ${await count("POST /sent/save")} in all, want 2`);
 }
 
+// What somebody presses is on its way: after a moment it shows, in one place, until
+// the answer is there.
+async function waitAct() {
+	const frame = document.querySelector("iframe");
+	const doc = () => frame.contentDocument, root = () => doc().documentElement;
+	const find = (s) => doc().querySelector(s);
+	const count = async (of) => Number(await (await fetch(`/wait/count?of=${encodeURIComponent(of)}`, { cache: "no-store" })).text());
+	const on = (path) => until(() => frame.contentWindow.location.pathname === path && doc().readyState === "complete" && root().hasAttribute("data-ui-ready"), `the page ${path}`);
+	const bar = () => frame.contentWindow.getComputedStyle(root(), "::before");
+	const ringed = (b) => frame.contentWindow.getComputedStyle(b, "::after").animationName === "ui-spin";
+	const signs = () => [root().hasAttribute("data-ui-loading") && "bar", ...[...doc().querySelectorAll(".ui-button")].filter(ringed).map((b) => b.textContent.trim())].filter(Boolean).join(", ");
+	// shows presses, and wants nothing at first and then this one sign.
+	const shows = async (what, sign, press) => {
+		const before = performance.now();
+		press();
+		await pause(100);
+		const soon = signs();
+		want(!soon || performance.now() - before > 290, `${what}: ${soon} at once`);
+		await until(signs, `${what} shows`);
+		want(signs() === sign, `${what} shows ${signs()}, want ${sign}`);
+	};
+	const gone = (what) => until(() => !signs(), `${what}: its sign goes`);
+	await on("/wait/page");
+
+	// A page that htmx brings, and back from it.
+	await shows("a page", "bar", () => find('a[href="/wait/after"]').click());
+	await pause(300);
+	want(Number(bar().opacity) > 0.9 && parseFloat(bar().blockSize) > 1 && bar().animationName === "ui-loading", `the bar is ${bar().blockSize} high, with an opacity of ${bar().opacity} and ${bar().animationName}`);
+	const from = (dir) => {
+		root().dir = dir;
+		return parseFloat(bar().transformOrigin);
+	};
+	want(from("rtl") > 1000 && from("ltr") === 0, `the bar grows from ${from("rtl")} right to left, and from ${from("ltr")}`);
+	await until(() => find("#ui-loading").textContent === "Loading", "the page says that it is loading");
+	await on("/wait/after");
+	await gone("a page");
+	want(find("#ui-loading").textContent === "", "a page that is there still says that it is loading");
+	await shows("back", "bar", () => frame.contentWindow.history.back());
+	await on("/wait/page");
+	await gone("back");
+
+	// A dialog, from a button that keeps the focus and from a menu, and its form.
+	const open = find('.ui-action-buttons a[href="/wait/reassign"]');
+	open.focus();
+	await shows("a dialog's button", "Reassign", () => open.click());
+	want(doc().activeElement === open && open.getAttribute("aria-busy") === "true", "the button that waits has lost the focus, or isn't busy");
+	const move = await until(() => find('#ui-action-dialog[open] .ui-form [type="submit"]'), "the dialog opens");
+	await gone("a dialog's button");
+	want(!open.hasAttribute("aria-busy"), "the button is still busy");
+	await shows("a dialog's form", "Move", () => move.click());
+	await until(() => !find("#ui-action-dialog").open, "the dialog closes");
+	await gone("a dialog's form");
+	await shows("a menu's dialog", "bar", () => find('ui-menu a[href="/wait/reassign"]').click());
+	await until(() => find("#ui-action-dialog[open] .ui-form"), "the menu's dialog opens");
+	await gone("a menu's dialog");
+	find("#ui-action-dialog").close();
+
+	// An action, and one that fails.
+	await shows("an action", "Ship", () => find('[formaction="/wait/ship"]').click());
+	await gone("an action");
+	await shows("an action that fails", "Break", () => find('[formaction="/wait/break"]').click());
+	await gone("an action that fails");
+	await until(() => find("ui-toast[data-ui-failed]"), "the page says that it failed");
+
+	// A table dims, and has no second sign.
+	const seen = new Set();
+	const results = () => find(".ui-table-results").getAttribute("aria-busy");
+	find(".ui-table-results th a").click();
+	while (results()) {
+		seen.add(signs());
+		await pause(20);
+	}
+	want([...seen].join() === "", `a table that loads shows ${[...seen]}`);
+
+	// An export's answer is a file, and the page stays.
+	await shows("an export", "Export", () => find(".ui-table-export .ui-button").click());
+	while (!(await count("GET /wait/file"))) await pause(20);
+	await pause(500);
+	want(!signs(), `the page shows ${signs()} for an export's file`);
+
+	// An action that leads to another page waits until that one is there.
+	await shows("an action that leads on", "Leave", () => find('[formaction="/wait/leave"]').click());
+	const pages = await count("GET /wait/after");
+	while ((await count("GET /wait/after")) === pages) await pause(20);
+	await pause(200);
+	want(signs() === "Leave", `while the next page is on its way: ${signs() || "nothing"}, want Leave`);
+	await on("/wait/after");
+	want(!signs(), `the next page shows ${signs()}`);
+
+	// Pages that the browser loads itself.
+	const load = async () => {
+		frame.contentWindow.location.assign("/wait/plain");
+		await on("/wait/plain");
+	};
+	await load();
+	await shows("a page that the browser loads", "bar", () => find('a[href="/wait/after"]').click());
+	await on("/wait/after");
+	await load();
+	await shows("a page's form", "Save", () => find('.ui-app-main .ui-form [type="submit"]').click());
+	await on("/wait/after");
+	want(!frame.contentWindow.refused.length, `the CSP refused ${frame.contentWindow.refused}`);
+}
+
 // Only the page that the test opened has a result: one that it was led away to
 // has none, so that is a failure too.
-const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct, "/menu": menuAct, "/sent": sentAct }[location.pathname];
+const act = { "/": filesAct, "/orders/new": pickerAct, "/dates": dateAct, "/menu": menuAct, "/sent": sentAct, "/wait": waitAct }[location.pathname];
 if (act)
 	act()
 		.then(() => want(!window.refused.length, `the page's CSP refused ${window.refused}`))

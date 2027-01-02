@@ -8,6 +8,8 @@ import (
 
 templ toastRegion() {
 	<ui-toasts id="ui-toasts" class="ui-toasts" popover="manual" aria-live="polite"></ui-toasts>
+	// Says that something is on its way, once it takes long (loading.js).
+	<p id="ui-loading" class="ui-visually-hidden" role="status" data-ui-text={ toastLoading.T(ctx) }></p>
 	<template id="ui-failed">
 		@Toast(toastFailed).Tone(elements.Danger).Attrs(templ.Attributes{"data-ui-failed": true})
 	</template>

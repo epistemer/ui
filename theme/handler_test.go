@@ -87,7 +87,7 @@ func TestServedScriptsLoseOnlyComments(t *testing.T) {
 }
 
 func TestScriptBudget(t *testing.T) {
-	const budget = 36 * 1024 // neozp D12 (R2), 2026-11-30
+	const budget = 37 * 1024 // neozp D12 (R2), 2026-11-30, and 1 KB more for the bar (A40), 2027-01-02
 	bundle, err := defaultBundle()
 	if err != nil {
 		t.Fatal(err)
