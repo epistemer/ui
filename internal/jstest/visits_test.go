@@ -12,8 +12,9 @@ import (
 const visits = `
 globalThis.window = globalThis;
 globalThis.URLSearchParams = class { constructor(o) { this.o = o; } toString() { return Object.entries(this.o).map((kv) => kv.join("=")).join("&"); } };
-let heard = {}, sent = [], page, off = false;
-globalThis.fetch = (to, how) => {
+let heard = {}, sent = [], page, off = false, how;
+globalThis.fetch = (to, asked) => {
+	how = asked;
 	sent.push([how.method, to, String(how.body)].join(" "));
 	return off ? Promise.reject(new TypeError("no answer")) : Promise.resolve({});
 };
@@ -44,6 +45,8 @@ func TestAPageTellsThatItWasOpened(t *testing.T) {
 		"back to one that was kept":  {`open("orders.list"); fire("window:pageshow", { persisted: true })`, orders + ", " + orders},
 		"a page without a menu":      {`open(null)`, ""},
 		"with no answer":             {`off = true; open("orders.list")`, orders},
+		// It goes on when the page is left at once, and follows nobody to a sign-in page.
+		"as it is left": {`open("orders.list"); sent = [how.keepalive, how.redirect]`, "true, manual"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			vm := goja.New()

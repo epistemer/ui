@@ -56,7 +56,7 @@ func New(db *bolt.DB, tr *i18n.Translator, guard handlers.Guard) (*App, error) {
 	}
 	a := &App{Settings: &Settings{Bookmarks: 20, Recent: 5}, Names: &Names{}, Viewer: "mona"}
 	a.Nav = nav.New(db, handlers.NewTable(Routes), Menu, a.Settings, func(context.Context) string { return a.Viewer },
-		nav.Endpoints{Bookmark: MenuBookmark(), Visit: MenuVisit()}, nav.Labels(Toys(), a.Names))
+		nav.Endpoints{Bookmark: MenuBookmark(), Visit: MenuVisit()}, nav.Labels(Toys(), a.Names), nav.Labels(Payouts(), a.Names))
 
 	flash := middleware.NewFlash(middleware.FlashInsecure())
 	mux := http.NewServeMux()

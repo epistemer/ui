@@ -895,8 +895,8 @@ h.nav = nav.New(db, table, startingMenu, settings, staffID, nav.Endpoints{
 - `New` panics on a page that is there twice, takes a parameter, isn't a GET page or has no
   `//h:search`, with its key. Construct it in a test.
 - What is kept is a route's key and parameters, never a name. Without `nav.Labels` for the source
-  in `//h:param id from toys.list`, a record's page is "Toy: 7". One whose record is gone isn't
-  drawn; a refused one is hidden and comes back.
+  in `//h:param id from toys.list`, and for who may not open that source, a record's page is
+  "Toy: 7". One whose record is gone isn't drawn; a refused one is hidden and comes back.
 - A GET writes nothing (neozp D9): ui's script posts the visit once the page is open. Set
   `actions.Gate` for the two POST routes too.
 - Call `Forget(ctx, id)` where the app erases a person.

@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/epistemer/handlers"
@@ -18,6 +20,7 @@ import (
 	"github.com/epistemer/i18n/i18ntest"
 	bolt "go.etcd.io/bbolt"
 
+	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/internal/testtext"
 	"github.com/epistemer/ui/nav"
 	"github.com/epistemer/ui/nav/internal/toys"
@@ -287,7 +290,7 @@ func TestBookmarksFollowTheirPage(t *testing.T) {
 	s.bookmark("toys.view?id=7", "toys.view?id=8", "orders.view?id=3", "toys.edit?id=8")
 	all := "[Bookmarks]\n  Toy: Oak castle\n  Toy: Bear\n  Order: 3\n  Change a toy: Bear"
 	want(t, kept(s.get("/shop/")), all)
-	for _, no := range []string{"", "nothing", "toys.view", "toys.view?id=x", "toys.view?id=7&b=1", "toys.view?nr=7", "menu.visit", "https://example.com", "toys.view?id=%zz"} {
+	for _, no := range []string{"", "nothing", "toys.view", "toys.view?id=x", "toys.view?id=7&b=1", "toys.view?nr=7", "toys.view?id=99", "menu.visit", "https://example.com", "toys.view?id=%zz"} {
 		for _, to := range []handlers.Link{toys.MenuBookmark(), toys.MenuVisit()} {
 			if w := s.post(to, at(no)); w.Code != http.StatusNotFound {
 				t.Errorf("%s of %q: %d, want 404", to, no, w.Code)
@@ -300,6 +303,7 @@ func TestBookmarksFollowTheirPage(t *testing.T) {
 	s = open(t)
 	s.bookmark("toys.view?id=7", "toys.view?id=8")
 	s.Names.Gone = "8"
+	s.Nav.Later()
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Toy: Oak castle")
 	s.Viewer = "omar"
 	want(t, kept(s.get("/shop/")), "")
@@ -310,7 +314,7 @@ func TestAFullListOfBookmarks(t *testing.T) {
 	s.Settings.Bookmarks = 2
 	s.bookmark("toys.list", "payouts.list")
 	w := s.post(toys.MenuBookmark(), at("stock.list"), "HX-Request", "true")
-	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "you have 2 bookmarks, the most there can be") {
+	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "you can have 2 bookmarks at most") {
 		t.Errorf("a third: %d %s", w.Code, w.Body)
 	}
 	// With the script off, the page that it came from says so.
@@ -318,7 +322,7 @@ func TestAFullListOfBookmarks(t *testing.T) {
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/shop/stock" {
 		t.Fatalf("a third: %d to %q", w.Code, w.Header().Get("Location"))
 	}
-	if page := s.get("/shop/stock", "Cookie", strings.Split(w.Header().Get("Set-Cookie"), ";")[0]); !strings.Contains(page, "you have 2 bookmarks") {
+	if page := s.get("/shop/stock", "Cookie", strings.Split(w.Header().Get("Set-Cookie"), ";")[0]); !strings.Contains(page, "you can have 2 bookmarks at most") {
 		t.Error("the page doesn't say why")
 	}
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Toys\n  Payouts")
@@ -330,12 +334,136 @@ func TestAFullListOfBookmarks(t *testing.T) {
 	if w := s.post(toys.MenuBookmark(), at("staff.list"), "HX-Request", "true"); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("one more: %d", w.Code)
 	}
-	// Taking one away works also when there are too many.
+	// Taking one away works also when there are too many, and one more is told the
+	// most there can be now.
 	s.Settings.Bookmarks = 1
+	if w := s.post(toys.MenuBookmark(), at("staff.list"), "HX-Request", "true"); !strings.Contains(w.Body.String(), "you can have 1 bookmarks at most") {
+		t.Errorf("one more than one: %d %s", w.Code, w.Body)
+	}
 	if w := s.post(toys.MenuBookmark(), at("toys.list", "drop")); w.Code != http.StatusSeeOther {
 		t.Errorf("one taken away: %d", w.Code)
 	}
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Stock")
+	// Where there are none at all, no star is there, but for one to take away.
+	s.Settings.Bookmarks = 0
+	for path, stars := range map[string]bool{"/shop/staff": false, "/shop/stock": true} {
+		if got := strings.Contains(s.get(path), "/shop/menu/bookmark"); got != stars {
+			t.Errorf("a star on %s: %v", path, got)
+		}
+	}
+}
+
+// One page is one bookmark, however its address was typed or sent.
+func TestOnePageIsOneBookmark(t *testing.T) {
+	s := open(t)
+	s.bookmark("orders.view?id=03", "orders.view?id=%2B3", "orders.view?id=3", "orders.view?id=3&", "orders.view?&id=%33",
+		"toys.list?", "toys.list?&&", "toys.list", "cards.view?word=a%2Fb+%3F&id=1", "cards.view?id=01&word=a/b%20%3F",
+		"files.view?path=a%2Fb.pdf", "files.view?path=a/b.pdf")
+	s.visit("stock.list?&", "stock.list")
+	want(t, kept(s.get("/shop/")), `
+[Bookmarks]
+  Order: 3
+  Toys
+  Card: 1, a/b ?
+  File: a/b.pdf
+[Recently visited]
+  Stock`)
+	if got := s.stored(); !strings.Contains(got, `["orders.view?id=3","toys.list","cards.view?id=1\u0026word=a%2Fb+%3F","files.view?path=a%2Fb.pdf"]`) {
+		t.Errorf("kept:\n%s", got)
+	}
+	// Each of them is the page shown, and its star takes it away.
+	for path, name := range map[string]string{"/shop/orders/03": "Order: 3", "/shop/cards/1/a%2Fb%20%3F": "Card: 1, a/b ?", "/shop/files/a/b.pdf": "File: a/b.pdf"} {
+		page := s.get(path)
+		if !strings.Contains(kept(page), name+" *") || !strings.Contains(page, `aria-label="Remove the bookmark"`) {
+			t.Errorf("%s:\n%s", path, kept(page))
+		}
+	}
+	if w := s.post(toys.MenuBookmark(), at("orders.view?id=003", "drop")); w.Code != http.StatusSeeOther {
+		t.Errorf("taken away: %d", w.Code)
+	}
+	want(t, kept(s.get("/shop/staff")), "[Bookmarks]\n  Toys\n  Card: 1, a/b ?\n  File: a/b.pdf\n[Recently visited]\n  Stock")
+
+	// Nobody fills the file with an address.
+	long := "cards.view?id=1&word=" + strings.Repeat("a", nav.LongestPlace)
+	for _, to := range []handlers.Link{toys.MenuBookmark(), toys.MenuVisit()} {
+		if w := s.post(to, at(long)); w.Code != http.StatusNotFound {
+			t.Errorf("%s of a long one: %d", to, w.Code)
+		}
+	}
+	if page := s.get("/shop/cards/1/" + strings.Repeat("a", nav.LongestPlace)); strings.Contains(page, "data-ui-nav-at") || strings.Contains(page, "/menu/bookmark") {
+		t.Error("a page with a long address asks to be kept")
+	}
+}
+
+// Who may open a record's page and not the list that it is chosen from isn't
+// told its name, nor whether there is one.
+func TestARefusedSourceNamesNothing(t *testing.T) {
+	s := open(t)
+	s.bookmark("payslips.view?id=7")
+	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Payslip: Oak castle")
+	s.guard.Granted = nil
+	s.Viewer = "omar"
+	before := s.Names.Asked.Load()
+	s.bookmark("payslips.view?id=7", "payslips.view?id=99")
+	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Payslip: 7\n  Payslip: 99")
+	if got := s.Names.Asked.Load(); got != before {
+		t.Errorf("asked for a name %d times", got-before)
+	}
+}
+
+// An error is drawn in the app's frame, and the page that it is instead of
+// isn't told of, nor offered to keep.
+func TestARefusedPageIsNotVisited(t *testing.T) {
+	s := open(t)
+	rt := handlers.NewTable(toys.Routes)
+	payouts, _ := rt.ByKey("payouts.list")
+	for granted, asks := range map[bool]bool{true: true, false: false} {
+		r := httptest.NewRequest("GET", "/shop/payouts", nil)
+		ctx := actions.Gate.With(handlers.WithRoute(r.Context(), payouts), handlers.Gate(func(rt handlers.Route) bool { return granted || rt.Key != "payouts.list" }))
+		var b strings.Builder
+		if err := s.Nav.Menu(r.WithContext(ctx)).Render(ctx, &b); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Nav.Star(r.WithContext(ctx)).Render(ctx, &b); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(b.String(), "data-ui-nav-at"); got != asks || strings.Contains(b.String(), "/menu/bookmark") != asks {
+			t.Errorf("granted %v:\n%s", granted, &b)
+		}
+	}
+}
+
+// Many requests for records that there are fill no memory.
+func TestNamesAreNotKeptWithoutEnd(t *testing.T) {
+	s := open(t)
+	for i := range nav.MostNames + 10 {
+		s.post(toys.MenuVisit(), at(fmt.Sprintf("toys.view?id=%d", 100+i)))
+	}
+	if got := s.Nav.Names(); got > nav.MostNames {
+		t.Errorf("%d names are kept", got)
+	}
+}
+
+// Two at once for the last place: one has it.
+func TestTwoBookmarksAtOnce(t *testing.T) {
+	s := open(t)
+	s.Settings.Bookmarks = 3
+	var all sync.WaitGroup
+	var kept, full atomic.Int64
+	for _, p := range []string{"toys.list", "stock.list", "staff.list", "orders.list", "returns.list", "toys.view?id=7", "toys.view?id=8", "carriers.list"} {
+		all.Go(func() {
+			switch w := s.post(toys.MenuBookmark(), at(p), "HX-Request", "true"); w.Code {
+			case http.StatusUnprocessableEntity:
+				full.Add(1)
+			default:
+				kept.Add(1)
+			}
+		})
+	}
+	all.Wait()
+	if kept.Load() != 3 || full.Load() != 5 {
+		t.Errorf("%d kept and %d refused, want 3 and 5", kept.Load(), full.Load())
+	}
 }
 
 func TestRecentPages(t *testing.T) {
@@ -378,15 +506,33 @@ func (s *shop) stored() string {
 // says to the script what to tell.
 func TestAGETWritesNothing(t *testing.T) {
 	s := open(t)
-	page := ""
-	for range 2 {
+	page, all := "", strings.NewReplacer("{id}", "7", "{word}", "a", "{path...}", "a.pdf")
+	for _, before := range []func(){
+		func() {},
+		// Nor is what is kept mended: one that is refused, and one that is gone.
+		func() {
+			s.bookmark("payouts.list", "toys.view?id=8", "stock.list")
+			s.visit("toys.view?id=8", "payouts.list", "orders.list")
+			s.guard.Granted, s.Names.Gone = nil, "8"
+			s.Nav.Later()
+		},
+	} {
+		before()
+		was := s.stored()
 		for _, rt := range toys.Routes {
-			if rt.Method == http.MethodGet {
-				page = s.get(strings.ReplaceAll(rt.Prefix+rt.Pattern, "{id}", "7"))
+			if rt.Method != http.MethodGet || rt.Key == "payouts.list" {
+				continue
+			}
+			path := all.Replace(rt.Prefix + rt.Pattern)
+			page = s.get(path)
+			s.get(path, "HX-Request", "true", "HX-Boosted", "true")
+			w := httptest.NewRecorder()
+			if s.ServeHTTP(w, httptest.NewRequest("HEAD", path, nil)); w.Code != http.StatusOK {
+				t.Errorf("HEAD %s: %d", path, w.Code)
 			}
 		}
-		if got := s.stored(); got != "" {
-			t.Fatalf("GETs wrote:\n%s", got)
+		if got := s.stored(); got != was {
+			t.Fatalf("GETs wrote:\n%s\nover\n%s", got, was)
 		}
 	}
 	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="staff.list">`) {
@@ -396,7 +542,7 @@ func TestAGETWritesNothing(t *testing.T) {
 	for _, to := range []handlers.Link{toys.MenuBookmark(), toys.MenuVisit()} {
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, httptest.NewRequest("GET", to.URL()+"?at=toys.list", nil))
-		if w.Code < 400 || s.stored() != "" {
+		if was := s.stored(); w.Code < 400 || strings.Contains(was, "toys.list") {
 			t.Errorf("GET %s: %d", to, w.Code)
 		}
 	}
@@ -440,11 +586,17 @@ func TestForget(t *testing.T) {
 	s.bookmark("toys.view?id=7")
 	s.Viewer = "omar"
 	s.bookmark("stock.list")
+	if got := s.Nav.Names(); got != 1 {
+		t.Errorf("%d names, want mona's", got)
+	}
 	if err := s.Nav.Forget(t.Context(), "mona"); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.stored(); strings.Contains(got, "mona") || !strings.Contains(got, "omar") {
 		t.Errorf("kept:\n%s", got)
+	}
+	if got := s.Nav.Names(); got != 0 {
+		t.Errorf("%d names are left", got)
 	}
 }
 

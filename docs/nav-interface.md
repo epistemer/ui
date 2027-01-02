@@ -80,17 +80,25 @@ var ErrFull = errors.Key1[int]("errors.ui.nav.full", …) // Conflict
 - **`Menu`** draws, in this order: `ui.nav.bookmarks`, `ui.nav.recent`, a line where either is
   there, and the app's own entries. A section where the viewer may open nothing isn't drawn.
 - **`Star`** is a button named `ui.nav.bookmark`, or `ui.nav.unbookmark` with its star filled.
-  It posts through the page's `#ui-action-form`, so it works with the script off.
+  It posts through the page's `#ui-action-form`, so it works with the script off. Where nothing can
+  be kept, there is only the star that takes a bookmark away.
+- **An error in the app's frame** is no page: where the gate refuses the route that is shown, no
+  star is there, and the script tells of no visit.
 
 ### What is kept
 
 One record for each person, in the app's bolt file, in the bucket `neozp.nav.people`:
 places, each a route's key and its parameters, such as `toys.view?id=7`.
 
+- **One page is one place,** however its address was typed: the parameters are kept as the route's
+  builder writes them, so `/toys/07` is `toys.view?id=7`. A place is 1 KB at most.
 - **No name is ever kept.** A record's name is read from its source when the menu is drawn:
   `Labels(toyroutes.Toys(), h.toys)` names what a parameter takes with
   `//h:param id from toys.list`, and the entry is `ui.nav.record`, "Toy: Oak castle". Without
-  one it is "Toy: 7". Names stay in memory for a minute, for each viewer and language.
+  one it is "Toy: 7". Names stay in memory for a minute, for each viewer and language, and 10,000
+  of them at most.
+- **The source is the gate's too:** who may open a toy's page and not `toyroutes.Toys()` reads
+  "Toy: 7", and isn't told whether there is a toy 7.
 - A source that fails is logged, and its record goes by its id: the menu is on every page.
 - **Gone:** a place whose route or record is no more isn't drawn, and the next bookmark drops it.
 - **Refused:** one that the gate refuses is hidden, comes back with the permission, and takes
@@ -110,8 +118,8 @@ that ends in a slash, as the home's, marks nothing but itself.
   One bookmark too many is `ErrFull`, through `Reply.Fail`: a toast, on the page as it was.
 - **`Visit`** reads `at` and answers 204. It writes nothing when the page is the newest already,
   or when `NavRecent()` is 0.
-- Both answer `handlers.ErrNotFound` for a place that leads nowhere or that the sender may not
-  open.
+- Both answer `handlers.ErrNotFound` for a place that leads nowhere, whose record is gone, or that
+  the sender may not open. Taking a bookmark away doesn't ask for its record.
 
 **A GET writes nothing** (neozp D9), with no exception: drawing the menu puts
 `<span hidden data-ui-nav-visit="…" data-ui-nav-at="…">` in it, and ui's script tells `Visit`
@@ -148,4 +156,4 @@ Both are mutable. An app without cfgx gives its own `Config`.
 | `ui.nav.bookmark` | Bookmark this page |
 | `ui.nav.unbookmark` | Remove the bookmark |
 | `ui.nav.record` | %s: %s |
-| `errors.ui.nav.full` | you have %d bookmarks, the most there can be: remove one first |
+| `errors.ui.nav.full` | you can have %d bookmarks at most: remove one first |
