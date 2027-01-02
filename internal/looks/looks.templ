@@ -23,10 +23,19 @@ templ shell(main templ.Component) {
 		}
 		@layout.AppBar {
 			@components.Palette(ui.URL("/palette"))
-			@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral) {
-				@icons.Languages()
-				<span class="ui-visually-hidden">Language:</span>
-				<span>Deutsch</span>
+			<form class="ui-locale-menu">
+				@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral) {
+					@icons.Languages()
+					<span class="ui-visually-hidden">Language:</span>
+					<span>Deutsch</span>
+				}
+			</form>
+			@components.Menu(say("Go")) {
+				@components.MenuItems {
+					@components.MenuItem().Href(ui.URL("/orders")) {
+						Orders
+					}
+				}
 			}
 			@layout.ColorSchemeMenu(layout.SystemScheme)
 			@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral) {

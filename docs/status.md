@@ -15,7 +15,11 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     bar, which fit; an app has a language, a help button and an account's name too.
 - **What catches them now:** the measured page has five actions, a language and an account with its
   name, and `TestLooks` checks that no two parts of the bar share a place, that none is outside of
-  it, and that the title has its 240 px, at three widths and in both directions.
+  it, and that the title has its 240 px, at four widths and in both directions.
+- **The other model family read it** and found one fault that holds a merge, mended: the first rule
+  made every button with an icon that icon alone, so a menu with a chevron was a chevron without a
+  name. Only the locale menu and a button with an avatar lose their text now. Smaller ones, mended
+  too: the search's input is all over its icon, so a tap opens it without the script.
 - **Next:** a look by the other model family, then the next release.
 
 ## 2026-12-28: v0.15.0, after a look at A32 to A36

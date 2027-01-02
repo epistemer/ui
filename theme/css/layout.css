@@ -71,9 +71,11 @@
 	gap: var(--ui-space-2);
 }
 
-/* On a phone the bar has room for icons: a button that has one, or an avatar,
-   is that alone, and its text stays for a screen reader. The brand takes the rest. */
-@media (width < 40rem) {
+/* On a narrow screen the bar has little room: the button of the languages is its
+   icon, and one with an avatar is that, with their texts kept for a screen reader.
+   Any other button keeps its text, which may be all that says what it opens. The
+   brand takes the rest. */
+@media (width < 48rem) {
 	.ui-app-bar {
 		gap: var(--ui-space-2);
 		padding-inline: var(--ui-space-2);
@@ -92,13 +94,17 @@
 		flex: 1 0 auto;
 		gap: 0;
 
-		& .ui-button:has(.ui-icon, .ui-avatar):not([popover] *, dialog *) {
+		& .ui-button:not([popover] *, dialog *) {
+			gap: var(--ui-space-1);
+			min-inline-size: var(--ui-control-height);
+			padding-inline: var(--ui-space-1);
+		}
+
+		& :is(.ui-button:has(> .ui-avatar), .ui-locale-menu .ui-button):not([popover] *, dialog *) {
 			gap: 0;
-			inline-size: var(--ui-control-height);
-			padding-inline: 0;
 			font-size: 0;
 
-			& .ui-icon { font-size: var(--ui-text-s); }
+			& > .ui-icon, &::after { font-size: var(--ui-text-s); }
 		}
 	}
 }

@@ -112,7 +112,8 @@ function measure(doc, rtl, wide) {
 		for (const el of all(":scope > :is(.ui-icon, button)", box)) {
 			const r = el.getBoundingClientRect();
 			if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) fault(`${name(el)} stands out of ${name(box)}`, "");
-			if (r.right > i.left + 1 && r.left < i.right - 1) fault(`${name(el)} lies over the text of ${name(box)}`, "");
+			const text = getComputedStyle(input).color !== "rgba(0, 0, 0, 0)"; // the page search is its icon alone on a phone
+			if (text && r.right > i.left + 1 && r.left < i.right - 1) fault(`${name(el)} lies over the text of ${name(box)}`, "");
 		}
 	}
 
@@ -138,7 +139,17 @@ function measure(doc, rtl, wide) {
 			const o = other.getBoundingClientRect();
 			if (r.right > o.left + 1 && r.left < o.right - 1) fault(`${name(el)} lies over ${name(other)} in the bar`, "");
 		}
-		for (const icon of all(".ui-icon", el)) if (icon.getBoundingClientRect().width < INNER) fault(`an icon of ${name(el)} is ${round(icon.getBoundingClientRect().width)} px wide`, "");
+		for (const icon of all(".ui-icon", el)) {
+			const i = icon.getBoundingClientRect();
+			if (i.width < INNER || !near(i.width, i.height)) fault(`an icon of ${name(el)} is ${round(i.width)} by ${round(i.height)} px`, "");
+		}
+		// What a button holds stands in it, and the button of a menu says which.
+		for (const button of all(".ui-button", el)) {
+			if (button.scrollWidth > button.clientWidth + 1) fault(`${name(button)} of ${name(el)} holds ${button.scrollWidth} px in ${button.clientWidth}`, "");
+		}
+		if (el.matches(".ui-menu") && el.textContent.includes("Go") && textBox(el).width < INNER) fault("a menu in the bar doesn't say what it opens", "");
+		// What is in the bar fits there.
+		for (const form of all(".ui-palette-form", el)) if (form.getBoundingClientRect().width > r.width + 1) fault(`the page search is ${round(form.getBoundingClientRect().width)} px in ${round(r.width)}`, "");
 	}
 
 	// Actions leave the page's title its room.
@@ -157,7 +168,7 @@ function measure(doc, rtl, wide) {
 
 const page = JSON.parse(document.getElementById("page").textContent);
 const frames = [];
-for (const width of [1440, 900, 390]) for (const dir of ["ltr", "rtl"]) frames.push({ width, dir });
+for (const width of [1440, 900, 768, 390]) for (const dir of ["ltr", "rtl"]) frames.push({ width, dir });
 Promise.all(frames.map(({ width, dir }) => new Promise((done) => {
 	const f = document.createElement("iframe");
 	f.style = `inline-size: ${width}px; block-size: 900px; border: 0`;

@@ -1125,9 +1125,10 @@ button.ui-pagination-end {
 	min-inline-size: 0;
 }
 
-/* On a phone the brand and the menus leave it a few letters' room: closed it is
-   its icon, and with the focus in it, it has the whole bar. */
-@media (width < 40rem) {
+/* On a narrow screen the brand and the menus leave it a few letters' room: closed
+   it is its icon, with the input all over it, and with the focus in it, it has the
+   whole bar. */
+@media (width < 48rem) {
 	.ui-app-bar .ui-palette:not(:focus-within) {
 		flex: none;
 		inline-size: var(--ui-control-height);
@@ -1139,7 +1140,11 @@ button.ui-pagination-end {
 		& .ui-palette-chip { display: none; }
 
 		& .ui-input {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
 			padding: 0;
+			color: transparent;
 
 			&::placeholder { color: transparent; }
 		}
@@ -1147,7 +1152,7 @@ button.ui-pagination-end {
 
 	.ui-app-bar .ui-palette:focus-within {
 		position: absolute;
-		inset-inline: var(--ui-space-4);
+		inset-inline: var(--ui-space-2);
 		z-index: 1;
 	}
 }
