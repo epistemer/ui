@@ -18,7 +18,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   fails, one that leads on, an export, a table, and a page and a form that the browser loads. Each
   shows nothing at once, then its one sign, then nothing. `TestAWaitShows` has the rest.
 - **Not looked at:** Firefox, Safari, and a screen reader.
-- **The script's budget:** 37,490 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **The script's budget:** 37,515 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
 
 ## 2027-01-02: two presses are one request (A39)
@@ -53,7 +53,12 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     The unit test ran the timers after each press, so it never had two in a row.
   - *An `HX-Refresh: false` held the button,* though htmx doesn't load the page for it. The test
     gave the header a value that no server sends.
-- **The script's budget:** 36,618 of 36,864 bytes.
+- **One more, found by the test of A40 in Chrome:** after a file was downloaded, an action that
+  leads on wasn't held. For the browser the file's page is still to come, so the next page that it loads
+  first fails the old one (`navigateerror`), which reads like somebody pressing Stop. Each
+  test began on a page where nothing had been downloaded. What is held is let go a task later now, and
+  not when another page is why.
+- **The script's budget:** 36,649 of 36,864 bytes.
 - **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
 
 ## 2027-01-02: a menu that admins arrange (A38)

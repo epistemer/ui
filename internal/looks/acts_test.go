@@ -210,6 +210,12 @@ func broken(w http.ResponseWriter, _ *http.Request) error {
 	return nil
 }
 
+func csv(w http.ResponseWriter, _ *http.Request) error {
+	w.Header().Set("Content-Disposition", `attachment; filename="toys.csv"`)
+	_, err := io.WriteString(w, "Name\nBear\n")
+	return err
+}
+
 // sent are pages on which two presses on a button are one request.
 func sent(th *theme.Theme, mux *http.ServeMux, serve server) {
 	slow := slowly(mux, serve, "/sent", 400*time.Millisecond)
@@ -223,13 +229,14 @@ func sent(th *theme.Theme, mux *http.ServeMux, serve server) {
 		f := note()
 		f.Number[int64]("maker").Label(say("Maker")).Remote(ui.URL("/makers/suggest"), makerNames{}).Add(ui.URL("/sent/maker"))
 		return layout.Document(say("Presses")).Head(th.Head()).Render(templ.WithChildren(r.Context(),
-			shell(templ.Join(components.ActionButtons(items), components.Form(bound("Save", "/sent/save"), f)))), w)
+			shell(templ.Join(elements.Link(ui.URL("/sent/file"), say("As a file")), components.ActionButtons(items), components.Form(bound("Save", "/sent/save"), f)))), w)
 	})
 	serve("GET /sent/boosted", func(w http.ResponseWriter, r *http.Request) error {
 		return layout.Document(say("Boosted")).Head(th.Head()).BodyAttrs(templ.Attributes{"hx-boost": "true"}).
 			Render(templ.WithChildren(r.Context(), shell(components.Form(bound("Refuse", "/sent/refuse"), note()))), w)
 	})
 	slow("POST /sent/refuse", broken)
+	slow("GET /sent/file", csv)
 	slow("GET /sent/maker", func(w http.ResponseWriter, r *http.Request) error {
 		return document(th, "New maker", components.Form(bound("Add", "/sent/maker"), note())).Render(r.Context(), w)
 	})
@@ -313,11 +320,7 @@ func waits(th *theme.Theme, mux *http.ServeMux, serve server) {
 	slow("POST /wait/leave", leave("/wait/after"))
 	slow("POST /wait/save", leave("/wait/after"))
 	slow("POST /wait/export", leave("/wait/file"))
-	slow("GET /wait/file", func(w http.ResponseWriter, r *http.Request) error {
-		w.Header().Set("Content-Disposition", `attachment; filename="toys.csv"`)
-		_, err := io.WriteString(w, "Name\nBear\n")
-		return err
-	})
+	slow("GET /wait/file", csv)
 	slow("GET /wait/reassign", func(w http.ResponseWriter, r *http.Request) error {
 		body := components.Form(bound("Move", "/wait/reassign"), note())
 		return components.DialogOrPage(w, r, http.StatusOK, say("Reassign"), body, func(int, templ.Component) error { return nil })

@@ -151,14 +151,18 @@ document.addEventListener(
 
 // A page that the browser loads, whoever asked for it. Where the browser can't tell, its
 // own sign is the only one.
+let stopped;
 window.navigation?.addEventListener("navigate", (e) => {
+	clearTimeout(stopped);
 	const { sameDocument, url } = e.destination;
 	if (!sameDocument && e.downloadRequest === null && /^https?:/.test(url) && url !== file) leave();
 });
 // The page stays, or is back: stopped by the person, or from the back-forward cache.
+// The browser says the first also of a page that another one takes the place of, which
+// it then tells at once, and of one that turned out to be a file long ago.
 const back = () => {
 	held.clear();
 	stay();
 };
-window.navigation?.addEventListener("navigateerror", back);
+window.navigation?.addEventListener("navigateerror", () => (stopped = setTimeout(back, 0)));
 window.addEventListener("pageshow", back);
