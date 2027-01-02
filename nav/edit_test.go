@@ -1,0 +1,567 @@
+package nav_test
+
+import (
+	"context"
+	"errors"
+	"html"
+	"net/http"
+	"net/url"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/a-h/templ"
+	"github.com/epistemer/handlers"
+	"github.com/epistemer/i18n"
+
+	"github.com/epistemer/ui/icons"
+	"github.com/epistemer/ui/internal/testtext"
+	"github.com/epistemer/ui/nav"
+	"github.com/epistemer/ui/nav/internal/toys"
+	"github.com/epistemer/ui/nav/saved"
+	"github.com/epistemer/ui/uitest"
+)
+
+// before is a menu that an admin saved with the release before: Gift cards
+// was there then, and Stock wasn't.
+func before() saved.Menu {
+	return saved.Menu{Lines: []saved.Line{
+		{Section: "own-1", Names: map[string]string{"en": "Every day"}, Icon: "sun", Lines: []saved.Line{
+			{Page: "orders.list", Icon: "package"},
+			{Page: "gifts.list"},
+			{Section: toys.Delivery.K(), Lines: []saved.Line{{Page: "returns.list"}, {Page: "payouts.list"}}},
+		}},
+		{Page: "home", Icon: "no-such-icon"},
+		{Page: "toys.list"},
+		{Page: "carriers.list"},
+	}, Out: []string{"staff.list"}}
+}
+
+func TestASavedMenuMeetsARelease(t *testing.T) {
+	s := open(t)
+	s.Settings.Menu = before()
+	page := s.get("/shop/carriers")
+	// Gift cards is gone, Stock is new, and Staff was taken out.
+	want(t, drawn(page), `
+[Every day]
+  Orders
+  [Delivery]
+    Returned orders
+    Payouts
+Home
+Toys
+Carriers *
+[New]
+  Stock`)
+	uitest.CheckIDs(t, page)
+	has := func(i icons.IconSpec) bool { return strings.Contains(page, shapes(t, i)) }
+	if !has(icons.Sun()) || !has(icons.Package()) {
+		t.Error("the icons that were chosen aren't there")
+	}
+	if !has(icons.House()) || !has(icons.Truck()) {
+		t.Error("the app's own icons are gone: one where a name isn't known any more, and one where none was chosen")
+	}
+	// Permissions hold as in the app's own menu.
+	s.guard.Granted = nil
+	if got := drawn(s.get("/shop/carriers")); strings.Contains(got, "Payouts") {
+		t.Errorf("a refused page is there:\n%s", got)
+	}
+	// And the first menu comes back.
+	s.Settings.Menu = saved.Menu{}
+	if got := drawn(s.get("/shop/")); !strings.HasPrefix(got, "Home *\n[Sales]") || strings.Contains(got, "New") {
+		t.Errorf("the first menu:\n%s", got)
+	}
+}
+
+// shapes are what an icon draws, which is its own.
+func shapes(t *testing.T, i icons.IconSpec) string {
+	t.Helper()
+	var b strings.Builder
+	if err := i.Render(t.Context(), &b); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()[strings.Index(b.String(), ">")+1:]
+}
+
+func TestASectionInTheViewersLanguage(t *testing.T) {
+	s := open(t)
+	m := before()
+	m.Lines[0].Names["ar"] = testtext.Arabic("Every day")
+	s.Settings.Menu = m
+	if got := drawn(s.get("/shop/", "Accept-Language", "ar")); !strings.HasPrefix(got, "["+testtext.Arabic("Every day")+"]") {
+		t.Errorf("in Arabic:\n%s", got)
+	}
+	// One that has no name in it has the app's own language's.
+	delete(m.Lines[0].Names, "ar")
+	if got := drawn(s.get("/shop/", "Accept-Language", "ar")); !strings.HasPrefix(got, "[Every day]") {
+		t.Errorf("with no Arabic name:\n%s", got)
+	}
+}
+
+// admin is somebody at the editor whose browser has no script: each press sends
+// the form, and the answer is a page.
+type admin struct {
+	*shop
+	page string
+	code int
+}
+
+var (
+	formOf  = regexp.MustCompile(`(?s)<form id="ui-nav-editor".*?</form>`)
+	inputs  = regexp.MustCompile(`<input [^>]*>`)
+	selects = regexp.MustCompile(`(?s)<select [^>]*name="([^"]*)"[^>]*>(.*?)</select>`)
+	chosen  = regexp.MustCompile(`<option value="([^"]*)" selected`)
+	attr    = regexp.MustCompile(` ([a-z-]+)="([^"]*)"`)
+	button  = regexp.MustCompile(`<button [^>]*>`)
+)
+
+func attrs(tag string) map[string]string {
+	out := map[string]string{}
+	for _, m := range attr.FindAllStringSubmatch(tag, -1) {
+		out[m[1]] = html.UnescapeString(m[2])
+	}
+	return out
+}
+
+func (s *shop) edit() *admin {
+	s.t.Helper()
+	return &admin{shop: s, page: s.get("/shop/menu/edit"), code: http.StatusOK}
+}
+
+// press sends the form with the button that asks for do, after typing in more.
+func (a *admin) press(do string, more ...string) {
+	a.t.Helper()
+	form := formOf.FindString(a.page)
+	if form == "" {
+		a.t.Fatalf("no editor to press %s in:\n%s", do, a.page)
+	}
+	v := url.Values{}
+	for _, tag := range inputs.FindAllString(form, -1) {
+		v.Set(attrs(tag)["name"], attrs(tag)["value"])
+	}
+	for _, m := range selects.FindAllStringSubmatch(form, -1) {
+		v.Set(m[1], "")
+		if c := chosen.FindStringSubmatch(m[2]); c != nil {
+			v.Set(m[1], html.UnescapeString(c[1]))
+		}
+	}
+	there := slices.ContainsFunc(button.FindAllString(form, -1), func(tag string) bool {
+		return attrs(tag)["value"] == do && !strings.Contains(tag, " disabled")
+	})
+	if !there {
+		a.t.Fatalf("no button for %s", do)
+	}
+	v.Set("do", do)
+	for i := 0; i < len(more); i += 2 {
+		if !v.Has(more[i]) {
+			a.t.Fatalf("no field %s to fill at %s", more[i], do)
+		}
+		v.Set(more[i], more[i+1])
+	}
+	w := a.post(toys.MenuSave(), v)
+	a.code, a.page = w.Code, w.Body.String()
+	if a.code == http.StatusSeeOther {
+		a.page = a.get(w.Header().Get("Location"), "Cookie", strings.Split(w.Header().Get("Set-Cookie"), ";")[0])
+	} else {
+		uitest.CheckIDs(a.t, a.page)
+		uitest.CheckNames(a.t, a.page)
+	}
+}
+
+// focus is what the button or field with the focus is called in the form.
+func (a *admin) focus() string {
+	form := formOf.FindString(a.page)
+	for _, tag := range append(button.FindAllString(form, -1), inputs.FindAllString(form, -1)...) {
+		if strings.Contains(tag, " autofocus") {
+			if do := attrs(tag); do["name"] == "do" {
+				return do["value"]
+			} else {
+				return do["name"]
+			}
+		}
+	}
+	return ""
+}
+
+// menu is what stands in the editor, as an admin reads it.
+func (a *admin) menu() string {
+	a.t.Helper()
+	var b strings.Builder
+	depth := -1
+	for _, m := range regexp.MustCompile(`(?s)<(/?)ol|<span class="ui-nav-edit-name">(.*?)</span>\s*(?:<button|</div>)`).FindAllStringSubmatch(a.page, -1) {
+		switch {
+		case strings.HasPrefix(m[0], "<ol"):
+			depth++
+		case m[1] == "/":
+			depth--
+		default:
+			name := html.UnescapeString(strings.Join(strings.Fields(tags.ReplaceAllString(m[2], " ")), " "))
+			b.WriteString(strings.Repeat("  ", depth) + name + "\n")
+		}
+	}
+	return b.String()
+}
+
+func TestArrangingWithNoScript(t *testing.T) {
+	s := open(t)
+	a := s.edit()
+	want(t, a.menu(), `
+Home
+Sales
+  Orders
+  Delivery
+    Returned orders
+    Carriers
+  Payouts
+Shop
+  Toys
+  Stock
+  Staff`)
+	first := drawn(s.get("/shop/"))
+
+	// Up and down, with the focus on the button that was pressed, or on the other
+	// one where it can't go on.
+	a.press("up:" + toys.Shop.K())
+	if got := a.focus(); got != "up:"+toys.Shop.K() {
+		t.Errorf("the focus is at %q", got)
+	}
+	a.press("up:" + toys.Shop.K())
+	if got := a.focus(); got != "down:"+toys.Shop.K() {
+		t.Errorf("at the top, the focus is at %q", got)
+	}
+	a.press("down:toys.list")
+
+	// A page into another section, and a section into a section.
+	a.press("open:stock.list")
+	a.press("into:stock.list", "into", toys.Delivery.K())
+	a.press("open:" + toys.Delivery.K())
+	a.press("into:"+toys.Delivery.K(), "into", toys.Shop.K())
+
+	// A section of one's own, with an icon that was looked for.
+	a.press("section")
+	if a.focus() != "name_en" {
+		t.Errorf("a new section's name hasn't the focus: %q", a.focus())
+	}
+	a.press("find", "name_en", "Every day", "name_ar", testtext.Arabic("Every day"), "find", "Truck")
+	a.press("icon:truck")
+	a.press("open:home")
+	a.press("into:home", "into", "own-1")
+
+	// Out of the menu: a page, and a section, which leaves what it holds.
+	a.press("open:staff.list")
+	a.press("out:staff.list")
+	a.press("open:" + toys.Sales.K())
+	a.press("out:" + toys.Sales.K())
+
+	// A page that the app's menu never had.
+	a.press("page", "page", "menu.show")
+	want(t, a.menu(), `
+Shop
+  Toys
+  Delivery
+    Returned orders
+    Carriers
+    Stock
+Orders
+Payouts
+Every day
+  Home
+Side menu`)
+	if got := drawn(s.get("/shop/")); got != first || !s.Settings.Menu.IsZero() {
+		t.Fatalf("it changed before it was saved:\n%s", got)
+	}
+
+	a.press("save")
+	if a.code != http.StatusSeeOther || !strings.Contains(a.page, "The side menu was saved") {
+		t.Fatalf("saved: %d\n%s", a.code, a.page)
+	}
+	want(t, drawn(s.get("/shop/stock")), `
+[Shop]
+  Toys
+  [Delivery]
+    Returned orders
+    Carriers
+    Stock *
+Orders
+Payouts
+[Every day]
+  Home
+Side menu`)
+	if got := s.Settings.Menu; !reflect.DeepEqual(got.Out, []string{"staff.list"}) || got.Lines[3].Icon != "truck" || got.Lines[3].Names["ar"] != testtext.Arabic("Every day") {
+		t.Errorf("saved %+v", got)
+	}
+}
+
+// Saved as it began, the menu stays the app's: a page of the next release
+// stands where the app puts it, and not in "New".
+func TestNothingArranged(t *testing.T) {
+	s := open(t)
+	a := s.edit()
+	a.press("down:home")
+	a.press("up:home")
+	a.press("save")
+	if !s.Settings.Menu.IsZero() {
+		t.Errorf("saved %+v", s.Settings.Menu)
+	}
+}
+
+func TestNewPagesInTheEditor(t *testing.T) {
+	s := open(t)
+	s.Settings.Menu = before()
+	a := s.edit()
+	want(t, a.menu(), `
+Every day
+  Orders
+  gifts.list This version doesn't have it
+  Delivery
+    Returned orders
+    Payouts
+Home
+Toys
+Carriers
+New
+  Stock`)
+	a.press("open:stock.list")
+	a.press("into:stock.list", "into", "own-1")
+	a.press("open:gifts.list")
+	a.press("out:gifts.list")
+	a.press("save")
+	want(t, drawn(s.get("/shop/stock")), `
+[Every day]
+  Orders
+  [Delivery]
+    Returned orders
+    Payouts
+  Stock *
+Home
+Toys
+Carriers`)
+
+	// Taken out of "New" it doesn't come back there, and can be added again.
+	s.Settings.Menu = before()
+	a = s.edit()
+	a.press("open:stock.list")
+	a.press("out:stock.list")
+	if got := a.menu(); strings.Contains(got, "Stock") || strings.Contains(got, "New") {
+		t.Errorf("taken out:\n%s", got)
+	}
+	a.press("page", "page", "stock.list")
+	if got := a.menu(); !strings.HasSuffix(got, "Carriers\nStock\n") {
+		t.Errorf("added again:\n%s", got)
+	}
+}
+
+// Every line is in the editor, also one that the admin may not open, so that a
+// save doesn't drop it for those who may.
+func TestTheEditorKeepsWhatItsAdminMayNotOpen(t *testing.T) {
+	s := open(t)
+	s.Settings.Menu = before()
+	s.guard.Granted = nil
+	a := s.edit()
+	if !strings.Contains(a.menu(), "Payouts") {
+		t.Fatalf("no Payouts in:\n%s", a.menu())
+	}
+	a.press("down:home")
+	a.press("save")
+	if got := drawn(s.get("/shop/")); strings.Contains(got, "Payouts") {
+		t.Errorf("the admin sees what they may not open:\n%s", got)
+	}
+	s.guard.Granted = map[handlers.Perm]bool{toys.SeePayouts: true}
+	if got := drawn(s.get("/shop/")); !strings.Contains(got, "Payouts") {
+		t.Errorf("the save dropped Payouts:\n%s", got)
+	}
+}
+
+func TestTwoAdmins(t *testing.T) {
+	s := open(t)
+	one, two := s.edit(), s.edit()
+	one.press("down:home")
+	one.press("save")
+	two.press("open:toys.list")
+	two.press("out:toys.list")
+	two.press("save")
+	if two.code != http.StatusUnprocessableEntity || !strings.Contains(two.page, "somebody else saved the menu meanwhile") {
+		t.Errorf("the second save: %d", two.code)
+	}
+	if strings.Contains(two.menu(), "Toys") {
+		t.Error("what the second one arranged is lost")
+	}
+	if got := drawn(s.get("/shop/")); !strings.Contains(got, "Toys") {
+		t.Errorf("the second one's menu was saved:\n%s", got)
+	}
+
+	// At the same moment: one of them is told.
+	s.Settings.Menu = saved.Menu{}
+	admins := []*admin{s.edit(), s.edit(), s.edit(), s.edit()}
+	for i, a := range admins {
+		a.press([]string{"down:home", "down:toys.list", "down:orders.list", "down:returns.list"}[i])
+	}
+	var all sync.WaitGroup
+	for _, a := range admins {
+		all.Go(func() { a.press("save") })
+	}
+	all.Wait()
+	done := 0
+	for _, a := range admins {
+		if a.code == http.StatusSeeOther {
+			done++
+		}
+	}
+	if done != 1 {
+		t.Errorf("%d of four saves at once were taken, want 1", done)
+	}
+}
+
+func TestBackToTheFirstMenu(t *testing.T) {
+	s := open(t)
+	if page := s.get("/shop/menu"); strings.Contains(page, "Back to the first menu") || !strings.Contains(page, "Nobody has changed it") {
+		t.Error("the first menu can be gone back to")
+	}
+	s.Settings.Menu = before()
+	page := s.get("/shop/menu")
+	tag := regexp.MustCompile(`<button[^>]*do=reset[^>]*>`).FindString(page)
+	to, err := url.Parse(attrs(tag)["formaction"])
+	if err != nil || to.Path != toys.MenuSave().URL() {
+		t.Fatalf("no way back in %s", tag)
+	}
+	if !strings.Contains(tag, "data-ui-confirm") {
+		t.Errorf("it doesn't ask first: %s", tag)
+	}
+	old := to.Query()
+	// Not over a menu that was saved since.
+	s.Settings.Menu.Out = nil
+	if w := s.post(toys.MenuSave(), old, "HX-Request", "true"); w.Code != http.StatusUnprocessableEntity || s.Settings.Menu.IsZero() {
+		t.Errorf("over another menu: %d", w.Code)
+	}
+	s.Settings.Menu = before()
+	if w := s.post(toys.MenuSave(), old); w.Code != http.StatusSeeOther || !s.Settings.Menu.IsZero() {
+		t.Errorf("%d, and the menu is %+v", w.Code, s.Settings.Menu)
+	}
+}
+
+func TestNamesOfASection(t *testing.T) {
+	s := open(t)
+	a := s.edit()
+	a.press("section")
+	a.press("save")
+	if a.code != http.StatusUnprocessableEntity || !strings.Contains(a.page, "give this section a name") || a.focus() != "name_en" {
+		t.Errorf("a section without a name: %d, the focus at %q", a.code, a.focus())
+	}
+	long := strings.Repeat("x", 61)
+	a.press("save", "name_en", long)
+	if a.code != http.StatusUnprocessableEntity || !strings.Contains(a.page, long) || !strings.Contains(a.page, "ui-field-error") {
+		t.Errorf("a name of 61 letters: %d", a.code)
+	}
+	if !s.Settings.Menu.IsZero() {
+		t.Fatal("a refused menu was saved")
+	}
+	a.press("open:home", "name_en", "Later")
+	a.press("save")
+	if got := s.Settings.Menu.Lines; a.code != http.StatusSeeOther || got[len(got)-1].Names["en"] != "Later" {
+		t.Errorf("%d, saved %+v", a.code, got)
+	}
+}
+
+func TestIconsToChoose(t *testing.T) {
+	a := open(t).edit()
+	a.press("open:home")
+	count := func() int { return strings.Count(a.page, `value="icon:`) }
+	if n := count(); n == 0 || n > 48 {
+		t.Errorf("%d icons before one is looked for", n)
+	}
+	a.press("enter", "find", "arrow") // Enter in the field
+	if n := count(); n != 48 || !strings.Contains(a.page, " more: type more of the name") || a.focus() != "find" {
+		t.Errorf("%d icons named arrow, the focus at %q", n, a.focus())
+	}
+	a.press("find", "find", "no such thing")
+	if count() != 0 || !strings.Contains(a.page, "No icon has that in its name") {
+		t.Error("an icon was found for no such thing")
+	}
+	a.press("find", "find", "map pin house")
+	a.press("icon:map-pin-house")
+	a.press("icon:")
+	if strings.Contains(formOf.FindString(a.page), `icon&#34;:`) {
+		t.Error("the app's own icon didn't come back")
+	}
+}
+
+// A request that no editor sent changes nothing, whatever is in it.
+func TestRequestsThatNoEditorSent(t *testing.T) {
+	s := open(t)
+	menu := `{"lines":[{"page":"home"},{"section":"own-1","names":{"en":"A"},"lines":[{"section":"own-2","names":{"en":"B"}}]}]}`
+	for name, c := range map[string]struct {
+		form url.Values
+		code int
+	}{
+		"nothing":            {url.Values{}, http.StatusBadRequest},
+		"no menu":            {url.Values{"do": {"save"}, "menu": {"x"}}, http.StatusBadRequest},
+		"a page twice":       {url.Values{"do": {"save"}, "menu": {`{"lines":[{"page":"home"},{"page":"home"}]}`}}, http.StatusBadRequest},
+		"no mark":            {url.Values{"do": {"save"}, "menu": {menu}}, http.StatusUnprocessableEntity},
+		"reset with no mark": {url.Values{"do": {"reset"}}, http.StatusSeeOther}, // back, with a word about it
+	} {
+		if w := s.post(toys.MenuSave(), c.form); w.Code != c.code || !s.Settings.Menu.IsZero() {
+			t.Errorf("%s: %d, want %d; the menu is %+v", name, w.Code, c.code, s.Settings.Menu)
+		}
+	}
+	for do, form := range map[string]url.Values{
+		"a section into itself":         {"do": {"into:own-1"}, "into": {"own-2"}},
+		"into a page":                   {"do": {"into:own-1"}, "into": {"home"}},
+		"into no section":               {"do": {"into:home"}, "into": {"nothing"}},
+		"a page that a menu can't hold": {"do": {"page"}, "page": {"toys.view"}},
+		"a POST":                        {"do": {"into:menu.visit"}, "into": {""}},
+		"up from the top":               {"do": {"up:home"}},
+		"an icon that there isn't":      {"do": {"icon:nothing"}, "open": {"home"}},
+		"no press that there is":        {"do": {"dance"}},
+	} {
+		form.Set("menu", menu)
+		w := s.post(toys.MenuSave(), form)
+		if got := attrs(regexp.MustCompile(`<input[^>]*name="menu"[^>]*>`).FindString(w.Body.String()))["value"]; w.Code != http.StatusOK || got != menu {
+			t.Errorf("%s: %d, and the menu is %s", do, w.Code, got)
+		}
+	}
+}
+
+func TestASaveThatFails(t *testing.T) {
+	s := open(t)
+	s.Settings.Err = errors.New("no disk")
+	a := s.edit()
+	a.press("down:home")
+	form := url.Values{}
+	for _, tag := range inputs.FindAllString(formOf.FindString(a.page), -1) {
+		form.Set(attrs(tag)["name"], attrs(tag)["value"])
+	}
+	form.Set("do", "save")
+	if w := s.post(toys.MenuSave(), form); w.Code != http.StatusInternalServerError {
+		t.Errorf("%d", w.Code)
+	}
+}
+
+func TestArrangingIsAllOrNothing(t *testing.T) {
+	db, table := database(t), handlers.NewTable(toys.Routes)
+	who := func(context.Context) string { return "mona" }
+	write := nav.Arrange(func(context.Context, saved.Menu) error { return nil })
+	shell := nav.Page(func(_ *http.Request, _ i18n.Ter, body templ.Component) templ.Component { return body })
+	all := nav.Endpoints{Bookmark: toys.MenuBookmark(), Visit: toys.MenuVisit(), Show: toys.MenuShow(), Edit: toys.MenuEdit(), Save: toys.MenuSave()}
+	some := all
+	some.Show = handlers.Link{}
+	for name, do := range map[string]func(){
+		"no page to show it on": func() { nav.New(db, table, nil, &toys.Settings{}, who, some, write, shell) },
+		"nobody to keep it":     func() { nav.New(db, table, nil, &toys.Settings{}, who, all, shell) },
+		"no shell":              func() { nav.New(db, table, nil, &toys.Settings{}, who, all, write) },
+		"no endpoints": func() {
+			nav.New(db, table, nil, &toys.Settings{}, who, nav.Endpoints{Bookmark: all.Bookmark, Visit: all.Visit}, write, shell)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Error("the app starts")
+				}
+			}()
+			do()
+		})
+	}
+}

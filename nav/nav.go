@@ -3,10 +3,13 @@ package nav
 import (
 	"context"
 	"io"
+	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
@@ -20,6 +23,7 @@ import (
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/icons"
 	"github.com/epistemer/ui/layout"
+	"github.com/epistemer/ui/nav/saved"
 )
 
 // The menu's own text.
@@ -28,6 +32,7 @@ var (
 	recentLabel    = i18n.Key("ui.nav.recent", "Recently visited")
 	keepLabel      = i18n.Key("ui.nav.bookmark", "Bookmark this page")
 	dropLabel      = i18n.Key("ui.nav.unbookmark", "Remove the bookmark")
+	newLabel       = i18n.Key("ui.nav.new", "New")
 	recordLabel    = i18n.Key("ui.nav.record", "%s: %s") // a page's name, and its record's
 )
 
@@ -37,14 +42,19 @@ var ErrFull = errors.Key1[int]("errors.ui.nav.full", "you have %d bookmarks, the
 // Config is the menu's settings, read each time it is drawn.
 // navschema.Group declares them for a cfgx app.
 type Config interface {
-	NavBookmarks() int // the most bookmarks that one person keeps
-	NavRecent() int    // how many recent pages show; 0 shows none
+	NavMenu() saved.Menu // as an admin arranged it; zero is the one that the app starts with
+	NavBookmarks() int   // the most bookmarks that one person keeps
+	NavRecent() int      // how many recent pages show; 0 shows none
 }
 
-// Endpoints are the app's POST routes that call Bookmark and Visit.
+// Endpoints are the app's routes that call the methods of the same names.
 type Endpoints struct {
-	Bookmark handlers.Link
-	Visit    handlers.Link
+	Bookmark handlers.Link // POST
+	Visit    handlers.Link // POST
+	// Where admins arrange the menu (Arrange). Left out, nobody does.
+	Show handlers.Link // GET
+	Edit handlers.Link // GET
+	Save handlers.Link // POST
 }
 
 // Option configures New.
@@ -61,6 +71,22 @@ func Labels(source handlers.Link, l listing.Labeler) Option {
 	return func(n *Nav) { n.labels[source.Route().Key] = l }
 }
 
+// Arrange lets admins arrange the menu, at the endpoints Show, Edit and Save.
+// write keeps what one of them saved, in the setting that Config's NavMenu
+// reads; the zero Menu brings back the one that the app starts with.
+//
+// It puts every icon in the program, about 1 MB, since admins choose them by
+// name.
+func Arrange(write func(context.Context, saved.Menu) error) Option {
+	return func(n *Nav) { n.write, n.named, n.iconNames = write, icons.Named, icons.Names }
+}
+
+// Page is the app's page around what Show, Edit and Save answer: a title and a
+// body. Arrange needs it.
+func Page(shell func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component) Option {
+	return func(n *Nav) { n.page = shell }
+}
+
 // Nav draws the side menu and answers its endpoints.
 type Nav struct {
 	table    *handlers.Table
@@ -72,13 +98,21 @@ type Nav struct {
 	people   people
 	labels   map[string]listing.Labeler
 	names    names
+
+	// Of Arrange and Page; nil where nobody arranges the menu.
+	write     func(context.Context, saved.Menu) error
+	named     func(string) (icons.IconSpec, bool)
+	iconNames func() []string
+	page      func(*http.Request, i18n.Ter, templ.Component) templ.Component
+	saving    sync.Mutex // so that of two who save at once, one is told
 }
 
 // New is the menu over t's routes. It keeps in db, the app's bolt file, what
 // each person bookmarked and opened, under the name that who gives the
 // request's viewer: an id that stays theirs, or "" for a viewer who keeps
 // nothing. It panics when something is missing, and when starting has an entry
-// twice or a page that a menu can't hold, with its key.
+// twice or a page that a menu can't hold, with its key. Of Show, Edit, Save,
+// Arrange and Page an app gives all or none.
 func New(db *bolt.DB, t *handlers.Table, starting []Entry, cfg Config, who func(context.Context) string, to Endpoints, opts ...Option) *Nav {
 	if db == nil || t == nil || cfg == nil || who == nil {
 		panic("nav: New needs a database, a table, settings and who is looking")
@@ -90,6 +124,15 @@ func New(db *bolt.DB, t *handlers.Table, starting []Entry, cfg Config, who func(
 		people: people{db}, labels: map[string]listing.Labeler{}}
 	for _, o := range opts {
 		o(n)
+	}
+	given := 0
+	for _, is := range []bool{to.Show.Method() == http.MethodGet, to.Edit.Method() == http.MethodGet, to.Save.Method() == http.MethodPost, n.write != nil, n.page != nil} {
+		if is {
+			given++
+		}
+	}
+	if given != 0 && given != 5 {
+		panic("nav: to let admins arrange the menu, New needs the endpoints Show and Edit, each a GET route, and Save, a POST route, and the options Arrange and Page")
 	}
 	return n
 }
@@ -104,7 +147,9 @@ type line struct {
 }
 
 // Menu is the content of layout.AppNav on the page of r: the viewer's
-// bookmarks, the pages they opened last, and the app's own entries. The page
+// bookmarks, the pages they opened last, and the app's entries, as an admin
+// arranged them. After these come the pages that a release brought since then,
+// in a section called "New". The page
 // shown is marked as current, or the page of the menu whose address it goes on
 // from, so a toy's own page marks the list of toys.
 //
@@ -130,24 +175,92 @@ func (n *Nav) Menu(r *http.Request) templ.Component {
 		if recent <= 0 || n.who(ctx) == "" || !actions.Allowed(ctx, n.to.Visit) {
 			visited = ""
 		}
-		return menu(n.to.Visit, visited, bookmarks, opened, n.lines(n.entries, n.current(ctx, r))).Render(ctx, w)
+		arranged := n.cfg.NavMenu()
+		lines, fresh := arranged.Lines, n.fresh(arranged)
+		if arranged.IsZero() {
+			lines = starting(n.entries)
+		}
+		current := n.current(ctx, r, lines, fresh)
+		return menu(n.to.Visit, visited, bookmarks, opened, n.lines(lines, current), n.lines(fresh, current)).Render(ctx, w)
 	})
 }
 
-// lines are entries as they are drawn. What the viewer may not open, layout
-// leaves out.
-func (n *Nav) lines(entries []Entry, current string) []line {
-	out := make([]line, 0, len(entries))
-	for _, e := range entries {
-		l := line{label: e.label, icon: e.icon}
-		if e.section {
-			l.lines = n.lines(e.entries, current)
+// lines are the menu's lines as they are drawn. What the viewer may not open,
+// layout leaves out, and a page that this release doesn't have is left out here.
+func (n *Nav) lines(all []saved.Line, current string) []line {
+	out := make([]line, 0, len(all))
+	for _, s := range all {
+		l := line{label: n.label(s), icon: n.icon(s)}
+		if s.Page == "" {
+			l.lines = n.lines(s.Lines, current)
+		} else if to, ok := n.leads(s.Page); ok {
+			l.to, l.current = to, s.Page == current
 		} else {
-			l.to, l.current = e.page, e.id() == current
+			continue
 		}
 		out = append(out, l)
 	}
 	return out
+}
+
+// leads is where a page of the menu leads, and false for one that this release
+// doesn't have, or that a menu can't hold any more.
+func (n *Nav) leads(key string) (handlers.Link, bool) {
+	rt, ok := n.table.ByKey(key)
+	if !ok || !inMenu(rt) {
+		return handlers.Link{}, false
+	}
+	to, err := n.table.Link(key, nil)
+	return to, err == nil
+}
+
+// label names a line: an admin's own section by the names they gave it, and
+// another as the app declares it.
+func (n *Nav) label(l saved.Line) i18n.Ter {
+	if len(l.Names) > 0 {
+		return own{l.Section, l.Names}
+	}
+	if e, ok := n.declared[l.ID()]; ok {
+		return e.label
+	}
+	if rt, ok := n.table.ByKey(l.Page); ok {
+		return rt.Label
+	}
+	return own{l.ID(), nil}
+}
+
+// own is the name of an admin's own section. Its key is the section's id, so
+// the browser keeps whether it is open in every language, and under any name.
+type own struct {
+	id    string
+	names map[string]string
+}
+
+func (o own) K() string { return o.id }
+
+// T is the name in the viewer's language, or else in the app's own, or in the
+// first that there is.
+func (o own) T(ctx context.Context, _ ...any) string {
+	codes := []string{i18n.Code(ctx).Code}
+	if tr := i18n.FromContext(ctx); tr != nil {
+		codes = append(codes, tr.Default().Code, tr.Source().Code)
+	}
+	for _, c := range append(codes, slices.Sorted(maps.Keys(o.names))...) {
+		if s := o.names[c]; s != "" {
+			return s
+		}
+	}
+	return o.id
+}
+
+// icon is the one that an admin chose, while ui has it, or the app's.
+func (n *Nav) icon(l saved.Line) *icons.IconSpec {
+	if n.named != nil && l.Icon != "" {
+		if i, ok := n.named(l.Icon); ok {
+			return &i
+		}
+	}
+	return n.declared[l.ID()].icon
 }
 
 // kept are the places that lead somewhere for this viewer, most at most.
@@ -224,23 +337,24 @@ func (n *Nav) here(r *http.Request) place {
 
 // current is the route key of the menu's page that r's is, or else of the one
 // with the longest address that r's goes on from.
-func (n *Nav) current(ctx context.Context, r *http.Request) (key string) {
-	if rt, ok := handlers.From(r.Context()); ok {
-		if e, ok := n.declared[rt.Key]; ok && !e.section {
-			return rt.Key
-		}
-	}
+func (n *Nav) current(ctx context.Context, r *http.Request, menus ...[]saved.Line) (key string) {
+	here, _ := handlers.From(r.Context())
 	longest := 0
-	for id, e := range n.declared {
-		if e.section || !actions.Allowed(ctx, e.page) {
-			continue
-		}
-		// Not of an address that ends in a slash, such as the home's: each
-		// page goes on from that one.
-		at := e.page.URL()
-		if !strings.HasSuffix(at, "/") && strings.HasPrefix(r.URL.Path, at+"/") && len(at) > longest {
-			key, longest = id, len(at)
-		}
+	for _, lines := range menus {
+		every(lines, func(l saved.Line) {
+			to, ok := n.leads(l.Page)
+			if !ok || !actions.Allowed(ctx, to) {
+				return
+			}
+			// Not of an address that ends in a slash, such as the home's: each
+			// page goes on from that one.
+			at := to.URL()
+			if l.Page == here.Key {
+				key, longest = l.Page, math.MaxInt
+			} else if !strings.HasSuffix(at, "/") && strings.HasPrefix(r.URL.Path, at+"/") && len(at) > longest {
+				key, longest = l.Page, len(at)
+			}
+		})
 	}
 	return key
 }

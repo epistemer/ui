@@ -150,6 +150,69 @@ templ appMenu() {
 	}
 }
 
+// menuArranged is ui/nav's list of a menu as somebody arranges it (A37), with
+// one line open.
+templ menuArranged() {
+	<form class="ui-form" method="post" action="/catalog/none" novalidate>
+		<ol class="ui-nav-edit">
+			<li>
+				<div class="ui-nav-edit-line">
+					<span class="ui-nav-edit-name">
+						@icons.House()
+						Dashboard
+					</span>
+					@menuButtons("Dashboard", true)
+				</div>
+				<div class="ui-nav-edit-panel">
+					<div class="ui-nav-edit-more">
+						@elements.Button().Variant(elements.Outline).Tone(elements.Neutral) {
+							Move to the section
+						}
+					</div>
+					<div class="ui-nav-edit-icons">
+						@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("House")).Attrs(templ.Attributes{"aria-pressed": "true"}) {
+							@icons.House()
+						}
+						@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Label(i18n.Static("Truck")).Attrs(templ.Attributes{"aria-pressed": "false"}) {
+							@icons.Truck()
+						}
+					</div>
+				</div>
+			</li>
+			<li>
+				<div class="ui-nav-edit-line">
+					<span class="ui-nav-edit-name">
+						Sales
+					</span>
+					@menuButtons("Sales", false)
+				</div>
+				<ol class="ui-nav-edit">
+					<li>
+						<div class="ui-nav-edit-line">
+							<span class="ui-nav-edit-name">
+								Refunds
+								@elements.Badge().Tone(elements.Warning) {
+									This version doesn't have it
+								}
+							</span>
+							@menuButtons("Refunds", false)
+						</div>
+					</li>
+				</ol>
+			</li>
+		</ol>
+	</form>
+}
+
+templ menuButtons(name string, first bool) {
+	@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Size(elements.Small).Label(i18n.Static("Move " + name + " up")).Disabled(first) {
+		@icons.ArrowUp()
+	}
+	@elements.Button().Variant(elements.Ghost).Tone(elements.Neutral).Size(elements.Small).Label(i18n.Static("Move " + name + " down")) {
+		@icons.ArrowDown()
+	}
+}
+
 // The other gaps (A11 §6.1): a collapsible section, the locale menu, and
 // the account menu, which is a Menu with an Avatar, not a component.
 templ appGaps() {

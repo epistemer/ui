@@ -61,6 +61,10 @@ func serve(t *testing.T, s *shop) (address string, result chan string, at *atomi
 	}
 	mux.HandleFunc("POST /result", said(func(s string) { result <- s }))
 	mux.HandleFunc("POST /at", said(func(s string) { at.Store(s) }))
+	mux.HandleFunc("GET /arranging", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, s.arranged)
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'")
 		if in := r.FormValue("in"); in != "" { // a page to look at, in this language
@@ -131,14 +135,24 @@ func TestShots(t *testing.T) {
 	}
 	s.bookmark("toys.view?id=7", "payouts.list", "carriers.list")
 	s.visit("staff.list", "orders.view?id=1042", "toys.view?id=8")
+	a := s.edit()
+	a.press("section")
+	a.press("find", "name_en", "Every day", "find", "chart")
+	a.press("icon:chart-pie")
+	s.arranged = a.page
 	address, _, _ := serve(t, s)
 	for file, page := range map[string]string{
-		"wide":      "/shop/carriers",
-		"wide-rtl":  "/shop/carriers?in=ar",
-		"closed":    "/shop/",
-		"phone":     "/phone?to=/shop/carriers",
-		"phone-rtl": "/phone?to=/shop/carriers?in=ar",
-		"record":    "/shop/toys/7",
+		"wide":       "/shop/carriers",
+		"wide-rtl":   "/shop/carriers?in=ar",
+		"closed":     "/shop/",
+		"phone":      "/phone?to=/shop/carriers",
+		"phone-rtl":  "/phone?to=/shop/carriers?in=ar",
+		"show":       "/shop/menu",
+		"edit":       "/shop/menu/edit",
+		"edit-rtl":   "/shop/menu/edit?in=ar",
+		"edit-open":  "/arranging",
+		"phone-edit": "/phone?to=/shop/menu/edit",
+		"record":     "/shop/toys/7",
 	} {
 		out, err := exec.CommandContext(t.Context(), name, "--headless", "--disable-gpu", "--no-first-run", "--hide-scrollbars",
 			"--user-data-dir="+filepath.Join(t.TempDir(), "profile"), "--window-size=1000,1000", "--virtual-time-budget=5000",

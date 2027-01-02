@@ -9,7 +9,7 @@ import (
 	"github.com/epistemer/ui/layout"
 )
 
-templ menu(visit handlers.Link, here place, bookmarks, recent, own []line) {
+templ menu(visit handlers.Link, here place, bookmarks, recent, arranged, fresh []line) {
 	if here != "" {
 		<span hidden data-ui-nav-visit={ visit.URL() } data-ui-nav-at={ string(here) }></span>
 	}
@@ -18,7 +18,8 @@ templ menu(visit handlers.Link, here place, bookmarks, recent, own []line) {
 	if len(bookmarks) + len(recent) > 0 {
 		@elements.Separator()
 	}
-	@lines(own)
+	@lines(arranged)
+	@opened(newLabel, fresh)
 }
 
 // opened is a section that is open until somebody closes it.

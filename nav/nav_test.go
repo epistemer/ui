@@ -31,6 +31,8 @@ type shop struct {
 	db    *bolt.DB
 	tr    *i18n.Translator
 	guard *handlerstest.Guard
+	// arranged is an answer of the editor, for TestShots to look at.
+	arranged string
 }
 
 func database(t *testing.T) *bolt.DB {
@@ -389,7 +391,7 @@ func TestAGETWritesNothing(t *testing.T) {
 			t.Fatalf("GETs wrote:\n%s", got)
 		}
 	}
-	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="staff.list">`) {
+	if !strings.Contains(page, `<span hidden data-ui-nav-visit="/shop/menu/visit" data-ui-nav-at="menu.edit">`) {
 		t.Error("the page doesn't say what to tell")
 	}
 	// Nor does a GET of the two routes that do write.
