@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"slices"
@@ -37,7 +38,7 @@ func TestHelpFollowsWhatIsTyped(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := make(chan string, 1)
-	asked := make(chan []string, 9)
+	asked := make(chan url.Values, 9)
 	mux := http.NewServeMux()
 	mux.Handle("/ui/", th)
 	mux.HandleFunc("GET /help.js", func(w http.ResponseWriter, _ *http.Request) {
@@ -58,12 +59,7 @@ func TestHelpFollowsWhatIsTyped(t *testing.T) {
 	})
 	mux.HandleFunc("GET /days", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		names := []string{}
-		for name := range q {
-			names = append(names, name)
-		}
-		slices.Sort(names)
-		asked <- names
+		asked <- q
 		said := inputs.Help(say("5 days"))
 		switch {
 		case q.Get("from") == "2027-04-01":
@@ -105,12 +101,13 @@ func TestHelpFollowsWhatIsTyped(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("the page didn't say what its help text said")
 	}
-	if n := len(asked); n != 3 {
-		t.Errorf("the link was asked %d times, want 3", n)
-	}
+	// The fields named, and no other, each time that one of them changed.
+	var got []string
 	for range len(asked) {
-		if names := <-asked; !slices.Equal(names, []string{"from", "until"}) {
-			t.Errorf("the link got %v, want the two fields alone", names)
-		}
+		got = append(got, (<-asked).Encode())
+	}
+	want := []string{"from=2027-03-01&until=", "from=2027-03-01&until=2027-03-05", "from=2027-04-01&until=2027-03-05"}
+	if !slices.Equal(got, want) {
+		t.Errorf("the link was asked %q, want %q", got, want)
 	}
 }

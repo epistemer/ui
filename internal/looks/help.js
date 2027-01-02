@@ -9,6 +9,8 @@ const type = (name, value) => {
 	field.value = value;
 	for (const kind of ["input", "change"]) field.dispatchEvent(new Event(kind, { bubbles: true }));
 };
+// A module runs before the page's own scripts have looked at the page.
+if (document.readyState !== "complete") await new Promise((go) => addEventListener("load", go, { once: true }));
 const said = [help().textContent.trim()];
 type("from", "2027-03-01"); // answered slowly, and too late
 await new Promise((go) => setTimeout(go, 300));
