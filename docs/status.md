@@ -18,7 +18,7 @@ taken for epistemer, what's next, and what's waiting on epistemer.
   fails, one that leads on, an export, a table, and a page and a form that the browser loads. Each
   shows nothing at once, then its one sign, then nothing. `TestAWaitShows` has the rest.
 - **Not looked at:** Firefox, Safari, and a screen reader.
-- **The script's budget:** 37,553 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
+- **The script's budget:** 37,490 of 37,888 bytes; the limit went up by 1 KB, as the design allowed.
 - **Next:** a look by the other model family, then a release with A39.
 
 ## 2027-01-02: two presses are one request (A39)
@@ -43,8 +43,18 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Decided by Claude:** the second press is dropped, and not said; a page that the browser loads
   holds its form for 10 seconds at most, because a browser doesn't tell a script that an answer was a
   file; an export isn't held.
-- **The script's budget:** 36,672 of 36,864 bytes.
-- **Next:** a look by the other model family, then `v0.17.1`.
+- **The other model family read it** and found four faults that hold a merge, all true:
+  - *A page's form on a boosted body still went twice* where the first answer fails. I had looked at
+    the forms that say `hx-post`, and a boosted one doesn't: the page's body makes it htmx's. Each POST form
+    has the attribute now, so a picker no longer adds it, and `TestActs` has a boosted page.
+  - *The star and the editor of `ui/nav` too.* I searched ui's own folders, and not the module beside them.
+  - *Two quick presses could both pass,* since a form was held a task later, and a browser may have the
+    next press ready before that. It is held at once now, and let go if an app's script took it.
+    The unit test ran the timers after each press, so it never had two in a row.
+  - *An `HX-Refresh: false` held the button,* though htmx doesn't load the page for it. The test
+    gave the header a value that no server sends.
+- **The script's budget:** 36,618 of 36,864 bytes.
+- **Next:** another look at what changed, then `v0.17.1` with `nav/v0.2.1`.
 
 ## 2027-01-02: a menu that admins arrange (A38)
 

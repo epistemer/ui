@@ -121,13 +121,15 @@ func (s FormSpec) Render(ctx context.Context, w io.Writer) error {
 		own["method"] = "get"
 	case "POST":
 		own["method"] = "post"
+		// The submit's alone: a boosted link in the form would inherit it. On a page
+		// too, whose body may be boosted.
+		own["hx-sync"] = once
+		own["hx-disinherit"] = "hx-sync"
 		if dialog {
 			own["hx-post"] = string(it.URL)
 			own["hx-target"] = "#" + actionDialogBodyID
 			own["hx-swap"] = "innerHTML"
-			// They are the submit's alone: a boosted link in the form would
-			// inherit them, and put the page it leads to in the dialog.
-			own["hx-sync"] = once
+			// A link would put the page it leads to in the dialog.
 			own["hx-disinherit"] = "hx-target hx-swap hx-sync"
 		}
 	default:

@@ -247,7 +247,7 @@ func TestStar(t *testing.T) {
 	s := open(t)
 	star := regexp.MustCompile(`(?s)<button[^>]*/menu/bookmark[^>]*>.*?</button>`)
 	tag := star.FindString(s.get("/shop/toys/7"))
-	for _, part := range []string{`aria-label="Bookmark this page"`, `form="ui-action-form"`, `formaction="/shop/menu/bookmark?at=toys.view%3Fid%3D7"`, `hx-post=`} {
+	for _, part := range []string{`aria-label="Bookmark this page"`, `form="ui-action-form"`, `formaction="/shop/menu/bookmark?at=toys.view%3Fid%3D7"`, `hx-post=`, `hx-sync="this:drop"`} {
 		if !strings.Contains(tag, part) {
 			t.Errorf("no %s in %s", part, tag)
 		}

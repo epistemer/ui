@@ -534,5 +534,5 @@ func section(l line) layout.NavSectionSpec {
 
 func starAttrs(ctx context.Context, to handlers.Link, label i18n.Ter) templ.Attributes {
 	return templ.Attributes{"title": label.T(ctx), "form": "ui-action-form",
-		"formaction": to.URL(), "hx-post": to.URL(), "hx-swap": "none"}
+		"formaction": to.URL(), "hx-post": to.URL(), "hx-swap": "none", "hx-sync": "this:drop"}
 }

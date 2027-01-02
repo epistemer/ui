@@ -83,8 +83,6 @@ function open(button, box, event) {
 	const send = (part, path) => {
 		for (const form of part.querySelectorAll("form")) {
 			form.setAttribute("hx-post", form.getAttribute("action") || path);
-			form.setAttribute("hx-sync", "this:drop"); // two presses are one save
-			form.setAttribute("hx-disinherit", "hx-sync");
 		}
 		htmx.process(part);
 	};

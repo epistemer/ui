@@ -47,7 +47,7 @@ func localeMenu(set templ.SafeURL, codes []i18n.Locale, current string) templ.Co
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" data-ui-locale-menu><input type=\"hidden\" name=\"back\" value=\"\"> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" hx-sync=\"this:drop\" data-ui-locale-menu><input type=\"hidden\" name=\"back\" value=\"\"> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

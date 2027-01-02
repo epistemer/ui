@@ -82,15 +82,16 @@ function stay() {
 // form's property.
 document.addEventListener("submit", (e) => {
 	const form = e.target, button = e.submitter;
-	const of = (name) => button?.getAttribute("form" + name) ?? form.getAttribute(name);
-	const method = of("method")?.toLowerCase();
-	if (e.defaultPrevented || method === "dialog" || (of("target") ?? "_self") !== "_self") return;
+	const of = (name) => (button?.getAttribute("form" + name) ?? form.getAttribute(name))?.toLowerCase();
+	if (e.defaultPrevented || of("method") === "dialog" || (of("target") || "_self") !== "_self") return;
 	if (performance.now() < held.get(form)) return e.preventDefault();
+	// At once: a browser may have the next press ready before any timer. An app's own
+	// script may take this one yet, and then it isn't held.
+	if (button?.matches(busy)) hold(form, Infinity);
+	else if (of("method") === "post") hold(form, most);
 	setTimeout(() => {
-		if (e.defaultPrevented) return; // an app's own script took it
-		if (button?.matches(busy)) hold(form, Infinity);
-		else if (method === "post") hold(form, most);
-		if (button?.matches(ours)) leave(button);
+		if (e.defaultPrevented) held.delete(form);
+		else if (button?.matches(ours)) leave(button);
 	}, 0);
 });
 
@@ -126,7 +127,7 @@ let file = "";
 document.addEventListener("htmx:beforeOnLoad", (e) => {
 	const { elt, xhr } = e.detail;
 	const to = xhr.getResponseHeader("HX-Redirect");
-	if (e.defaultPrevented || !(to || xhr.getResponseHeader("HX-Refresh"))) return;
+	if (e.defaultPrevented || !(to || xhr.getResponseHeader("HX-Refresh") === "true")) return;
 	if (to && elt.closest(".ui-table-export")) {
 		file = new URL(to, location.href).href;
 		return;

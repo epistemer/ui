@@ -27,8 +27,9 @@ All notable changes to this module. The format follows
 ### Fixed
 
 - **Two presses send one request** (amendment A39). A second press on an action's button or menu
-  entry, on the Save of a dialog's or a row's form, or of the form that a picker opens, was
-  kept until the first one's answer and sent then. It is dropped now (`hx-sync="this:drop"`).
+  entry, or on the Save of a form that htmx sends (a dialog's, a row's, a picker's, one on a page whose
+  body is boosted), was kept until the first one's answer and sent then. It is dropped now
+  (`hx-sync="this:drop"`), also on the star and the editor of `ui/nav`.
   A dialog's action asks once, so no second answer takes the place of the form that somebody
   types in. So it is while an answer leads to another page, and for a form that the browser
   sends itself: a second press waits for that page, for 10 seconds at most. An answer, a failure or

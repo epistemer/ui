@@ -502,7 +502,17 @@ async function sentAct() {
 	await on("/sent/after");
 	want((await count("POST /sent/save")) === 1, `a page's form was sent ${await count("POST /sent/save")} times`);
 
-	// Back at the page, both can be sent again.
+	// One that htmx sends, as on a boosted page, and that fails: the page stays.
+	frame.contentWindow.location.assign("/sent/boosted");
+	await on("/sent/boosted");
+	const refuse = find('.ui-form [type="submit"]');
+	await twice(refuse);
+	want((await count("POST /sent/refuse")) === 1, `a boosted page's form that fails was sent ${await count("POST /sent/refuse")} times`);
+	refuse.click();
+	await pause(600);
+	want((await count("POST /sent/refuse")) === 2, `a press after that: ${await count("POST /sent/refuse")} requests in all, want 2`);
+
+	// The page opened anew: its form can be sent again.
 	await fresh();
 	find('.ui-form [type="submit"]').click();
 	await on("/sent/after");
@@ -531,6 +541,14 @@ async function waitAct() {
 		want(signs() === sign, `${what} shows ${signs()}, want ${sign}`);
 	};
 	const gone = (what) => until(() => !signs(), `${what}: its sign goes`);
+	// anew is the page that an answer leads back to.
+	const anew = async (what, sign, press) => {
+		frame.contentWindow.stays = true;
+		await shows(what, sign, press);
+		await until(() => !frame.contentWindow.stays, `${what}: the page anew`);
+		await on("/wait/page");
+		want(!signs(), `${what}: the page that it leads to shows ${signs()}`);
+	};
 	await on("/wait/page");
 
 	// A page that htmx brings, and back from it.
@@ -558,17 +576,14 @@ async function waitAct() {
 	const move = await until(() => find('#ui-action-dialog[open] .ui-form [type="submit"]'), "the dialog opens");
 	await gone("a dialog's button");
 	want(!open.hasAttribute("aria-busy"), "the button is still busy");
-	await shows("a dialog's form", "Move", () => move.click());
-	await until(() => !find("#ui-action-dialog").open, "the dialog closes");
-	await gone("a dialog's form");
+	await anew("a dialog's form", "Move", () => move.click());
 	await shows("a menu's dialog", "bar", () => find('ui-menu a[href="/wait/reassign"]').click());
 	await until(() => find("#ui-action-dialog[open] .ui-form"), "the menu's dialog opens");
 	await gone("a menu's dialog");
 	find("#ui-action-dialog").close();
 
 	// An action, and one that fails.
-	await shows("an action", "Ship", () => find('[formaction="/wait/ship"]').click());
-	await gone("an action");
+	await anew("an action", "Ship", () => find('[formaction="/wait/ship"]').click());
 	await shows("an action that fails", "Break", () => find('[formaction="/wait/break"]').click());
 	await gone("an action that fails");
 	await until(() => find("ui-toast[data-ui-failed]"), "the page says that it failed");

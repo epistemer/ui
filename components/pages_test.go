@@ -164,9 +164,15 @@ func TestForm(t *testing.T) {
 		at := templ.Attributes{"hx-post": "/elsewhere", "hx-target": "#other", "hx-delete": "/toys/1",
 			"data-hx-post": "/elsewhere", "data-hx-target": "#other", "data-hx-swap": "none"}
 		lacks(t, rendered(t, refusing(), Form(saveToy.To(post), nameForm()).Attrs(at)), "/elsewhere", "/toys/1")
+		at["hx-sync"], at["data-hx-sync"], at["data-hx-disinherit"] = "#other", "#other", "#other"
 		got = rendered(t, refusing(), Form(saveToy.To(post), nameForm()).InDialog(true).Attrs(at))
 		wants(t, got, `hx-post="/toys/new"`, `hx-target="#ui-action-dialog-body"`)
 		lacks(t, got, "/elsewhere", "#other", "data-hx-")
+	})
+	t.Run("two presses are one request", func(t *testing.T) {
+		// On a page too, whose body may be boosted (A39).
+		wants(t, rendered(t, refusing(), Form(saveToy.To(post), nameForm())), `hx-disinherit="hx-sync"`, `hx-sync="this:drop"`)
+		lacks(t, rendered(t, refusing(), Form(saveToy.To(methodLink{"/toys", "GET"}), nameForm())), "hx-sync")
 	})
 	t.Run("what no form can send panics", func(t *testing.T) {
 		mustPanic(t, "GET or POST", func() { rendered(t, refusing(), Form(saveToy.To(methodLink{"/toys/1", "DELETE"}), nameForm())) })

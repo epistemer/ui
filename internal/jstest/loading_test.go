@@ -49,11 +49,15 @@ const signs = () => [
 	words.textContent,
 ].filter(Boolean).join(" ") || "nothing";
 
-const post = (f = form, submitter, more = {}) => {
-	const e = new Event("submit", { bubbles: true, submitter, ...more });
+const press = (f = form, submitter) => {
+	const e = new Event("submit", { bubbles: true, submitter });
 	f.dispatchEvent(e);
-	pass(0);
 	return e.defaultPrevented ? "no" : "sent";
+};
+const post = (f, submitter) => {
+	const was = press(f, submitter);
+	pass(0);
+	return was;
 };
 // The browser says so when it loads a page.
 const goes = (url = "https://a.test/after", more = {}) => left.navigate({ destination: { sameDocument: false, url }, downloadRequest: null, ...more });
@@ -88,6 +92,9 @@ func loading(t *testing.T, cases map[string]struct{ run, want string }) {
 func TestWhatIsSentIsSentOnce(t *testing.T) {
 	loading(t, map[string]struct{ run, want string }{
 		"a form":                          {`post() + " " + post()`, "sent no"},
+		"a form, at once":                 {`press() + " " + press()`, "sent no"},
+		"a busy button, at once":          {`press(long, sure) + " " + press(long, sure)`, "sent no"},
+		"a form for this tab":             {`form.setAttribute("target", "_SELF"); post(form, el("button", { formtarget: "" })) + " " + post()`, "sent no"},
 		"a form, when the page stayed":    {`post(); pass(10_001); post()`, "sent"},
 		"a form, and the person stops":    {`post(); left.navigateerror(); post()`, "sent"},
 		"a form, and back to the page":    {`post(); left.pageshow(); post()`, "sent"},
@@ -101,7 +108,8 @@ func TestWhatIsSentIsSentOnce(t *testing.T) {
 		"a busy button that htmx has":     {`ask(long, "submit", { submitter: sure }) + " " + ask(long, "submit", { submitter: sure }) + " " + answer(long) + " " + ask(long)`, "sent no nothing sent"},
 		"an action":                       {`ask(action); answer(action, ""); ask(action)`, "sent"},
 		"an action that leads on":         {`ask(action); answer(action, "HX-Redirect"); ask(action) + " " + told`, "no 1"},
-		"an action that loads the page":   {`ask(action); answer(action, "HX-Refresh"); ask(action)`, "no"},
+		"an action that loads the page":   {`ask(action); answer(action, "HX-Refresh", "true"); ask(action)`, "no"},
+		"an action that doesn't":          {`ask(action); answer(action, "HX-Refresh", "false"); ask(action)`, "sent"},
 		"another action than that":        {`ask(action); answer(action, "HX-Redirect"); ask(item)`, "sent"},
 		"an export, whose page stays":     {`ask(csv); answer(csv, "HX-Redirect"); ask(csv)`, "sent"},
 		"a picker, whose dialog stays":    {`action.addEventListener("htmx:beforeOnLoad", (e) => e.preventDefault()); ask(action); answer(action, "HX-Redirect"); ask(action)`, "sent"},
