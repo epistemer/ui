@@ -34,7 +34,19 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     the pages with a question had no such field.
   - Smaller: another field's change asked again; a reset didn't; an empty place was left for who may
     not open the link; a logo wider than what holds it.
-- **The script's budget:** 36,425 of 36,864 bytes, 119 more than before.
+- **Found by the second look, and mended for the release,** each with a test but the last:
+  - *A search in a list of choices, and a list that lost a row, asked for a help text again.* How it
+    got in: the first look's mend passes over the fields by name, and let through what has none.
+    Its test changed a field that has one.
+  - *A reset asked for it even when the page had stopped the reset,* and twice in a form with a
+    remote select, whose script says that it changed a moment later. It was timed by htmz with a
+    delay, beside three scripts with timers of their own. forms.js asks once now, when they are done. A remote
+    select also went back to its first record on a reset that was stopped; that is older.
+  - *`Hint(KindPassword)` after `HelpFrom` was told when the page was rendered,* as the link was. It is
+    told at the `Hint`.
+  - *`confirm.js` had no test of its own* without a browser. It has one for when a form's question is asked.
+  - The help text's attributes ask the gate once less.
+- **The script's budget:** 36,517 of 36,864 bytes, 211 more than before.
 - **Waiting on epistemer:** the names of A42 to A44, before the release.
 - **Next:** a look by the other model family, then a minor release of the root module.
 

@@ -632,18 +632,23 @@ func (f FieldSpec) helpLink(ctx context.Context) (string, []string) {
 	return string(links.Href(link)), names
 }
 
-// helpAttrs are the help text's, with what asks for it again (HelpFrom).
+// helpAttrs are the help text's, with what asks for it again (HelpFrom), or nil
+// where the field has no place for one.
 func (f FieldSpec) helpAttrs(ctx context.Context) templ.Attributes {
 	a := templ.Attributes{"class": "ui-field-help", "id": fieldID.Part(ctx, "help")}
 	href, names := f.helpLink(ctx)
-	if href == "" {
+	switch {
+	case href != "":
+	case f.c.Help() != nil:
 		return a
+	default:
+		return nil
 	}
 	a["aria-live"] = "polite"
 	a["hx-get"] = href
-	// forms.js passes over the change of another field. A form tells of its reset
-	// before its fields have their values back.
-	a["hx-trigger"] = "change from:closest form, reset delay:1ms from:closest form"
+	// forms.js passes over the change of another field, and asks once after a reset,
+	// when the fields have their values back.
+	a["hx-trigger"] = "change from:closest form, ui-ask"
 	a["hx-include"] = "closest form"
 	// The comma at the end keeps htmx from taking a field called "none" for its
 	// word for no fields at all.

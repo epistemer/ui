@@ -49,6 +49,7 @@ type field struct {
 	add                      interface{ URL() string } // Add's page
 	helpFrom                 interface{ URL() string } // HelpFrom's answer
 	helpOf                   []Control                 // and the fields it is worked out from
+	helps                    []*field                  // those whose HelpFrom has named this one
 	labeler                  listing.Labeler
 	same                     *field // SameAs's other field
 	repeated                 bool   // another field is SameAs this one
@@ -203,6 +204,9 @@ func (h *Field[T]) HelpFrom(link interface{ URL() string }, of ...Control) *Fiel
 		}
 	}
 	fd.helpFrom, fd.helpOf = link, slices.Clone(of)
+	for _, c := range of {
+		c.fd.helps = append(c.fd.helps, fd)
+	}
 	return h
 }
 
@@ -340,7 +344,8 @@ func (h *Field[T]) Options(opts ...option.SelectOption) *Field[T] {
 
 // Hint overrides the field's kind, such as KindMultiline for a Text. It
 // panics on a remote or upload field, or with KindGroup, KindList,
-// KindRemote, KindUpload or KindUploads.
+// KindRemote, KindUpload or KindUploads. So it does with a password or a file on a
+// field that a help text is worked out from (HelpFrom).
 func (h *Field[T]) Hint(k Kind) *Field[T] {
 	fd := h.builder("Hint")
 	if fd.base.upload {
@@ -353,6 +358,11 @@ func (h *Field[T]) Hint(k Kind) *Field[T] {
 		panic(fmt.Sprintf("forms: Hint(%d) on field %q: not a hintable field kind", k, fd.name))
 	}
 	fd.kind, fd.hinted = k, true
+	for _, of := range fd.helps {
+		if fd.unfitForAddress() && slices.ContainsFunc(of.helpOf, func(c Control) bool { return c.fd == fd }) {
+			panic(fmt.Sprintf("forms: HelpFrom on field %q with %q: a password or a file can't be in an address", of.name, fd.name))
+		}
+	}
 	return h
 }
 

@@ -23,7 +23,11 @@ await new Promise((go) => setTimeout(go, 1000));
 said.push(help().textContent.trim());
 type("none", "a note"); // what the text isn't worked out from
 await new Promise((go) => setTimeout(go, 500));
-help().closest("form").reset();
+const form = help().closest("form");
+form.addEventListener("reset", (e) => e.preventDefault(), { once: true }); // one that the page stops
+form.reset();
+await new Promise((go) => setTimeout(go, 500));
+form.reset();
 await wait(() => help().textContent.includes("reset"));
 said.push(help().textContent.trim());
 await fetch("/result", { method: "POST", body: said.join("|") });

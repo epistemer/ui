@@ -116,7 +116,7 @@ document.addEventListener("htmx:confirm", (event) => {
 	const el = elt.closest("[data-ui-confirm]");
 	// A form's question is about sending it, and not about what its fields ask
 	// for while it is filled in: suggestions, or a help text.
-	if (!el || (el !== elt && el instanceof HTMLFormElement && verb === "get")) return;
+	if (!el || (el !== elt && el instanceof HTMLFormElement && verb.toLowerCase() === "get")) return;
 	event.preventDefault();
 	closeMenu(el);
 	ask(el.dataset.uiConfirm).then((yes) => yes && event.detail.issueRequest(true));

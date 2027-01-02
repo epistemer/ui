@@ -267,8 +267,18 @@ document.addEventListener("keydown", (e) => {
 });
 const narrowAll = (root) => root.querySelectorAll?.(".ui-choices").forEach(narrow);
 window.addEventListener("pageshow", () => narrowAll(document));
+let resetting = null; // the form whose fields get their values back
+
 document.addEventListener("reset", (e) => {
+	resetting = e.target;
 	setTimeout(() => {
+		// Once the other scripts are done with it too, what is worked out from the
+		// fields is asked for, once.
+		setTimeout(() => {
+			resetting = null;
+			if (e.defaultPrevented) return;
+			for (const help of e.target.querySelectorAll(".ui-field-help[hx-get]")) help.dispatchEvent(new Event("ui-ask"));
+		}, 0);
 		if (e.defaultPrevented) return;
 		narrowAll(e.target);
 		// What this script said was of values that are gone. The server's words are
@@ -282,10 +292,11 @@ document.addEventListener("reset", (e) => {
 });
 
 // A help text that is worked out from some of a form's fields (HelpFrom) is asked
-// for again when one of them changes, and not when another does.
+// for again when one of them changes, and not when another does, nor what has no
+// name: a search in a list, or a list that lost a row.
 document.addEventListener("htmx:confirm", (event) => {
 	const { elt, triggeringEvent: by } = event.detail;
 	if (by?.type !== "change" || !elt.matches(".ui-field-help")) return;
-	const name = by.target.name;
-	if (name && !elt.getAttribute("hx-params").split(",").includes(name)) event.preventDefault();
+	const { name, form } = by.target;
+	if (!name || form === resetting || !elt.getAttribute("hx-params")?.split(",").includes(name)) event.preventDefault();
 });

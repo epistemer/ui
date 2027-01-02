@@ -197,7 +197,7 @@ if (typeof HTMLElement !== "undefined") {
 			this.#resetAC = new AbortController();
 			form.addEventListener(
 				"reset",
-				() => setTimeout(() => this.isConnected && this.#commit(this.#initial.value, this.#initial.text), 0),
+				(e) => setTimeout(() => !e.defaultPrevented && this.isConnected && this.#commit(this.#initial.value, this.#initial.text), 0),
 				{ signal: this.#resetAC.signal },
 			);
 		}

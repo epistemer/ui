@@ -21,6 +21,7 @@ All notable changes to this module. The format follows
   them does.
 - A form with `components.Confirm` no longer asks its question when a remote select in it looks for
   suggestions.
+- A remote select keeps what was chosen when the page stops a reset.
 - **A browser put the reader's own login into forms that ask for somebody else's** (amendment
   A41): a service's account and key, or a new member's phone and password. It goes by
   a password field and the text field before it, and sends what it filled in with the next
