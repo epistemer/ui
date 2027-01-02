@@ -540,6 +540,11 @@ details.ui-nav-section > summary.ui-nav-section-label {
 	.ui-nav-edit + & {
 		margin-block: var(--ui-space-4);
 	}
+
+	/* A translation may be longer than a phone is wide. */
+	& > .ui-button {
+		white-space: normal;
+	}
 }
 
 /* The space between them is the panel's and the row's. */

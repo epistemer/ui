@@ -27,7 +27,7 @@ const star = () => doc().querySelector('button[formaction*="/menu/bookmark"]');
 // told is how many visits the server has answered since the page was loaded.
 const told = () => frame.contentWindow.performance.getEntriesByType("resource").filter((e) => e.name.endsWith("/menu/visit") && e.responseEnd > 0).length;
 
-const on = (path) => until(() => doc()?.location.pathname === path && doc().documentElement.hasAttribute("data-ui-ready") && doc().querySelector("h1"), `the page ${path}`);
+const on = (path) => until(() => doc()?.location.pathname === path && doc().documentElement?.hasAttribute("data-ui-ready") && doc().querySelector("h1"), `the page ${path}`);
 // go presses an entry of the menu, and waits until the page that htmx brings is
 // there and told of.
 const go = async (path) => {
@@ -114,6 +114,7 @@ async function act() {
 	want(doc().activeElement === section("Bookmarks").querySelector("summary") || doc().activeElement === section("Bookmarks").querySelector("a"), `the drawer opens at ${doc().activeElement.outerHTML.slice(0, 80)}`);
 	places("ltr");
 	want(doc().documentElement.scrollWidth <= 390, `the page is ${doc().documentElement.scrollWidth} px wide on a phone of 390`);
+	for (const b of form().querySelectorAll(".ui-nav-edit-panel button")) want(box(b).right <= box(form()).right, `${text(b)} goes past the editor's edge`);
 
 	frame.width = 1200;
 	await arrange();
@@ -202,4 +203,4 @@ if (location.pathname === "/acts")
 	act()
 		.catch((e) => wrong.push(String(e)))
 		.finally(() => tell("/result", wrong.join("\n") || "ok"));
-else if (location.pathname === "/phone") until(() => doc()?.documentElement.hasAttribute("data-ui-ready") && doc().querySelector("[data-ui-nav-toggle]"), "a phone").then((toggle) => toggle.click());
+else if (location.pathname === "/phone") until(() => doc()?.documentElement?.hasAttribute("data-ui-ready") && doc().querySelector("[data-ui-nav-toggle]"), "a phone").then((toggle) => toggle.click());
