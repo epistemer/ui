@@ -305,6 +305,10 @@ func TestBookmarksFollowTheirPage(t *testing.T) {
 	s.Names.Gone = "8"
 	s.Nav.Later()
 	want(t, kept(s.get("/shop/")), "[Bookmarks]\n  Toy: Oak castle")
+	// Its bookmark can still be taken away, by whoever has the page open.
+	if w := s.post(toys.MenuBookmark(), at("toys.view?id=8", "drop")); w.Code != http.StatusSeeOther || strings.Contains(s.stored(), "id=8") {
+		t.Errorf("a sold toy's taken away: %d\n%s", w.Code, s.stored())
+	}
 	s.Viewer = "omar"
 	want(t, kept(s.get("/shop/")), "")
 }
@@ -418,13 +422,16 @@ func TestARefusedPageIsNotVisited(t *testing.T) {
 	rt := handlers.NewTable(toys.Routes)
 	payouts, _ := rt.ByKey("payouts.list")
 	for granted, asks := range map[bool]bool{true: true, false: false} {
+		// The gate is in what is drawn alone: handlers refuses a request before the
+		// app's middleware could set one on it.
 		r := httptest.NewRequest("GET", "/shop/payouts", nil)
-		ctx := actions.Gate.With(handlers.WithRoute(r.Context(), payouts), handlers.Gate(func(rt handlers.Route) bool { return granted || rt.Key != "payouts.list" }))
+		r = r.WithContext(handlers.WithRoute(r.Context(), payouts))
+		ctx := actions.Gate.With(r.Context(), handlers.Gate(func(rt handlers.Route) bool { return granted || rt.Key != "payouts.list" }))
 		var b strings.Builder
-		if err := s.Nav.Menu(r.WithContext(ctx)).Render(ctx, &b); err != nil {
+		if err := s.Nav.Menu(r).Render(ctx, &b); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.Nav.Star(r.WithContext(ctx)).Render(ctx, &b); err != nil {
+		if err := s.Nav.Star(r).Render(ctx, &b); err != nil {
 			t.Fatal(err)
 		}
 		if got := strings.Contains(b.String(), "data-ui-nav-at"); got != asks || strings.Contains(b.String(), "/menu/bookmark") != asks {
@@ -439,7 +446,7 @@ func TestNamesAreNotKeptWithoutEnd(t *testing.T) {
 	for i := range nav.MostNames + 10 {
 		s.post(toys.MenuVisit(), at(fmt.Sprintf("toys.view?id=%d", 100+i)))
 	}
-	if got := s.Nav.Names(); got > nav.MostNames {
+	if got := s.Nav.Names(); got == 0 || got > nav.MostNames {
 		t.Errorf("%d names are kept", got)
 	}
 }
@@ -455,8 +462,10 @@ func TestTwoBookmarksAtOnce(t *testing.T) {
 			switch w := s.post(toys.MenuBookmark(), at(p), "HX-Request", "true"); w.Code {
 			case http.StatusUnprocessableEntity:
 				full.Add(1)
-			default:
+			case http.StatusOK, http.StatusNoContent:
 				kept.Add(1)
+			default:
+				t.Errorf("%s: %d", p, w.Code)
 			}
 		})
 	}

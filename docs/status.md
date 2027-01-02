@@ -32,6 +32,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
     in the file, and not for what is kept in memory.
   - Smaller ones: the message told how many bookmarks there are and not how many there can be, a
     star where none can be kept, and a visit told for a page that was refused.
+  - In the mends, its second look found that the page shown was held against the request's gate and
+    not against that of what is drawn. An app that writes a refused page's error has set no gate on
+    the request yet, so it would have stopped there. The test gave both.
   - Not taken: a source that fails is still asked once a minute and not with each page, since one
     that is slow to fail would hold up every page.
 - **Next:** the tags, and then what an admin arranges
