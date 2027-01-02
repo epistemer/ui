@@ -29,10 +29,12 @@ templ pageHeader(p PageHeaderSpec, hrefs []templ.SafeURL, actions templ.Componen
 				</ol>
 			</nav>
 		}
-		<h1 class="ui-page-title">{ p.title.T(ctx) }</h1>
-		if hasDescription {
-			<p class="ui-page-description">{ p.description.T(ctx) }</p>
-		}
+		<div class="ui-page-heading">
+			<h1 class="ui-page-title">{ p.title.T(ctx) }</h1>
+			if hasDescription {
+				<p class="ui-page-description">{ p.description.T(ctx) }</p>
+			}
+		</div>
 		if hasActions {
 			<div class="ui-page-actions">
 				@actions

@@ -3,6 +3,21 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2027-01-02: a header with many actions, and the bar on a phone
+
+- **Landed on a branch:** the changelog has the two mends. No exported name is new or changed.
+- **The faults, how they got in:**
+  - *A page's title squeezed to nothing beside its actions:* the header was a grid that gave the
+    actions all the width they asked for, and the title the rest. Every story and the measured page
+    had two actions at most, and the title's track may be 0 wide, so nothing ran over an edge.
+  - *The bar's parts over each other on a phone:* A32 let the search shrink to nothing so that the
+    bar holds, and the rest can't shrink. `TestLooks` had a search, one icon and one avatar in the
+    bar, which fit; an app has a language, a help button and an account's name too.
+- **What catches them now:** the measured page has five actions, a language and an account with its
+  name, and `TestLooks` checks that no two parts of the bar share a place, that none is outside of
+  it, and that the title has its 240 px, at three widths and in both directions.
+- **Next:** a look by the other model family, then the next release.
+
 ## 2026-12-28: v0.15.0, after a look at A32 to A36
 
 - **To tag once this is on main:** `v0.15.0`, with A32 to A36. The other model family read

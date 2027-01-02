@@ -71,6 +71,38 @@
 	gap: var(--ui-space-2);
 }
 
+/* On a phone the bar has room for icons: a button that has one, or an avatar,
+   is that alone, and its text stays for a screen reader. The brand takes the rest. */
+@media (width < 40rem) {
+	.ui-app-bar {
+		gap: var(--ui-space-2);
+		padding-inline: var(--ui-space-2);
+	}
+
+	.ui-app-brand {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		font-size: var(--ui-text-m);
+		white-space: nowrap;
+		overflow: clip;
+		overflow-clip-margin: var(--ui-space-1);
+	}
+
+	.ui-app-bar-end {
+		flex: 1 0 auto;
+		gap: 0;
+
+		& .ui-button:has(.ui-icon, .ui-avatar):not([popover] *, dialog *) {
+			gap: 0;
+			inline-size: var(--ui-control-height);
+			padding-inline: 0;
+			font-size: 0;
+
+			& .ui-icon { font-size: var(--ui-text-s); }
+		}
+	}
+}
+
 /* The toggle shows only on narrow screens once the script runs. */
 .ui-app-nav-toggle {
 	display: none;
@@ -341,17 +373,23 @@
 }
 
 /* The page header (§8.4): breadcrumbs above, the title and description at
-   the start, the actions at the end. */
+   the start, the actions at the end. Actions that leave the title less than
+   15rem stand under it. */
 .ui-page-header {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "crumbs crumbs" "title actions" "description actions";
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-2) var(--ui-space-4);
 	margin-block-end: var(--ui-space-5);
 }
 
+.ui-page-heading {
+	flex: 1 1 calc(var(--ui-control-height) * 6);
+	min-inline-size: 0;
+}
+
 .ui-breadcrumbs {
-	grid-area: crumbs;
-	margin-block-end: var(--ui-space-2);
+	flex: 0 0 100%;
 	font-size: var(--ui-text-s);
 }
 
@@ -381,24 +419,17 @@
 }
 
 .ui-page-title {
-	grid-area: title;
 	margin: 0;
 	font-size: var(--ui-text-xl);
 }
 
-/* Spacing by margins, not gaps: a missing part leaves an empty track,
-   which a gap would still space. */
 .ui-page-description {
-	grid-area: description;
 	margin: 0;
 	margin-block-start: var(--ui-space-1);
 	color: var(--ui-color-text-muted);
 }
 
 .ui-page-actions {
-	grid-area: actions;
-	align-self: center;
-	margin-inline-start: var(--ui-space-4);
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--ui-space-2);

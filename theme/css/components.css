@@ -1128,8 +1128,21 @@ button.ui-pagination-end {
 /* On a phone the brand and the menus leave it a few letters' room: closed it is
    its icon, and with the focus in it, it has the whole bar. */
 @media (width < 40rem) {
-	.ui-palette:not(:focus-within) .ui-input::placeholder {
-		color: transparent;
+	.ui-app-bar .ui-palette:not(:focus-within) {
+		flex: none;
+		inline-size: var(--ui-control-height);
+
+		& .ui-palette-form > .ui-icon {
+			margin-inline-start: calc((var(--ui-control-height) - 1.25em) / 2 - var(--ui-border-width));
+		}
+
+		& .ui-palette-chip { display: none; }
+
+		& .ui-input {
+			padding: 0;
+
+			&::placeholder { color: transparent; }
+		}
 	}
 
 	.ui-app-bar .ui-palette:focus-within {

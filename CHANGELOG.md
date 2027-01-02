@@ -6,6 +6,15 @@ All notable changes to this module. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A page's title keeps its room beside many actions**: they stand under it where they
+  would leave it less than 15rem. The title and the description are in a
+  `ui-page-heading` now, so tests that compare HTML see one more `div`.
+- **The app's bar on a phone**: its parts stand apart. A button with an icon or an avatar
+  is that alone there, and its text stays for a screen reader; the page search is its
+  icon until it has the focus; a long brand is cut.
+
 ## [v0.15.0] - 2026-12-28
 
 ### Changed

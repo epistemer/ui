@@ -122,12 +122,28 @@ function measure(doc, rtl, wide) {
 
 	const root = doc.documentElement;
 	if (root.scrollWidth > root.clientWidth) fault(`the page is ${root.scrollWidth} px wide in ${root.clientWidth}`, "");
-	const bar = doc.querySelector(".ui-app-bar").getBoundingClientRect();
+	const shell = doc.querySelector(".ui-app-bar"), bar = shell.getBoundingClientRect();
 	if (bar.top !== 0 || bar.width !== root.clientWidth) fault(`the bar is ${round(bar.width)} of ${root.clientWidth} px, ${bar.top} from the top: want the page's edges`, "");
 	if (wide) {
 		const p = doc.querySelector(".ui-palette-form").getBoundingClientRect();
 		if (p.width < bar.width / 2) fault(`the page search is ${round(p.width)} px of a bar of ${round(bar.width)}`, "");
 	}
+
+	// What stands in the bar stands apart, all of it, and icons are as tall as they are wide.
+	const held = [...shell.children].flatMap((el) => (el.matches(".ui-app-bar-end") ? [...el.children] : [el])).filter(seen);
+	for (const [n, el] of held.entries()) {
+		const r = el.getBoundingClientRect();
+		if (r.left < -1 || r.right > root.clientWidth + 1) fault(`${name(el)} stands out of the bar`, "");
+		for (const other of held.slice(n + 1)) {
+			const o = other.getBoundingClientRect();
+			if (r.right > o.left + 1 && r.left < o.right - 1) fault(`${name(el)} lies over ${name(other)} in the bar`, "");
+		}
+		for (const icon of all(".ui-icon", el)) if (icon.getBoundingClientRect().width < INNER) fault(`an icon of ${name(el)} is ${round(icon.getBoundingClientRect().width)} px wide`, "");
+	}
+
+	// Actions leave the page's title its room.
+	const title = doc.querySelector(".ui-page-heading").getBoundingClientRect().width;
+	if (title < 240) fault(`the page's title has ${round(title)} px, want 240`, "");
 
 	// A dialog holds its fields: opened, it doesn't scroll sideways.
 	const dialog = doc.querySelector(".ui-table-dialog");
