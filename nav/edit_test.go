@@ -629,6 +629,9 @@ func TestASectionWithAPagesKey(t *testing.T) {
 	if s.Settings.Menu.Lines[0].Section != "home" || s.Settings.Menu.Lines[0].Lines[1].Section != "menu.show" {
 		t.Errorf("opening the editor changed the setting: %+v", s.Settings.Menu)
 	}
+	if got := strings.Count(a.page, `value="open:home"`); got != 1 {
+		t.Errorf("%d lines answer to home, want the page alone", got)
+	}
 	a.press("open:home")
 	a.press("into:home", "into", "own-1")
 	a.press("page", "page", "menu.show")
